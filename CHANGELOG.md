@@ -11,6 +11,17 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Audit retention can no longer loop forever** (pb-audit v0.3.1). If every
+  delete in a batch failed, the same rows came back on each pass and the
+  cleanup job never ended. It now stops and tries again on its next run, and a
+  failed delete is always logged.
+- **A signing key that cannot be read is logged** (pb-nats v0.5.1). A wrong
+  or missing encryption key left the operator and account signing keys empty
+  with nothing in the logs that pointed at the key. JWT generation still fails
+  in that state, but the log now names the field and the record.
+
 ## [0.22.0] - 2026-11-22
 
 A minor, server and console. **`SIGHUP` reloads `nats.conf`** under
