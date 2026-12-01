@@ -1,6 +1,6 @@
 # Plan: squash the migrations before 1.0
 
-Status: **in progress.** One PR, released as v0.24.0, the last minor before
+Status: **done, released in v0.24.0** (2026-11-30), the last minor before
 1.0. No schema change and no API rule change.
 
 ## The problem

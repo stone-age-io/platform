@@ -11,6 +11,13 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-11-30
+
+A minor, server only, and the last before 1.0. **The 52 migrations are
+squashed into one baseline.** A new database gets the same schema as before,
+and an existing one at v0.21.0 or later gains one `_migrations` row and
+nothing else. No schema change and no API change.
+
 ### Upgrading
 
 - **Upgrade from v0.21.0 or later.** From an older version, upgrade to
@@ -28,6 +35,9 @@ and this file starts where the versioned releases do.
   it is, and an older one is refused. The tests that rebuilt an old shape to
   check one migration are deleted; the checks on the final schema are in
   `migrations/schema_test.go`. New migrations sort after `0_baseline.go`.
+- **The `schema_version` readiness check knows the old rows.** The
+  `initial_schema.go` and `schema_update_*.go` rows stay in `_migrations`, and
+  the check does not report them as migrations from a newer build.
 
 ## [0.23.0] - 2026-11-30
 
@@ -3730,7 +3740,8 @@ repository public. Each of these was reproduced before being fixed.
 - `scripts/test-authz.sh` grew from 135 to 147 checks, covering the membership
   lifecycle, the code uniqueness constraint, and the frozen leaf-node code.
 
-[Unreleased]: https://github.com/stone-age-io/platform/compare/v0.23.0...HEAD
+[Unreleased]: https://github.com/stone-age-io/platform/compare/v0.24.0...HEAD
+[0.24.0]: https://github.com/stone-age-io/platform/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/stone-age-io/platform/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/stone-age-io/platform/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/stone-age-io/platform/compare/v0.20.2...v0.21.0
