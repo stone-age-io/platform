@@ -49,6 +49,7 @@
       :status="responseStatus"
       :data="responseData"
       :latency="responseLatency"
+      :count="responseCount"
     />
   </div>
 </template>
@@ -59,7 +60,8 @@ import { useNatsStore } from '@/stores/nats'
 import { useDesignTokens } from '@/composables/useDesignTokens'
 import { usePublishAction } from '@/composables/usePublishAction'
 import type { WidgetConfigOf } from '@/types/dashboard'
-import { encodeString, decodeBytes } from '@/utils/encoding'
+import { encodeString } from '@/utils/encoding'
+import { sendRequest, toResponseView } from '@/utils/natsRequest'
 import ResponseModal from '@/components/common/ResponseModal.vue'
 
 const props = withDefaults(defineProps<{
@@ -80,7 +82,8 @@ const isLoading = ref(false)
 const showResponseModal = ref(false)
 const responseData = ref('')
 const responseStatus = ref<'success' | 'error'>('success')
-const responseLatency = ref(0)
+const responseLatency = ref<number | undefined>(0)
+const responseCount = ref<number | undefined>(undefined)
 
 const defaultLabel = computed(() => props.config.buttonConfig?.label || 'Publish')
 const buttonColor = computed(() => props.config.buttonConfig?.color || semanticColors.value.primary)
@@ -153,14 +156,20 @@ async function handleRequest() {
 
   try {
     const payload = encodeString(resolve(rawPayload.value))
-    const msg = await natsStore.nc!.request(resolve(rawSubject.value), payload, { timeout: timeout.value })
-    responseLatency.value = Date.now() - start
-    responseData.value = decodeBytes(msg.data)
+    const cfg = props.config.buttonConfig
+    const replies = await sendRequest(natsStore.nc!, resolve(rawSubject.value), payload, {
+      timeout: timeout.value, replies: cfg?.replies, maxReplies: cfg?.maxReplies,
+    })
+    const view = toResponseView(replies, cfg?.replies, timeout.value)
+    responseLatency.value = view.latency
+    responseData.value = view.data
+    responseCount.value = view.count
     responseStatus.value = 'success'
     setFlash('success')
     showResponseModal.value = true
   } catch (err: any) {
     responseLatency.value = Date.now() - start
+    responseCount.value = undefined
     responseData.value = err.message || 'Request failed'
     responseStatus.value = 'error'
     setFlash('error')

@@ -77,6 +77,7 @@
       :status="responseModal.status"
       :data="responseModal.data"
       :latency="responseModal.latency"
+      :count="responseModal.count"
     />
   </div>
 </template>
@@ -111,16 +112,18 @@ const responseModal = ref({
   title: 'Response',
   status: 'success' as 'success' | 'error',
   data: '',
-  latency: 0
+  latency: 0 as number | undefined,
+  count: undefined as number | undefined,
 })
 
-function handleResponse(response: { success: boolean; data: string; latency: number }) {
+function handleResponse(response: { success: boolean; data: string; latency?: number; count?: number }) {
   responseModal.value = {
     show: true,
     title: response.success ? 'Response' : 'Request Failed',
     status: response.success ? 'success' : 'error',
     data: response.data,
-    latency: response.latency
+    latency: response.latency,
+    count: response.count,
   }
 }
 </script>

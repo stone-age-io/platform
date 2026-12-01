@@ -63,6 +63,30 @@
           />
         </div>
 
+        <div v-if="item.actionType === 'request'" class="form-row">
+          <label>Replies</label>
+          <select
+            :value="item.replies || 'one'"
+            @change="updateField('replies', ($event.target as HTMLSelectElement).value === 'all' ? 'all' : undefined)"
+            class="form-input"
+          >
+            <option value="one">First reply</option>
+            <option value="all">All replies (scatter-gather)</option>
+          </select>
+        </div>
+
+        <div v-if="item.actionType === 'request' && item.replies === 'all'" class="form-row">
+          <label>Stop after (0 = timeout)</label>
+          <input
+            :value="item.maxReplies || 0"
+            @input="updateField('maxReplies', parseInt(($event.target as HTMLInputElement).value) || undefined)"
+            type="number"
+            min="0"
+            step="1"
+            class="form-input"
+          />
+        </div>
+
         <div class="form-row">
           <label>Subject</label>
           <input 

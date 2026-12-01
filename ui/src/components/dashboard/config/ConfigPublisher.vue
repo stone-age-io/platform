@@ -69,7 +69,37 @@
         placeholder="2000"
       />
       <div class="help-text">
-        Max time to wait for a reply in Request mode.
+        {{ form.publisherReplies === 'all'
+           ? 'How long to collect replies in Request mode.'
+           : 'Max time to wait for a reply in Request mode.' }}
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Replies</label>
+      <select v-model="form.publisherReplies" class="form-input">
+        <option value="one">First reply</option>
+        <option value="all">All replies (scatter-gather)</option>
+      </select>
+      <div class="help-text">
+        {{ form.publisherReplies === 'all'
+           ? 'Request collects every reply until the timeout. No reply is not an error.'
+           : 'Request shows the first reply. Use All when several services answer the subject.' }}
+      </div>
+    </div>
+
+    <div v-if="form.publisherReplies === 'all'" class="form-group">
+      <label>Stop after (replies)</label>
+      <input
+        v-model.number="form.publisherMaxReplies"
+        type="number"
+        class="form-input"
+        min="0"
+        step="1"
+        placeholder="0"
+      />
+      <div class="help-text">
+        Stop when this many replies arrive. 0 waits for the timeout.
       </div>
     </div>
   </div>

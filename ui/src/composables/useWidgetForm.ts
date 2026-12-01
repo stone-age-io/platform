@@ -358,6 +358,8 @@ const typeHandlers: WidgetTypeHandlers = {
       state.buttonColor = widget.buttonConfig?.color || ''
       state.buttonActionType = widget.buttonConfig?.actionType || 'publish'
       state.buttonTimeout = widget.buttonConfig?.timeout || 1000
+      state.buttonReplies = widget.buttonConfig?.replies || 'one'
+      state.buttonMaxReplies = widget.buttonConfig?.maxReplies || 0
     },
     validate(form, errors, v) {
       const r = v.validateSubject(form.subject)
@@ -377,6 +379,8 @@ const typeHandlers: WidgetTypeHandlers = {
           color: form.buttonColor || undefined,
           actionType: form.buttonActionType,
           timeout: form.buttonTimeout,
+          replies: form.buttonReplies === 'all' ? 'all' : undefined,
+          maxReplies: form.buttonReplies === 'all' && form.buttonMaxReplies > 0 ? form.buttonMaxReplies : undefined,
         },
       }
     },
@@ -610,6 +614,8 @@ const typeHandlers: WidgetTypeHandlers = {
       state.publisherDefaultSubject = widget.publisherConfig?.defaultSubject || ''
       state.publisherDefaultPayload = widget.publisherConfig?.defaultPayload || ''
       state.publisherTimeout = widget.publisherConfig?.timeout || 2000
+      state.publisherReplies = widget.publisherConfig?.replies || 'one'
+      state.publisherMaxReplies = widget.publisherConfig?.maxReplies || 0
       state.publisherThingId = widget.publisherConfig?.thingId || ''
       state.publisherThingTypeOperationId = widget.publisherConfig?.thingTypeOperationId || ''
     },
@@ -621,6 +627,8 @@ const typeHandlers: WidgetTypeHandlers = {
           defaultPayload: form.publisherDefaultPayload,
           history: currentHistory,
           timeout: form.publisherTimeout,
+          replies: form.publisherReplies === 'all' ? 'all' : undefined,
+          maxReplies: form.publisherReplies === 'all' && form.publisherMaxReplies > 0 ? form.publisherMaxReplies : undefined,
           thingId: form.publisherThingId || undefined,
           thingTypeOperationId: form.publisherThingTypeOperationId || undefined,
         },

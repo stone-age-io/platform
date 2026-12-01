@@ -1,4 +1,4 @@
-import type { ButtonPadCell, ThresholdRule,MapMarker, SwitchWidgetConfig, SliderWidgetConfig, GaugeWidgetConfig, StatusMapping, TableColumn, DynamicMarkerPopupField, ScannerRule, ChartType, ChartSeries, FloorPlanTypeBinding } from './dashboard'
+import type { ButtonPadCell, ReplyMode, ThresholdRule, MapMarker, SwitchWidgetConfig, SliderWidgetConfig, GaugeWidgetConfig, StatusMapping, TableColumn, DynamicMarkerPopupField, ScannerRule, ChartType, ChartSeries, FloorPlanTypeBinding } from './dashboard'
 
 export interface WidgetFormState {
   // Common
@@ -22,6 +22,8 @@ export interface WidgetFormState {
   buttonColor: string
   buttonActionType: 'publish' | 'request'
   buttonTimeout: number
+  buttonReplies: ReplyMode
+  buttonMaxReplies: number
 
   // Button Pad Widget
   buttonpadRows: number
@@ -85,6 +87,8 @@ export interface WidgetFormState {
   publisherDefaultSubject: string
   publisherDefaultPayload: string
   publisherTimeout: number
+  publisherReplies: ReplyMode
+  publisherMaxReplies: number
   publisherThingId: string
   publisherThingTypeOperationId: string
   
@@ -155,6 +159,8 @@ export function createEmptyFormState(): WidgetFormState {
     buttonColor: '',
     buttonActionType: 'publish',
     buttonTimeout: 1000,
+    buttonReplies: 'one',
+    buttonMaxReplies: 0,
     buttonpadRows: 3,
     buttonpadCols: 3,
     buttonpadCells: [],
@@ -195,6 +201,8 @@ export function createEmptyFormState(): WidgetFormState {
     publisherDefaultSubject: '',
     publisherDefaultPayload: '',
     publisherTimeout: 2000,
+    publisherReplies: 'one',
+    publisherMaxReplies: 0,
     publisherThingId: '',
     publisherThingTypeOperationId: '',
     statusMappings: [],

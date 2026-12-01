@@ -56,7 +56,37 @@
         placeholder="1000"
       />
       <div class="help-text">
-        Max time to wait for a response before failing.
+        {{ form.buttonReplies === 'all'
+           ? 'How long to collect replies.'
+           : 'Max time to wait for a response before failing.' }}
+      </div>
+    </div>
+
+    <div v-if="form.buttonActionType === 'request'" class="form-group">
+      <label>Replies</label>
+      <select v-model="form.buttonReplies" class="form-input">
+        <option value="one">First reply</option>
+        <option value="all">All replies (scatter-gather)</option>
+      </select>
+      <div class="help-text">
+        {{ form.buttonReplies === 'all'
+           ? 'Collects every reply until the timeout. No reply is not an error.'
+           : 'Shows the first reply. Use All when several services answer the subject.' }}
+      </div>
+    </div>
+
+    <div v-if="form.buttonActionType === 'request' && form.buttonReplies === 'all'" class="form-group">
+      <label>Stop after (replies)</label>
+      <input
+        v-model.number="form.buttonMaxReplies"
+        type="number"
+        class="form-input"
+        min="0"
+        step="1"
+        placeholder="0"
+      />
+      <div class="help-text">
+        Stop when this many replies arrive. 0 waits for the timeout.
       </div>
     </div>
     

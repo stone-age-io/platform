@@ -1,6 +1,15 @@
 # Plan: a Thing's NATS service on its page
 
-Status: **not started.** Two PRs. PR 1 adds one nullable text field to
+Status: **parked (2026-11-30). Do not start it before 1.0.** Dashboard widgets
+already do what PR 2's Send would do: a Button or Publisher on a request subject
+asks a service, and since this date it can collect every reply
+(scatter-gather). The platform manages and shows primitives, and this plan
+combines several of them (the Thing registry, NATS services, requests) into a
+workflow. Revisit only if a real deployment asks to see a Thing's services, or
+act on them, from the Thing page. Then ship both PRs together in one minor
+release, not PR 1 alone.
+
+Original status: not started. Two PRs. PR 1 adds one nullable text field to
 `thing_types` and a migration that re-imports `schema.json`. PR 2 changes no
 schema. Neither changes an API rule, so `scripts/test-authz.sh` gets no new
 check. If either starts to need a rule change, stop and re-read

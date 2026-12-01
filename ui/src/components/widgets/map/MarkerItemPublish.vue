@@ -17,7 +17,8 @@
 import { ref } from 'vue'
 import { useNatsStore } from '@/stores/nats'
 import { useDashboardStore } from '@/stores/dashboard'
-import { encodeString, decodeBytes } from '@/utils/encoding'
+import { encodeString } from '@/utils/encoding'
+import { sendRequest, toResponseView } from '@/utils/natsRequest'
 import { resolveTemplate } from '@/utils/variables'
 import type { MapMarkerItem } from '@/types/dashboard'
 
@@ -26,7 +27,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  response: [data: { success: boolean; data: string; latency: number }]
+  response: [data: { success: boolean; data: string; latency?: number; count?: number }]
 }>()
 
 const natsStore = useNatsStore()
@@ -52,14 +53,9 @@ async function handlePublish() {
     const start = Date.now()
     
     try {
-      const msg = await natsStore.nc.request(subject, payload, { timeout })
-      const latency = Date.now() - start
-      
-      emit('response', {
-        success: true,
-        data: decodeBytes(msg.data),
-        latency
-      })
+      const { replies: mode, maxReplies } = props.item
+      const replies = await sendRequest(natsStore.nc, subject, payload, { timeout, replies: mode, maxReplies })
+      emit('response', { success: true, ...toResponseView(replies, mode, timeout) })
       
       triggerSuccess()
     } catch (err: any) {

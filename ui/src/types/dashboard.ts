@@ -117,6 +117,10 @@ export interface TextWidgetConfig {
   thresholds?: ThresholdRule[]
 }
 
+/** How many replies a request waits for. "all" is scatter-gather: every
+    reply until the timeout, or until maxReplies. */
+export type ReplyMode = 'one' | 'all'
+
 export interface ButtonWidgetConfig {
   label: string
   publishSubject: string
@@ -124,6 +128,9 @@ export interface ButtonWidgetConfig {
   color?: string
   actionType?: 'publish' | 'request'
   timeout?: number
+  replies?: ReplyMode
+  /** "all" only. 0 or unset waits for the timeout. */
+  maxReplies?: number
 }
 
 /**
@@ -243,6 +250,9 @@ export interface PublisherWidgetConfig {
   defaultPayload?: string
   history?: PublisherHistoryItem[]
   timeout?: number
+  replies?: ReplyMode
+  /** "all" only. 0 or unset waits for the timeout. */
+  maxReplies?: number
   // When both are set, the subject resolves from the Thing's context, its
   // type's prefix and the operation's suffix.
   thingId?: string
@@ -422,6 +432,9 @@ export interface MapMarkerItem {
   payload?: string
   actionType?: 'publish' | 'request'
   timeout?: number
+  replies?: ReplyMode
+  /** "all" only. 0 or unset waits for the timeout. */
+  maxReplies?: number
   // A switch or slider row is configured exactly as the widget is.
   switchConfig?: SwitchWidgetConfig
   textConfig?: MapItemTextConfig

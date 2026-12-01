@@ -81,6 +81,7 @@
       :status="responseStatus"
       :data="responseData"
       :latency="responseLatency"
+      :count="responseCount"
     />
   </div>
 </template>
@@ -94,7 +95,8 @@ import { useWidgetOperations } from '@/composables/useWidgetOperations'
 import ResponseModal from '@/components/common/ResponseModal.vue'
 import type { WidgetConfigOf, PublisherHistoryItem } from '@/types/dashboard'
 import type { Thing, ThingType, ThingTypeOperation, Location } from '@/types/pocketbase'
-import { encodeString, decodeBytes } from '@/utils/encoding'
+import { encodeString } from '@/utils/encoding'
+import { sendRequest, toResponseView } from '@/utils/natsRequest'
 import { resolveTemplate } from '@/utils/variables'
 import { join as joinSubject, resolveThing } from '@/utils/subjectResolver'
 import { pb } from '@/utils/pb'
@@ -124,7 +126,8 @@ const showResponse = ref(false)
 const responseTitle = ref('')
 const responseData = ref('')
 const responseStatus = ref<'success' | 'error'>('success')
-const responseLatency = ref(0)
+const responseLatency = ref<number | undefined>(0)
+const responseCount = ref<number | undefined>(undefined)
 
 const cfg = computed(() => props.config.publisherConfig || {})
 const history = computed(() => cfg.value.history || [])
@@ -241,23 +244,26 @@ async function handleSend(mode: 'publish' | 'request') {
       setStatus(`Published to ${finalSubject}`, 'success')
       setTimeout(() => setStatus('', 'info'), 2000)
     } else {
-      const start = Date.now()
       const timeout = cfg.value.timeout || 2000
-      const msg = await natsStore.nc!.request(finalSubject, data, { timeout })
-      const latency = Date.now() - start
-      
-      responseData.value = decodeBytes(msg.data)
+      const replies = await sendRequest(natsStore.nc!, finalSubject, data, {
+        timeout, replies: cfg.value.replies, maxReplies: cfg.value.maxReplies,
+      })
+      const view = toResponseView(replies, cfg.value.replies, timeout)
+
+      responseData.value = view.data
       responseStatus.value = 'success'
-      responseLatency.value = latency
-      responseTitle.value = `Reply from ${finalSubject}`
+      responseLatency.value = view.latency
+      responseCount.value = view.count
+      responseTitle.value = view.count === undefined ? `Reply from ${finalSubject}` : `Replies from ${finalSubject}`
       showResponse.value = true
-      setStatus('Reply received', 'success')
+      setStatus(view.count === undefined ? 'Reply received' : `${view.count} ${view.count === 1 ? 'reply' : 'replies'}`, 'success')
     }
   } catch (err: any) {
     if (mode === 'request') {
       responseData.value = err.message || 'Request failed'
       responseStatus.value = 'error'
       responseLatency.value = 0
+      responseCount.value = undefined
       responseTitle.value = 'Request Failed'
       showResponse.value = true
     }

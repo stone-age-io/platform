@@ -11,6 +11,16 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+### Added
+
+- **Request widgets can collect every reply (scatter-gather).** The Button,
+  the Publisher and a map or floor plan marker action have a new **Replies**
+  setting for requests. **First reply** works as before. **All replies**
+  collects each reply that arrives before the timeout and lists them with
+  their latency. An optional **Stop after** count ends the wait early. No
+  reply in this mode reads "No replies in Nms", not an error. The setting is
+  stored in the dashboard, so there is no schema change.
+
 ### Fixed
 
 - **Audit retention can no longer loop forever** (pb-audit v0.3.1). If every

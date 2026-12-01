@@ -13,6 +13,9 @@
         <div class="modal-body">
           <div class="meta-row">
             <span class="meta-tag" :class="status">{{ status.toUpperCase() }}</span>
+            <span v-if="count !== undefined" class="meta-latency">
+              {{ count }} {{ count === 1 ? 'reply' : 'replies' }}
+            </span>
             <span v-if="latency !== undefined" class="meta-latency">
               <Timer :size="12" /> {{ latency }}ms
             </span>
@@ -47,6 +50,8 @@ const props = defineProps<{
   status: 'success' | 'error'
   data: string
   latency?: number
+  /** Set for a request that collects every reply: how many came back. */
+  count?: number
 }>()
 
 const emit = defineEmits<{
