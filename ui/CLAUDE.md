@@ -260,9 +260,8 @@ changing it.
     - **The token is cached and deliberately not reactive** (180s), so an idle
       dashboard does not refetch every image every three minutes. `logout()`
       clears it.
-    - **`migrations/schema_update_protected_files.go` walks the live schema**, so
-      a new file field is protected on upgrade too.
-      `TestEveryFileFieldInTheSchemaIsProtected` is the guard, and section 22 of
+    - **Every file field is `protected` in `schema.json`.** A new one needs the
+      flag too. `TestEveryFileFieldInTheSchemaIsProtected` is the guard, and section 22 of
       `scripts/test-authz.sh` checks it over HTTP.
 
 19. **Thing and location photos** (`things.photo`, `locations.photo`), on the

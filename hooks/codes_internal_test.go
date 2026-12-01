@@ -10,7 +10,7 @@ import (
 // than built from codeSymbols, so an alphabet change must change this test too.
 var generatedShape = regexp.MustCompile(`^([A-Z]{1,4}-)?[3-9A-HJ-NP-Y]{3}-[3-9A-HJ-NP-Y]{3}$`)
 
-// migrations.CodePattern, restated to keep this test inside the hooks package.
+// The `pattern` on the inventory `code` fields in schema.json, restated here.
 // A generated code the field rejects would fail its own save.
 var inventoryCodePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,62}$`)
 

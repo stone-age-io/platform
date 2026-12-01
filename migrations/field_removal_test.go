@@ -26,7 +26,8 @@ const (
 // TestReimportCannotRemoveAField pins the trap: with deleteMissing=false,
 // core.ImportCollections re-adds every live field the import did not carry by
 // id, so a re-import logs its ✅ and the column stays. If this fails, the
-// explicit RemoveById calls in the removal migrations are no longer needed.
+// explicit RemoveById call that migrations/CLAUDE.md requires for a removal
+// is no longer needed.
 func TestReimportCannotRemoveAField(t *testing.T) {
 	app := testutil.SetupApp(t)
 
@@ -51,7 +52,7 @@ func TestReimportCannotRemoveAField(t *testing.T) {
 	if col.Fields.GetByName(probeField) == nil {
 		t.Fatalf("PocketBase's import semantics have CHANGED: a re-import with "+
 			"deleteMissing=false removed %s.%s, which it did not do in v0.39.11. "+
-			"The explicit Fields.RemoveById calls in the removal migrations are now "+
+			"The explicit Fields.RemoveById that a removal migration needs is now "+
 			"redundant -- verify against a real install before deleting them.",
 			probeCollection, probeField)
 	}

@@ -19,8 +19,8 @@ platform-docs `authorization.md`.
   `organization` / `current_organization` values are ordinary states: an
   organization delete blanks its non-cascade, non-required relations, and
   leaving an org blanks `current_organization`. Every org-scoped read therefore
-  requires a non-blank context **and** a correlated membership
-  (`schema_update_tenancy_sentinel.go`); the membership clause is the half that
+  requires a non-blank context **and** a correlated membership;
+  the membership clause is the half that
   holds, because `memberships.organization` is required and can never be blank.
   The review question: **what does this rule do when both sides are the zero
   value?**

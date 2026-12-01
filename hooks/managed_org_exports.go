@@ -128,8 +128,7 @@ func privateTo(importerPublicKey string) []field {
 // keeps matching a subject that no longer carries traffic.
 //
 // Reconciliation only runs when this hook fires, so a change to the token shape
-// must re-save every managed org, as
-// migrations/schema_update_subject_token_to_code.go did.
+// must re-save every managed org, in a migration.
 func ensureManagedExports(app core.App, opts ManagedOrgExportsOptions, org *core.Record) error {
 	account, err := findOrgOwned(app, opts.AccountCollection, org.Id)
 	if err != nil {

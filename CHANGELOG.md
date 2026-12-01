@@ -11,6 +11,24 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+### Upgrading
+
+- **Upgrade from v0.21.0 or later.** From an older version, upgrade to
+  v0.23.x first and start it once, then upgrade to this release. An older
+  database is refused at startup with an error that says so.
+- **Nothing else changes in the database.** The upgrade adds one row to
+  `_migrations`. Do not run `migrate history-sync`; the old rows do no harm.
+
+### Changed
+
+- **The 52 migrations are squashed into one baseline,
+  `migrations/0_baseline.go`** (`plans/migration-squash.md`). A new database
+  imports `schema.json`, which gives the same schema the 52 gave (checked
+  collection by collection). A database that ran v0.21.0 or later is left as
+  it is, and an older one is refused. The tests that rebuilt an old shape to
+  check one migration are deleted; the checks on the final schema are in
+  `migrations/schema_test.go`. New migrations sort after `0_baseline.go`.
+
 ## [0.23.0] - 2026-11-30
 
 A minor, server and console. **Request widgets can collect every reply**

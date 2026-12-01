@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// orgCodeFor keeps `bootstrap` and migrations/schema_update_org_code.go
+// orgCodeFor keeps `bootstrap` and the org-code hook (hooks/org_code.go)
 // assigning the same code to the same org. hooks.TestSlugify covers the
 // derivation; this covers the fallback.
 func TestOrgCodeFor(t *testing.T) {

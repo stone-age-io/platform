@@ -1733,8 +1733,8 @@ fi
 
 echo ""
 echo "=== 22. uploaded files are protected, not just unguessable ==="
-# Every file field on the platform is `protected` (schema.json,
-# migrations/schema_update_protected_files.go). Without that flag PocketBase
+# Every file field on the platform is `protected` (schema.json).
+# Without that flag PocketBase
 # serves /api/files/... to ANYONE -- no auth, no expiry, no revocation -- and
 # the only thing between a stranger and a customer's floor plan is the random
 # suffix on the stored filename. That is a bearer credential leaking through
@@ -2187,7 +2187,7 @@ echo "=== 28. guards that replaced documented traps ==="
 # Each of these was a warning in the docs before it was a refusal here. Every
 # fixture is new, because the shared ones have been changed by earlier sections.
 
-# 28a. Leaving. Before schema_update_member_leave.go only an owner or admin could
+# 28a. Leaving. Originally only an owner or admin could
 # delete a membership, so Leave Org failed for every other role. `dashboard`,
 # the zero-authority role, is the probe for both halves.
 LEAVER=$(mkuser leaver@test.local)

@@ -12,8 +12,8 @@ import (
 )
 
 // OrgCodePattern mirrors the `pattern` on organizations.code in schema.json;
-// keep the two in step. Exported so bootstrap and the backfill migration can
-// pre-flight a derived code before the import has validated anything.
+// keep the two in step. Exported so bootstrap can
+// pre-flight a derived code before PocketBase has validated anything.
 var OrgCodePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,30}$`)
 
 // OrgCodeMaxLen is the upper bound in the `code` field's pattern,
@@ -61,8 +61,8 @@ func Slugify(name string) string {
 // One hook covers every creation path, bootstrap.go's app.Save included,
 // because it is bound in main.go before app.Start() rather than inside OnServe.
 //
-// Deliberately no auto-suffixing: a colliding derived code is refused, as
-// migrations/schema_update_unique_org_code.go does, because a silently saved
+// Deliberately no auto-suffixing: a colliding derived code is refused,
+// because a silently saved
 // `acme-2` is saved forever.
 func RegisterOrgCode(app *pocketbase.PocketBase, orgCollection string) {
 	app.OnRecordCreate(orgCollection).BindFunc(func(e *core.RecordEvent) error {

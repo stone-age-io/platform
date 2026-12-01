@@ -22,7 +22,7 @@ var responseFields = map[string]string{
 // A fresh app has these fields whether or not schema.json declares them
 // (pb-nats creates nats_roles first). The shape at risk is a nats_roles older
 // than the fields, so the test builds it, proves a write is dropped, and only
-// then applies the migration.
+// then re-imports schema.json, as a migration would.
 func TestRoleResponseFieldsRoundTrip(t *testing.T) {
 	app := testutil.SetupApp(t)
 
@@ -44,7 +44,7 @@ func TestRoleResponseFieldsRoundTrip(t *testing.T) {
 		t.Fatal("legacy shape kept allow_response; the test is not reproducing the bug")
 	}
 
-	// What the migration does.
+	// What a re-import migration does.
 	if err := app.ImportCollectionsByMarshaledJSON(migrations.SchemaJSON, false); err != nil {
 		t.Fatalf("import schema.json: %v", err)
 	}

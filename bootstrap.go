@@ -25,7 +25,7 @@ const minPasswordLen = 8
 
 // Fallback codes for the two infrastructure orgs (ADR 0002), used only when the
 // name yields no valid code. Codes are derived from the name, never pinned, so
-// bootstrap and migrations/schema_update_org_code.go agree on the same org.
+// bootstrap and the org-code hook (hooks/org_code.go) agree on the same org.
 // These strings are not reserved: nothing resolves an org by them.
 const (
 	systemOrgCode   = "system"

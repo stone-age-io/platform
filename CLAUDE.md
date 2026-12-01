@@ -190,8 +190,7 @@ is that an owner cannot leave their own organization. Every other role can: the
 Editing the **organization record itself is a platform-operator action, not an
 owner one**: it carries the tenancy flags (`managed`, `is_operator_org`,
 `is_system_org`) and drives NATS account and Nebula CA provisioning, so no
-tenant role has an update path to it — and, since
-`schema_update_tenancy_sentinel.go`, no delete path either: deleting an
+tenant role has an update path to it, and no delete path either: deleting an
 organization blanks rather than cascades, orphaning its entire inventory.
 
 Rules to follow when touching authorization. Each is one line here. The
@@ -238,7 +237,8 @@ reasoning, and the incident that taught it, are in `AUTHORIZATION.md`.
   with a "can" on the same record.
 
 Schema traps (`migrations/CLAUDE.md`):
-- A `schema.json` change needs a new `migrations/schema_update_*.go`. A new
+- A `schema.json` change needs a new migration in `migrations/`, named to sort
+  after `0_baseline.go`. A new
   column under a live rule also needs a backfill.
 - A re-import cannot remove a field.
 - A re-import keeps the LIVE field when the name matches but the id does not.

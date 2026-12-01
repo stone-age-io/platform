@@ -19,7 +19,7 @@ type MembershipLifecycleOptions struct {
 //
 // users.current_organization is the read scope every org-scoped rule keys on,
 // so a value the rules trust needs something keeping it true. The read rules
-// also correlate a membership (migrations/schema_update_tenancy_sentinel.go),
+// also correlate a membership,
 // so a removed member loses reads with the membership; this hook keeps the
 // context honest, so the console does not land them in an org they cannot read.
 //

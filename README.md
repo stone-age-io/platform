@@ -135,7 +135,7 @@ cd ui && npm run dev    # console on :5173, proxying /api to the backend
   only tenancy enforcement and nothing else checks them. It builds the binary,
   uses a throwaway database and needs `go`, `curl` and `node`.
 - **Changing the schema:** make the change in the admin panel at `/_/`, export
-  the collections into `schema.json`, and add a new `migrations/schema_update_*.go`
+  the collections into `schema.json`, and add a new migration in `migrations/`
   that re-imports it. Without the migration the change reaches new databases
   only.
 - Contributor notes, including the dependencies pinned on purpose: `CLAUDE.md`,
