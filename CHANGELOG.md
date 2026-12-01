@@ -11,6 +11,21 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-11-30
+
+A minor, server and console. **Request widgets can collect every reply**
+(scatter-gather): the Button, the Publisher and a map or floor plan marker
+action have a new Replies setting. The server moves to pb-audit v0.3.1 and
+pb-nats v0.5.1, which fix a retention loop and log an unreadable signing key.
+No schema change and no API change.
+
+### Upgrading
+
+- **Nothing to migrate.** No `migrate up` is needed, and no agent, stone or
+  pb-nebula version moves.
+- **Existing request widgets keep their behaviour.** A widget saved before
+  this release has no Replies setting, which reads as First reply.
+
 ### Added
 
 - **Request widgets can collect every reply (scatter-gather).** The Button,
@@ -3697,7 +3712,8 @@ repository public. Each of these was reproduced before being fixed.
 - `scripts/test-authz.sh` grew from 135 to 147 checks, covering the membership
   lifecycle, the code uniqueness constraint, and the frozen leaf-node code.
 
-[Unreleased]: https://github.com/stone-age-io/platform/compare/v0.22.0...HEAD
+[Unreleased]: https://github.com/stone-age-io/platform/compare/v0.23.0...HEAD
+[0.23.0]: https://github.com/stone-age-io/platform/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/stone-age-io/platform/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/stone-age-io/platform/compare/v0.20.2...v0.21.0
 [0.20.2]: https://github.com/stone-age-io/platform/compare/v0.20.1...v0.20.2
