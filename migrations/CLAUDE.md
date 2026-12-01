@@ -9,8 +9,12 @@ the change touches an API rule, also read `AUTHORIZATION.md` and run
   database that ran v0.21.0 or later is left as it is. An older one is
   refused with `ErrBelowFloor`. The old migrations, and the worked examples
   named below, are in git: `git show v0.23.0:migrations/<file>`.
-- **A new migration's file name must sort after `0_baseline.go`.** PocketBase
-  runs migrations in file-name order, not by date.
+- **A new migration's file name must sort after `0_baseline.go` and must not
+  start with `schema_update_`.** PocketBase runs migrations in file-name
+  order, not by date. The old rows stay in `_migrations`, and
+  `migrations.Legacy` tells the `schema_version` readiness check that they are
+  known, by that prefix. A new file with the prefix would hide a real
+  downgrade from that check.
 - **A migration that re-imports `schema.json` opens with
   `if len(SchemaJSON) == 0 { return errNoSchema }`.** Never log and return
   nil: the runner records a nil return as applied, so the import would never

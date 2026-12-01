@@ -3,6 +3,7 @@ package migrations
 import (
 	"errors"
 	"log"
+	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -32,7 +33,8 @@ var ErrBelowFloor = errors.New("this database is older than v0.21.0: upgrade to 
 //     v0.21.0. Refuse, so it never starts on a schema that only looks right.
 //   - neither: a new database. Import schema.json.
 //
-// A new migration's file name must sort after this one.
+// A new migration's file name must sort after this one, and must not start
+// with schema_update_ (see Legacy).
 const (
 	firstLegacy = "initial_schema.go"
 	lastLegacy  = "schema_update_device_keys.go"
@@ -66,6 +68,15 @@ func init() {
 		log.Println("✅ Baseline: schema imported from embedded schema.json")
 		return nil
 	}, nil)
+}
+
+// Legacy reports whether file is one of the 52 migrations squashed into the
+// baseline. Their rows stay in _migrations: deleting them would let a v0.23
+// binary, restored by mistake, run all 52 again on a current database. So
+// anything that compares _migrations with the registered list (the
+// schema_version readiness check) must treat these as known.
+func Legacy(file string) bool {
+	return file == firstLegacy || strings.HasPrefix(file, "schema_update_")
 }
 
 // applied reports whether _migrations has a row for file.

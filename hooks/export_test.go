@@ -31,6 +31,10 @@ func RegisterPlatformChecks(app core.App, reg *health.Registry, opts Observabili
 	registerPlatformChecks(app, reg, opts)
 }
 
+func UnknownMigrations(app core.App) ([]string, error) {
+	return unknownMigrations(app)
+}
+
 func RegisterPlatformMetrics(app core.App, set *metrics.Set, opts ObservabilityOptions) {
 	registerPlatformMetrics(app, set, opts)
 }

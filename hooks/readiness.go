@@ -10,6 +10,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
 	"platform/internal/health"
+	"platform/migrations"
 )
 
 // dialTimeout bounds each NATS check. A bus that needs longer to answer is
@@ -35,11 +36,11 @@ func registerPlatformChecks(app core.App, reg *health.Registry, opts Observabili
 		return health.OK("responding")
 	})
 
-	// Not redundant with `serve` running migrations first: the initial migration
-	// returns nil and marks itself applied when the embedded SchemaJSON is
-	// empty. A build whose embed did not take has none of the platform's fields,
-	// a migrations table that says everything ran, and silent no-op writes to
-	// every platform flag.
+	// Not redundant with `serve` running migrations first: a database that
+	// recorded its schema migration without importing anything (an old build
+	// whose embed did not take) has none of the platform's fields, a migrations
+	// table that says everything ran, and silent no-op writes to every platform
+	// flag.
 	reg.Register("schema", func(ctx context.Context) health.Result {
 		missing := MissingFields(app, PlatformSchemaFields(opts.OrgCollection, opts.MembershipCollection))
 		if len(missing) > 0 {
@@ -249,7 +250,8 @@ func registerPlatformChecks(app core.App, reg *health.Registry, opts Observabili
 //
 // It compares against core.AppMigrations AND core.SystemMigrations, the two
 // lists `serve` runs, so it cannot drift from what the binary applies.
-// PocketBase's system migrations share the table.
+// PocketBase's system migrations share the table. The rows of the migrations
+// squashed into migrations/0_baseline.go are known too (migrations.Legacy).
 func unknownMigrations(app core.App) ([]string, error) {
 	var applied []string
 	if err := app.DB().NewQuery("SELECT file FROM {{_migrations}}").Column(&applied); err != nil {
@@ -265,7 +267,7 @@ func unknownMigrations(app core.App) ([]string, error) {
 
 	var unknown []string
 	for _, f := range applied {
-		if !known[f] {
+		if !known[f] && !migrations.Legacy(f) {
 			unknown = append(unknown, f)
 		}
 	}
