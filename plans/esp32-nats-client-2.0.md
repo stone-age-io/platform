@@ -228,6 +228,19 @@ the first line. 1.4 and the service errors in 3.3 use it.
 
 **Done when:** no caller has to `strstr` a header block.
 
+### 2.5 The client copies the strings it keeps
+Found by the stale-connection scenario: the constructor keeps the caller's
+`hostname` pointer, and every reconnect reads it again. A caller that built the
+hostname in a buffer it later frees gets a reconnect to garbage, long after the
+first connect worked. `user`, `pass`, the server list, `ws_path` and the TLS
+PEMs are kept the same way. The puppet works around it by keeping them alive.
+
+**Fix:** copy them in the constructor (and in `set_auth`, 4.2), free them in the
+destructor. A device holds a few hundred bytes of them.
+
+**Done when:** the puppet passes its strings from a buffer it frees right after
+`connect`, and every scenario still passes.
+
 ---
 
 ## M3: Running the client, request/reply, services
