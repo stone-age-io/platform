@@ -1,6 +1,12 @@
 # Plan: stone-esp32, an ESP32 as a platform Thing
 
-Status: **not started.** Decided 2026-12-03: the credential is a `.creds` file
+Status: **phases 1 to 5 done, not tagged.** As of 2026-12-03 all five are on
+`stone-esp32` main with green CI: builds for ESP32/C3/S3/C6 and the QEMU
+scenarios, on ESP-IDF 5.5 and 6.0. It pins `nats-esp32` `6080648`. Next:
+the XIAO S3/C3/C6 boards run the release checklist, then `stone-esp32` tags
+0.1.0 and `nats-esp32` 2.0.0. Phase 6 (ESPHome) has not started.
+
+Decided 2026-12-03: the credential is a `.creds` file
 in NVS; the ESP-IDF library comes first and ESPHome later; the repo is
 `stone-age-io/stone-esp32`, public; the service name is the constant
 `stone-esp32`; it develops against a pinned `nats-esp32` commit, and both tag
@@ -111,6 +117,11 @@ thing.publish("events.door", "{\"open\":true}");  // sensor.S01.events.door
 
 ## Risks to settle in phase 1
 
+Both settled. 1: `nats-esp32` `3f7a965` made `kv_get` a direct get, and the
+QEMU scenarios run with the README's role, so a Thing reads only its own keys.
+2: an empty group is none, and the phase 4 scenario checks every endpoint's
+queue group is empty.
+
 1. **Reading a desired value scopes badly.** The client's `kv_get` uses
    `$JS.API.STREAM.MSG.GET.KV_twin_desired`. A role allowed that subject can
    read every Thing's desired state in the org. A direct get
@@ -133,23 +144,36 @@ rather than shared, because it is a `_test` package and a shared Go module
 across two repos costs more than the copy. The Go side creates the buckets and
 acts as the operator.
 
-1. **Repo, CI, identity.** The component depends on `nats-esp32` by git
+1. **Done** (`e6c85f4`, `b0e32d3`). **Repo, CI, identity.** The component depends on `nats-esp32` by git
    commit until it tags 2.0.0. CI runs the same build and QEMU matrix: ESP-IDF
    5.5 and 6.0, ESP32/C3/S3/C6. `stone_config_from_nvs()`, connecting with the
    NVS `.creds`, and `publish()`. Settle both risks.
-2. **Reported state:** `report()`, with the latest value per prop kept while
+2. **Done** (`d1fad8f`, `500c9c3`). **Reported state:** `report()`, with the latest value per prop kept while
    offline. Scenario: report while the server is down, restart it, and check
    that the twin holds the newest value only.
-3. **Desired state:** `on_desired()` with the echo. Scenarios: a desired value
+3. **Done** (`17b3d67`, `f46ba1f`). **Desired state:** `on_desired()` with the echo. Scenarios: a desired value
    set before boot is applied on connect; one set while running is applied and
    echoed; a refused value is not echoed; a deleted key calls `cb(NULL)`.
-4. **Commands and health:** the service, `health`, `add_command()`.
+4. **Done** (`364c9c2`, `507bf02`). **Commands and health:** the service, `health`, `add_command()`.
    Scenario: nats.go's `micro` reads `$SRV.INFO`, with metadata `code` and the
    `<prefix>.cmd` subjects, and `health` returns the agent's shape.
-5. **The example and README**, including the NATS role a Thing needs. Then tag
-   0.1.0.
+5. **Done** (`0c8df48`), except the tag. **The example and README**, including
+   the NATS role a Thing needs. Then tag 0.1.0, after the boards.
 6. **Later, separately: the ESPHome component**, wrapping this library once its
    API has settled.
+
+What the phases turned up:
+- **The client dropped a KV delete** (phase 3). A delete arrives as an HMSG
+  with a reply, six fields, and the client split lines into at most five.
+  Fixed in `nats-esp32` `6080648`, which also frees a request's subscription.
+  Without that, a Thing reporting every 30 s runs out of subscriptions in
+  about 8.5 hours.
+- **"Connected" is not "subscribed"** (phase 4). The device says connected
+  once it has sent its SUBs, as nats.go does. A request sent at once can reach
+  the server first and get no responders. The scenarios ask again for up to
+  10 s; a console asking right after a reconnect sees the same thing.
+- **The harness needs a system account** for JetStream in operator mode, and
+  a restarted server must clear the `TrustedKeys` the first start filled in.
 
 ## Open questions
 
