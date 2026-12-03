@@ -19,11 +19,12 @@ Milestones are in order: M1 before any feature, because the features sit on the
 code M1 fixes and shrinks.
 
 **Status, 2026-12-03:** M0 to M4 are done. CI is green on ESP-IDF 5.5 and 6.0:
-29 QEMU scenarios on each, host tests, and builds for ESP32, C3, S3 and C6.
+31 QEMU scenarios on each, host tests, and builds for ESP32, C3, S3 and C6.
 Every README row is tested except the certificate bundle accepting a public CA,
 which the release checklist checks (`RELEASING.md`). Left before tagging 2.0.0:
 run that checklist once on the boards (Seeed XIAO ESP32-S3, C3 and C6), then
-tag and write the version history entry.
+tag and write the version history entry. The platform layer (`stone-esp32`)
+pins `6080648`, and building it turned up 1.16 to 1.19.
 
 ---
 
@@ -177,6 +178,42 @@ Found by reading, while writing TestWebSocketTLS. The WebSocket transport
 passed the CA but not `server_name`, so `wss://` to an IP address could not
 verify a certificate issued for a name. It now sets `cert_common_name`, which
 needs `esp_websocket_client` 1.1.
+
+### 1.16 kv_get read the whole bucket's permission (done, `3f7a965`)
+Found while planning `stone-esp32` (`esp32-platform-layer.md`, risk 1).
+`kv_get` used `$JS.API.STREAM.MSG.GET.KV_<bucket>` with the key in the
+payload, so a role that allowed it could read every key in the bucket. It is
+now a direct get, `$JS.API.DIRECT.GET.KV_<bucket>.$KV.<bucket>.<key>`, which a
+role can scope to one device's keys. The reply is the value itself, and a
+missing key is status 404. Buckets must allow direct gets, as nats.go and
+nats.js create them. This is not 1.7's deleted direct get: that one was the
+general API, and this is only how `kv_get` reads.
+
+### 1.17 A message with headers and a reply was dropped (done, `6080648`)
+Found by `stone-esp32`'s desired-state scenario: a deleted key never reached
+the device. A server trace showed `HMSG <subject> <sid> <reply> <hdr> <total>`
+arriving, six fields, and `NATS_MAX_ARGV` was 5, so the line was dropped
+without a log. A KV delete marker arrives this way when nats.go deletes the key,
+and so would any request sent with headers. `NATS_MAX_ARGV` is now 6.
+
+**Done when:** headers with a reply and a body, then headers with a reply and
+no body, then a plain message all arrive in order (TestReceiveHeadersWithReply).
+
+### 1.18 A request never freed its subscription (done, `6080648`)
+Found in the same trace: the device never sent UNSUB. After its one reply a
+request's subscription was only marked for deletion, so the server kept it and
+the slot was never reused. A device reporting its twin every 30 s would reach
+`NATS_MAX_SUBSCRIPTIONS` in about 8.5 hours. A subscription that reaches its
+maximum now sends UNSUB and frees its slot.
+
+**Done when:** the server's subscription count is the same before and after
+five requests (TestRequestsFreeTheirSubscriptions).
+
+### 1.19 A message for an unknown sid desynchronised the stream (done, `6080648`)
+Found by reading, while fixing 1.18. A MSG or HMSG for a sid the client no
+longer had returned before reading its payload, and the payload bytes were then
+parsed as protocol lines. 1.18 makes this more likely: a message can be in
+flight when its subscription is freed. The payload is now read and discarded.
 
 ### 1.7 Delete the APIs a device should not call
 Streams, consumers and buckets are set up by a NATS admin, not by the devices that
