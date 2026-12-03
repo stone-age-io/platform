@@ -110,6 +110,9 @@ downloads a new `.creds`, and OTA delivers it.
     would stall the client's pings.
 - **The actions** `stone_esp32.report` and `stone_esp32.publish` call the
   library from the loop. The library already takes calls from any task.
+- **`id(stone).thing()`** hands a lambda the `StoneThing`, and `.nats()` on it the
+  client, for anything the YAML does not do: other subjects, requests, other
+  KV keys. Its callbacks run on the client's task, as the library's do.
 - **The Python** in `__init__.py` validates the config, generates the C++,
   and adds `stone-esp32` as an IDF component at the same git ref. Its
   `idf_component.yml` brings in the pinned `nats-esp32`, so there is still only
