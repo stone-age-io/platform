@@ -1,0 +1,156 @@
+# Plan: stone-esp32, an ESP32 as a platform Thing
+
+Status: **not started.** Decided 2026-12-03: the credential is a `.creds` file
+in NVS; the ESP-IDF library comes first and ESPHome later; the repo is
+`stone-age-io/stone-esp32`.
+
+`nats-esp32` is a general-purpose NATS client and stays that way
+(`esp32-nats-client-2.0.md`). This repo holds what makes an ESP32 a Thing on
+this platform: its identity, the digital twin, commands and health. It is an
+ESP-IDF component that depends on `nats-esp32`. Every platform convention it
+uses already exists for the edge agent. This repo reproduces those conventions
+on a microcontroller. It invents none.
+
+**The rule is the client's rule: the smallest layer that does the job.** A
+helper earns its place by enforcing a platform convention that an application
+would otherwise get wrong, such as the twin key format or pairing a desired
+value with its echo. Anything else is the application's.
+
+---
+
+## What it is not
+
+- **No HTTP to the platform.** The device holds a `.creds` file and speaks
+  only NATS. Device-held keys (`POST /api/me/keys`) would need an HTTP client,
+  the platform URL and the Thing's password on the chip. That waits until a
+  deployment asks for it, along with the client's deferred "generate an NKey
+  on the device" item.
+- **No Wi-Fi or Ethernet setup.** The application brings the network up, then
+  starts the layer. That is ESP-IDF's job and differs per board.
+- **No creating buckets, streams or permissions.** An admin or the console
+  creates them. The README lists what the Thing's NATS role must allow.
+- **No stored liveness, no alarms, no thresholds.** "Is it answering" is
+  `$SRV.PING` or the twin's timestamps. A threshold is a rule-router rule
+  over `twin` (`ui/src/utils/twin.ts`).
+- **No Nebula.** An ESP32 reaches NATS directly or through a site's leaf node.
+- **No firmware updates.** That is the client's deferred OTA item, with the
+  same trigger.
+
+## Conventions it implements
+
+All of them exist today. The source is in brackets.
+
+| What | Convention | Source |
+|---|---|---|
+| Subject prefix | The Thing's resolved prefix, by default `{thing_type_code}.{thing}`, e.g. `sensor.S01`. The console resolves it; the device stores the result. | `ui/src/utils/subjectResolver.ts`, ADR 0003 |
+| Reported state | KV bucket `twin`, key `thing.<code>.<prop>`. Only the device writes it. | `ui/src/utils/twin.ts` |
+| Desired state | KV bucket `twin_desired`, the same key. Only operators write it. The device reads it and echoes what it accepted to the same key in `twin`. | `twin.ts`: "pair desired with an echo" |
+| Commands | Endpoints of a NATS micro service, in group `<prefix>.cmd`. Metadata `code` is the Thing's code. | agent `internal/nats/handlers.go`; `thing-services.md` |
+| Health | `<prefix>.cmd.health` answers with the agent's report shape: `ready`, `state`, `version`, `uptime`, `checks[]` of `{name, state, detail, fix}`. | agent `internal/health/health.go` |
+| Events | Plain messages on `<prefix>.<suffix>`. | ADR 0003 |
+
+**Behind a leaf node** the device writes the `twin` bucket on the site's own
+server, and the agent relays it to the hub. Connected straight to the hub, it
+writes the hub's `twin` bucket. In both cases plain `$KV.twin.<key>` reaches
+the right bucket, so the layer sets no JetStream domain unless it is configured
+to (`set_jetstream_domain`, client 3.4).
+
+## Identity: NVS namespace `stone`
+
+| Key | Value |
+|---|---|
+| `creds` | The Thing's `.creds` file, as the console downloads it |
+| `code` | The Thing's code, e.g. `S01` |
+| `prefix` | The resolved subject prefix, e.g. `sensor.S01` |
+| `servers` | Server URLs, comma-separated, e.g. `tls://nats.example.com:4222` |
+| `domain` | Optional JetStream domain |
+
+**Writing it:** a CSV and ESP-IDF's `nvs_partition_gen`, which runs inside the
+ESP-IDF environment like `idf.py`. The README gives the CSV. A `stone` CLI
+command that downloads the creds and writes the CSV is open question 1.
+
+**A credential that expired or was revoked:** the client reports an `auth`
+disconnect (client 4.2). The layer logs it, reports `nats_credential: fail` in
+health whenever it can connect at all, and keeps retrying. A new credential
+means re-flashing NVS, or the application calling `set_creds()`.
+
+## The API, roughly
+
+```cpp
+StoneThing thing(stone_config_from_nvs());   // or a struct the app fills
+thing.on_desired("setpoint", [](const char* json) { return apply(json); });
+thing.add_command("reboot", [](NATSServiceRequest& r) { ... });
+thing.start();                                // connects; the client runs its own task
+
+thing.report("temp", "21.5");                 // twin: thing.S01.temp
+thing.publish("events.door", "{\"open\":true}");  // sensor.S01.events.door
+```
+
+- **`report(prop, json)`** puts `thing.<code>.<prop>` in `twin`. While
+  disconnected it keeps the **latest** value per prop and sends those on
+  reconnect: the twin is state, so only the newest value matters. This is not
+  the client's message buffer, which replays every message.
+- **`on_desired(prop, cb)`**: on every connect the layer watches
+  `$KV.twin_desired.thing.<code>.>` first, then reads each registered prop, so
+  a write between the two cannot be missed. Duplicates are harmless because
+  values are idempotent. When `cb` returns true, the layer echoes the value to
+  the same key in `twin`. That is the pairing the console's "differs" relies
+  on. A deleted desired key calls `cb(NULL)`.
+- **`add_command(name, cb)`** adds an endpoint to the service. `health` is
+  always there.
+- **Health checks:** Wi-Fi RSSI if on Wi-Fi, free heap and its low-water mark,
+  reconnections, the last disconnect reason, and the credential. The
+  application can add checks.
+
+## Risks to settle in phase 1
+
+1. **Reading a desired value scopes badly.** The client's `kv_get` uses
+   `$JS.API.STREAM.MSG.GET.KV_twin_desired`. A role allowed that subject can
+   read every Thing's desired state in the org. A direct get
+   (`$JS.API.DIRECT.GET.KV_twin_desired.$KV.twin_desired.thing.<code>.<prop>`)
+   can be scoped to one Thing. The buckets allow it: the console's KV client
+   defaults `allow_direct` to what the server supports
+   (`@nats-io/kv` `kv.js`), and the agent's nats.go `jetstream` defaults it
+   to true. So `nats-esp32` gains a direct-get `kv_get` (a client issue)
+   before phase 3, and the README's role allows only the Thing's own keys.
+2. **The service's queue group.** The agent turns it off: two Things with one
+   code both act, and `$SRV.PING` shows both. Do the same.
+   `NATSService::add_endpoint` defaults to `"q"`. Check that an empty group
+   means none.
+
+## Phases
+
+Each phase adds QEMU scenarios. The harness is copied from `nats-esp32`'s
+`tests/qemu`, because it is a `_test` package and cannot be imported. The Go
+side creates the buckets and acts as the operator.
+
+1. **Repo, CI, identity.** The component depends on `nats-esp32` by git
+   commit until it tags 2.0.0. CI runs the same build and QEMU matrix: ESP-IDF
+   5.5 and 6.0, ESP32/C3/S3/C6. `stone_config_from_nvs()`, connecting with the
+   NVS `.creds`, and `publish()`. Settle both risks.
+2. **Reported state:** `report()`, with the latest value per prop kept while
+   offline. Scenario: report while the server is down, restart it, and check
+   that the twin holds the newest value only.
+3. **Desired state:** `on_desired()` with the echo. Scenarios: a desired value
+   set before boot is applied on connect; one set while running is applied and
+   echoed; a refused value is not echoed; a deleted key calls `cb(NULL)`.
+4. **Commands and health:** the service, `health`, `add_command()`.
+   Scenario: nats.go's `micro` reads `$SRV.INFO`, with metadata `code` and the
+   `<prefix>.cmd` subjects, and `health` returns the agent's shape.
+5. **The example and README**, including the NATS role a Thing needs. Then tag
+   0.1.0.
+6. **Later, separately: the ESPHome component**, wrapping this library once its
+   API has settled.
+
+## Open questions
+
+1. Who writes NVS: the README's CSV with `nvs_partition_gen`, or a `stone`
+   CLI command that also downloads the Thing's creds? The CSV is enough to
+   start.
+2. The service name. The agent's is the constant `stone-agent`, so one
+   `$SRV.PING` finds every agent. `stone-esp32` would do the same for these
+   devices. `thing_types.service_name` (`thing-services.md`, parked) would
+   then declare it per type.
+3. Does `stone-esp32` 0.1.0 wait for `nats-esp32` 2.0.0, which waits for the
+   board checklist? Proposed: develop against a pinned commit, and tag both
+   once the boards have run the checklist.
