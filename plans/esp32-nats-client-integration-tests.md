@@ -108,6 +108,12 @@ Each is tied to a "done when" in the issue list.
 | KV get with `domain: hub` | 3.4 |
 | Connect with only a `.creds` file | 4.1 |
 | Revoke the user: reason reported, new credential set, client reconnects | 4.2 |
+| Publish while the server is down, restart it: reconnect, subscriptions back, buffer sent, reconnection counted | 1.8, 1.13 |
+| JetStream publish: ack, and a repeated message id acked as a duplicate | 1.8 |
+| JetStream fetch: ack, nak, and nak with a delay | 1.8, 1.14 |
+| Key-Value put, watch, delete | 1.8 |
+| Token auth; a hostname from DNS, with TLS checking the certificate against it; failover between two servers; TLS 1.2 | 1.8 |
+| The certificate bundle accepting a public CA | 1.8: by hand, `RELEASING.md` (needs an outside server) |
 
 **After every scenario,** the test checks with `stat` that the socket count is
 back where it started. **After the connect scenarios,** it checks that free heap
@@ -126,18 +132,23 @@ Jitter (1.5) is a host unit test: QEMU time is not real time.
 - **Every PR:**
   - the existing host tests;
   - the build matrix from issue 0.2;
-  - every scenario, in QEMU on ESP32, on one ESP-IDF version.
+  - every scenario, in QEMU on ESP32, on ESP-IDF 5.5 and 6.0 (mbedTLS 3 and 4).
+    On 6.0 the puppet selects QEMU's OpenCores MAC through the `ethernet_init`
+    component's own options (`ff52499`); without them it drives the real EMAC
+    and panics at boot.
 - **Nothing scheduled.** If the PR run gets too slow, add a nightly job then, not
   before.
 
 ## Before each release: by hand
 
-A short checklist in the repo, on whichever real boards we have (ESP32, S3, C6):
+`RELEASING.md` in the client repo, on Seeed XIAO ESP32-S3, C3 and C6 (there is
+no original ESP32 on the bench; QEMU covers it). The example runs it:
 
 - connect over TLS on Wi-Fi; publish, subscribe, request, call a service;
 - turn the access point off for a minute and back on: the client reconnects and
   its subscriptions come back;
-- check free heap after an hour.
+- check free heap after an hour;
+- connect to `demo.nats.io` over TLS with the certificate bundle.
 
 Automate it only after it has been done by hand twice and found something worth
 catching.
@@ -165,12 +176,15 @@ tests/
    (1.3), no-responders (1.4). They are expected to fail on v1.4.0 and pass once
    M1 lands, so M1 work starts here.
 3. **The proxy, with 1.2 and the stale-connection scenario.**
-4. **The release checklist.**
+4. **The release checklist** (`RELEASING.md`).
+
+Steps 1 to 4 are done.
 
 Each later issue adds its scenario when it lands, and is not closed until it
 passes.
 
 ## Open questions
 
-1. Does the step 1 spike work?
-2. Which real boards do we have for the release checklist, and who runs it?
+1. ~~Does the step 1 spike work?~~ Yes.
+2. ~~Which real boards?~~ Seeed XIAO ESP32-S3, C3 and C6. Still open: who runs
+   the checklist.

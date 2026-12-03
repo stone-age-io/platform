@@ -18,6 +18,13 @@ anyone relies on it.
 Milestones are in order: M1 before any feature, because the features sit on the
 code M1 fixes and shrinks.
 
+**Status, 2026-12-03:** M0 to M4 are done. CI is green on ESP-IDF 5.5 and 6.0:
+29 QEMU scenarios on each, host tests, and builds for ESP32, C3, S3 and C6.
+Every README row is tested except the certificate bundle accepting a public CA,
+which the release checklist checks (`RELEASING.md`). Left before tagging 2.0.0:
+run that checklist once on the boards (Seeed XIAO ESP32-S3, C3 and C6), then
+tag and write the version history entry.
+
 ---
 
 ## M0: Fork setup
@@ -152,6 +159,25 @@ connection from the PONG.
 **Done when:** a wrong password is refused and the right one accepted
 (TestBadPasswordRefused).
 
+### 1.13 The reconnection count never counted (done, `920b8eb`)
+Found by TestServerRestart. `metrics.reconnections` went up only if it was
+already above zero, so it stayed at zero. The example's status line and the
+release checklist both read it. It now counts every connect after the first.
+
+### 1.14 A delayed nak did nothing (done, `f7efbf2`)
+Found by TestJetStreamFetch. `jetstream_ack_delay()` sent `+NAK {"delay":n}`;
+nats-server knows only `-NAK`, so it ignored it, and the message came back
+after the consumer's AckWait instead of after the delay. Checked from Go
+against nats-server: with `-NAK`, a pull during the delay gets a 408 and one
+after it gets the message. A pull already waiting when the delay ends does not
+get it: that is the server, not the client.
+
+### 1.15 wss:// ignored the TLS server name (done, `53352d7`)
+Found by reading, while writing TestWebSocketTLS. The WebSocket transport
+passed the CA but not `server_name`, so `wss://` to an IP address could not
+verify a certificate issued for a name. It now sets `cert_common_name`, which
+needs `esp_websocket_client` 1.1.
+
 ### 1.7 Delete the APIs a device should not call
 Streams, consumers and buckets are set up by a NATS admin, not by the devices that
 use them. Every line kept is a line we test and maintain.
@@ -176,6 +202,10 @@ watch" in the header rather than building a JetStream watcher.
 
 **Done when:** the deleted APIs and their types, parsers and tests are gone, the
 example builds, and the README lists what remains.
+
+`drain()` went too, after the rest of 1.7 (`920b8eb`): it unsubscribed, flushed
+and disconnected, freeing subscriptions without the care the rest of the client
+takes. `flush()` then `disconnect()` does what a device needs.
 
 ### 1.8 Check what the README claims, after 1.7
 For each feature that survives 1.7, the README says one of: covered by an
