@@ -4,7 +4,7 @@ Status: **phases 1 to 5 done, not tagged.** As of 2026-12-03 all five are on
 `stone-esp32` main with green CI: builds for ESP32/C3/S3/C6 and the QEMU
 scenarios, on ESP-IDF 5.5 and 6.0. It pins `nats-esp32` `6080648`. Next:
 the XIAO S3/C3/C6 boards run the release checklist, then `stone-esp32` tags
-0.1.0 and `nats-esp32` 2.0.0. Phase 6 (ESPHome) has not started.
+0.1.0 and `nats-esp32` 2.0.0. Phase 6 (ESPHome) is planned in `esp32-esphome.md`.
 
 Decided 2026-12-03: the credential is a `.creds` file
 in NVS; the ESP-IDF library comes first and ESPHome later; the repo is
@@ -160,7 +160,7 @@ acts as the operator.
 5. **Done** (`0c8df48`), except the tag. **The example and README**, including
    the NATS role a Thing needs. Then tag 0.1.0, after the boards.
 6. **Later, separately: the ESPHome component**, wrapping this library once its
-   API has settled.
+   API has settled. Its plan is `esp32-esphome.md`.
 
 What the phases turned up:
 - **The client dropped a KV delete** (phase 3). A delete arrives as an HMSG
