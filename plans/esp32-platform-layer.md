@@ -2,7 +2,9 @@
 
 Status: **not started.** Decided 2026-12-03: the credential is a `.creds` file
 in NVS; the ESP-IDF library comes first and ESPHome later; the repo is
-`stone-age-io/stone-esp32`.
+`stone-age-io/stone-esp32`, public; the service name is the constant
+`stone-esp32`; it develops against a pinned `nats-esp32` commit, and both tag
+once the boards have run the release checklist.
 
 `nats-esp32` is a general-purpose NATS client and stays that way
 (`esp32-nats-client-2.0.md`). This repo holds what makes an ESP32 a Thing on
@@ -15,6 +17,10 @@ on a microcontroller. It invents none.
 helper earns its place by enforcing a platform convention that an application
 would otherwise get wrong, such as the twin key format or pairing a desired
 value with its echo. Anything else is the application's.
+
+**One header, like the client.** No `.cpp` files, no registries, no plugin
+points. `thing.nats()` hands over the client for anything the layer does not
+do, so the layer never needs an option for it.
 
 ---
 
@@ -52,8 +58,8 @@ All of them exist today. The source is in brackets.
 **Behind a leaf node** the device writes the `twin` bucket on the site's own
 server, and the agent relays it to the hub. Connected straight to the hub, it
 writes the hub's `twin` bucket. In both cases plain `$KV.twin.<key>` reaches
-the right bucket, so the layer sets no JetStream domain unless it is configured
-to (`set_jetstream_domain`, client 3.4).
+the right bucket, so the layer sets no JetStream domain. An unusual topology
+calls `thing.nats()->set_jetstream_domain()` (client 3.4).
 
 ## Identity: NVS namespace `stone`
 
@@ -63,7 +69,6 @@ to (`set_jetstream_domain`, client 3.4).
 | `code` | The Thing's code, e.g. `S01` |
 | `prefix` | The resolved subject prefix, e.g. `sensor.S01` |
 | `servers` | Server URLs, comma-separated, e.g. `tls://nats.example.com:4222` |
-| `domain` | Optional JetStream domain |
 
 **Writing it:** a CSV and ESP-IDF's `nvs_partition_gen`, which runs inside the
 ESP-IDF environment like `idf.py`. The README gives the CSV. A `stone` CLI
@@ -86,10 +91,11 @@ thing.report("temp", "21.5");                 // twin: thing.S01.temp
 thing.publish("events.door", "{\"open\":true}");  // sensor.S01.events.door
 ```
 
-- **`report(prop, json)`** puts `thing.<code>.<prop>` in `twin`. While
-  disconnected it keeps the **latest** value per prop and sends those on
-  reconnect: the twin is state, so only the newest value matters. This is not
-  the client's message buffer, which replays every message.
+- **`report(prop, json)`** puts `thing.<code>.<prop>` in `twin`, and keeps
+  the latest value per prop. On every connect it puts all of them again. That
+  covers a report made while offline with no dirty-tracking: the twin is
+  state, so resending the newest value is always right. (The client's message
+  buffer does not apply: `kv_put` refuses while disconnected.)
 - **`on_desired(prop, cb)`**: on every connect the layer watches
   `$KV.twin_desired.thing.<code>.>` first, then reads each registered prop, so
   a write between the two cannot be missed. Duplicates are harmless because
@@ -98,9 +104,10 @@ thing.publish("events.door", "{\"open\":true}");  // sensor.S01.events.door
   on. A deleted desired key calls `cb(NULL)`.
 - **`add_command(name, cb)`** adds an endpoint to the service. `health` is
   always there.
-- **Health checks:** Wi-Fi RSSI if on Wi-Fi, free heap and its low-water mark,
-  reconnections, the last disconnect reason, and the credential. The
-  application can add checks.
+- **Health checks, a fixed set:** Wi-Fi RSSI if on Wi-Fi, free heap and its
+  low-water mark, reconnections, and the last disconnect reason (an `auth`
+  one is the credential). No way to add checks until an application asks; a
+  command of its own answers anything else.
 
 ## Risks to settle in phase 1
 
@@ -120,9 +127,11 @@ thing.publish("events.door", "{\"open\":true}");  // sensor.S01.events.door
 
 ## Phases
 
-Each phase adds QEMU scenarios. The harness is copied from `nats-esp32`'s
-`tests/qemu`, because it is a `_test` package and cannot be imported. The Go
-side creates the buckets and acts as the operator.
+Each phase adds one or two QEMU scenarios: the layer's behaviour, not the
+client's again. The harness is copied from `nats-esp32`'s `tests/qemu`
+rather than shared, because it is a `_test` package and a shared Go module
+across two repos costs more than the copy. The Go side creates the buckets and
+acts as the operator.
 
 1. **Repo, CI, identity.** The component depends on `nats-esp32` by git
    commit until it tags 2.0.0. CI runs the same build and QEMU matrix: ESP-IDF
@@ -147,10 +156,9 @@ side creates the buckets and acts as the operator.
 1. Who writes NVS: the README's CSV with `nvs_partition_gen`, or a `stone`
    CLI command that also downloads the Thing's creds? The CSV is enough to
    start.
-2. The service name. The agent's is the constant `stone-agent`, so one
-   `$SRV.PING` finds every agent. `stone-esp32` would do the same for these
-   devices. `thing_types.service_name` (`thing-services.md`, parked) would
-   then declare it per type.
-3. Does `stone-esp32` 0.1.0 wait for `nats-esp32` 2.0.0, which waits for the
-   board checklist? Proposed: develop against a pinned commit, and tag both
-   once the boards have run the checklist.
+2. ~~The service name.~~ `stone-esp32`, a constant, as the agent's is
+   `stone-agent`: one `$SRV.PING` finds every device.
+   `thing_types.service_name` (`thing-services.md`, parked) can declare it
+   per type later.
+3. ~~Release order.~~ A pinned `nats-esp32` commit; both tag after the boards
+   run the checklist.
