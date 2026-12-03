@@ -104,14 +104,53 @@ lockstep.
 
 **Done when:** a host unit test shows the delay is random and stays in bounds.
 
-### 1.6 Delete the legacy socket path and the duplicate TLS code
-Confirmed: `NATS::upgrade_to_tls()` carries `TODO(#6): Remove - duplicated in
-TcpTransport::upgrade_to_tls()`. `sockfd` appears about 60 times next to the
-transport abstraction. PR #26 has to patch both copies. Keep only the transport
-path, so each TLS fix lands once.
+### 1.6 Delete the duplicate TLS code (done, `2bd7ce6`)
+The first version of this issue had it backwards. `TcpTransport` was never
+constructed: plain TCP and TLS always ran on the socket path inside `NATS`, and
+`NATS` skips the STARTTLS upgrade whenever a transport is set, so
+`TcpTransport`'s TLS was not wired in either. The esp-tls branches inside `NATS`
+were dead as well (nothing assigned the handle). Deleted `tcp_transport.h` and
+the esp-tls branches, and kept the mbedTLS path that runs. #26 then applied once
+(1.1, `8844241`).
 
-**Done when:** `sockfd` and `NATS::upgrade_to_tls()` are gone and the TLS tests
-pass through `TcpTransport`.
+### 1.9 TLS without a CA does not check the server certificate
+Confirmed by reading `upgrade_to_tls()`. With no `ca_cert`, it sets
+`MBEDTLS_SSL_VERIFY_NONE`, without a warning. `validate_tls_config()` accepts
+`crt_bundle_attach` instead of a CA, but the TLS path never attaches the bundle,
+so a bundle-only configuration connects without verifying the server at all.
+
+**Fix:** attach the bundle when it is set. With neither a CA nor a bundle,
+refuse to connect unless `skip_cert_verification` is set, and log that once.
+
+**Done when:** a test with a server certificate from a CA the device does not
+trust fails to connect, both with a CA and with the bundle.
+
+### 1.10 Data mbedTLS has already decrypted waits for the next packet
+Confirmed by reading; behaviour unverified. `process()` reads only when
+`select()` says the socket is readable. `recv()` reads a line at a time, so
+mbedTLS can already hold the rest of a TLS record, which `select()` cannot see.
+Messages the server sent together then wait until more data arrives, possibly
+the next PING, two minutes later.
+
+**Fix:** also read while `mbedtls_ssl_get_bytes_avail()` is non-zero.
+
+**Done when:** a test where the server sends two messages at once over TLS
+delivers both without waiting for further traffic.
+
+### 1.11 Every ESP-IDF 5.x build failed (done, `698d043`)
+The component required `json` (cJSON) only if it was already in
+`BUILD_COMPONENTS`, which is not complete when requirements are resolved, so 5.x
+builds failed with `cJSON.h: No such file`. It now chooses by ESP-IDF major
+version. The README's "4.4 – 6.0" claim was not true for 5.x; 1.8 fixes the table.
+
+### 1.12 connect() succeeded before the server accepted CONNECT
+Found by the QEMU tests (TestMTLS). The client set `connected = true` as soon
+as it had sent CONNECT, so a wrong password, a revoked user or a refused client
+certificate all looked connected. It now sends CONNECT and PING and counts the
+connection from the PONG.
+
+**Done when:** a wrong password is refused and the right one accepted
+(TestBadPasswordRefused).
 
 ### 1.7 Delete the APIs a device should not call
 Streams, consumers and buckets are set up by a NATS admin, not by the devices that

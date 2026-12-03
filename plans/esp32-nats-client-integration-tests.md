@@ -91,7 +91,10 @@ Each is tied to a "done when" in the issue list.
 |---|---|
 | Connect over TCP, publish, subscribe, request/reply | 0.3 |
 | Connect over TLS with the run's CA | 0.3 |
+| Server cert from an untrusted CA: refused, with a CA and with the bundle | 1.9 |
+| Server sends two messages at once over TLS: both delivered without more traffic | 1.10 |
 | Connect with mTLS to a server with `verify: true` | 1.1 |
+| Wrong password refused, right one accepted | 1.12 |
 | Cut the TLS handshake 20 times (proxy), then open a socket | 1.2 |
 | Subscribe to a denied subject: connection stays up, error names it, other subscriptions keep delivering | 1.3 |
 | Request with no subscriber: fails at once as no-responders | 1.4 |
