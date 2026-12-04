@@ -1,6 +1,12 @@
 # Plan: stone-esp32 for ESPHome
 
-Status: **not started.** Decided 2026-12-03: the component is Python and C++
+Status: **phases 1 to 4 written, not tagged.** As of 2026-12-04 the component
+is on `stone-esp32` main, and CI compiles it with ESPHome 2026.11.2 for ESP32,
+C3, S3 and C6, once from git at the pushed commit as users get it. It has not
+run on a board. Next: the board checklist in the README, then 0.2.0, after
+0.1.0.
+
+Decided 2026-12-03: the component is Python and C++
 like every ESPHome component, and its Python only declares config and
 generates code. It is phase 6 of `esp32-platform-layer.md`.
 
@@ -39,7 +45,6 @@ external_components:
       type: git
       url: https://github.com/stone-age-io/stone-esp32
       ref: v0.2.0
-      path: esphome/components
 
 esp32:
   framework:
@@ -120,6 +125,18 @@ downloads a new `.creds`, and OTA delivers it.
 
 ## Risks to settle in phase 1
 
+All three settled by reading ESPHome 2026.11.2. 1: it builds with ESP-IDF
+5.5.6, which CI already covers. 2: `add_idf_component` takes a `path`, and the
+external component is a checkout of `stone-esp32`, so it passes the repo root:
+the library comes from the same checkout and ref, and `nats-esp32` from its one
+pin. 3: a git source looks in `esphome/components` by default, so the YAML
+needs no `path:`. One more turned up: ESPHome builds without the certificate
+bundle unless a component asks, so the component calls
+`require_certificate_bundle()`.
+Another, caught by compiling from git in CI: ESP-IDF names a path dependency
+after its directory, and ESPHome clones into a directory named by a hash, so
+the component names the dependency after the directory (`7b5232b`).
+
 1. **The IDF versions.** ESPHome 2026.4 moved to ESP-IDF 5.5.4. Check what the
    pinned ESPHome builds with. CI covers 5.5 and 6.0, so an older IDF means
    either more CI or a floor in the README, not code.
@@ -148,13 +165,16 @@ downloads a new `.creds`, and OTA delivers it.
 
 ## Phases
 
-1. **The skeleton and the risks.** `esphome/components/stone_esp32/` with an
+1. **Done** (`c93506f`, `7906eab`). **The skeleton and the risks.** `esphome/components/stone_esp32/` with an
    empty `stone_esp32:` that only connects, and a CI job that compiles it for
    the four chips. Settle all three risks.
-2. **Report and publish:** the two actions, and the example YAML.
-3. **Desired and commands:** the queue, the echo from the loop, and the
+2. **Done** (`929653e`). **Report and publish:** the two actions, and the example YAML.
+3. **Done** (`2efb41b`). **Desired and commands:** the queue, the echo from the loop, and the
    `{}` reply.
-4. **The README section and the board checklist.** Then `stone-esp32` tags
+4. **Written** (`4560137`), with three small additions: a command's actions
+   get the request's data as `x`, a `stone_esp32.connected` condition, and
+   `dump_config` lists the desired props and commands. **The README section
+   and the board checklist.** Then `stone-esp32` tags
    0.2.0. 0.1.0 tags first, after its own checklist, and does not wait for
    this.
 
