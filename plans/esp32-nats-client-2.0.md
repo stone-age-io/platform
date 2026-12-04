@@ -23,8 +23,10 @@ code M1 fixes and shrinks.
 Every README row is tested except the certificate bundle accepting a public CA,
 which the release checklist checks (`RELEASING.md`). Left before tagging 2.0.0:
 run that checklist once on the boards (Seeed XIAO ESP32-S3, C3 and C6), then
-tag and write the version history entry. The platform layer (`stone-esp32`)
-pins `6080648`, and building it turned up 1.16 to 1.20.
+tag. The version history entry is drafted in `CHANGELOG.md`, and
+`RELEASING.md` has the tagging steps (2026-12-04). The platform layer
+(`stone-esp32`) pins `6080648`, and building it turned up 1.16 to 1.20; 1.21
+was found while drafting the changelog.
 
 ---
 
@@ -219,6 +221,19 @@ flight when its subscription is freed. The payload is now read and discarded.
 The QEMU harness set `NoLog`, which wins over `ConfigureLogger`, so
 `NATS_LOG=1` printed nothing. Found in `stone-esp32`'s copy of the harness,
 while tracing 1.17. It now clears `NoLog` and turns on trace and debug.
+
+### 1.21 wss:// from a URI did not check the server (done, `dc129ab`)
+Found while drafting `CHANGELOG.md`. `create_websocket_uri("wss://...")` with
+no TLS config set `skip_cert_verification`, and the WebSocket transport left
+the rest to esp-tls: depending on its config, the connection failed or was
+not checked. The constructor ran `validate_tls_config()` but only logged a
+failure. The helper no longer sets the skip, and `connect()` runs the check
+itself: TLS with no CA and no bundle is refused at once with
+`NATS_ERR_INVALID_CONFIG`, over TCP and WebSocket. The README example passes
+the bundle.
+
+**Done when:** the helper with no CA is refused with that error, and with a CA
+connects (TestWebSocketTLS).
 
 ### 1.7 Delete the APIs a device should not call
 Streams, consumers and buckets are set up by a NATS admin, not by the devices that
