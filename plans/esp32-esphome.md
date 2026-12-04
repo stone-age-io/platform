@@ -178,6 +178,11 @@ the component names the dependency after the directory (`7b5232b`).
    0.2.0. 0.1.0 tags first, after its own checklist, and does not wait for
    this.
 
+Since phase 4: the loop sleeps until something is queued (`1e727d3`).
+`loop()` turns itself off when the queue is empty, and `queue_()` turns it
+back on with `enable_loop_soon_any_context()`, which is safe from the
+client's task. The mutex is no longer taken on every pass.
+
 ## Deferred: build when something needs it
 
 - A command that answers with data (a lambda returning the reply). It needs a

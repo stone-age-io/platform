@@ -24,7 +24,7 @@ Every README row is tested except the certificate bundle accepting a public CA,
 which the release checklist checks (`RELEASING.md`). Left before tagging 2.0.0:
 run that checklist once on the boards (Seeed XIAO ESP32-S3, C3 and C6), then
 tag and write the version history entry. The platform layer (`stone-esp32`)
-pins `6080648`, and building it turned up 1.16 to 1.19.
+pins `6080648`, and building it turned up 1.16 to 1.20.
 
 ---
 
@@ -214,6 +214,11 @@ Found by reading, while fixing 1.18. A MSG or HMSG for a sid the client no
 longer had returned before reading its payload, and the payload bytes were then
 parsed as protocol lines. 1.18 makes this more likely: a message can be in
 flight when its subscription is freed. The payload is now read and discarded.
+
+### 1.20 NATS_LOG did not trace the server (done, `ed80947`)
+The QEMU harness set `NoLog`, which wins over `ConfigureLogger`, so
+`NATS_LOG=1` printed nothing. Found in `stone-esp32`'s copy of the harness,
+while tracing 1.17. It now clears `NoLog` and turns on trace and debug.
 
 ### 1.7 Delete the APIs a device should not call
 Streams, consumers and buckets are set up by a NATS admin, not by the devices that

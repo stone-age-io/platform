@@ -174,6 +174,12 @@ What the phases turned up:
   10 s; a console asking right after a reconnect sees the same thing.
 - **The harness needs a system account** for JetStream in operator mode, and
   a restarted server must clear the `TrustedKeys` the first start filled in.
+  `NATS_LOG` traces the server only if `NoLog` is cleared too (fixed in both
+  harnesses, `nats-esp32` `ed80947`).
+
+Added after phase 5, 2026-12-04: `TestDesiredState` covers a value changed
+while the device was away (`f390136`). The server restarts and the value is
+put before the device is back, so the get on connect delivers it.
 
 ## Open questions
 
