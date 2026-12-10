@@ -19,6 +19,15 @@
 //     --rounded-btn -> --radius-field, --rounded-badge -> --radius-selector,
 //     --tab-radius dropped), so migrating one repo alone breaks that contract.
 //   - 133 distinct daisyUI utility-class variants, plus Tailwind 4's renames.
+//   - A provider's branding theme.css sets the twenty v4 color vars (--p, --pc,
+//     --s, --sc, --a, --ac, --n, --nc, --b1, --b2, --b3, --bc, --in, --inc,
+//     --su, --suc, --wa, --wac, --er, --erc) as OKLCH triplets under
+//     [data-theme="light"] and [data-theme="dark"], and those names are part of
+//     the 1.0 contract (platform-docs, Stability, "Branding"). The migration
+//     must keep them working: ship a stylesheet that maps each old name to the
+//     new one, such as `--color-primary: oklch(var(--p))`, loaded before
+//     /branding/theme.css. The shape vars (--rounded-*, --tab-radius, ...) are
+//     not in the contract.
 //
 // So upgrade only as scheduled work across both repos, with a human clicking
 // through dashboards, widgets and both themes. Never in a routine "bump

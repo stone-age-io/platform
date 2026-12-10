@@ -19,6 +19,14 @@
  * Tip 2: only override what you need. Anything you delete falls back to the
  * DaisyUI default for that theme.
  *
+ * What stays stable across releases (platform-docs, Stability, "Branding"):
+ * the twenty color variables below (brand, surface and status), as OKLCH
+ * triplets under [data-theme="light"] and [data-theme="dark"], and the
+ * .brand-logo-img hook (present only when branding.json sets "logo"). A release that changes the console's CSS framework
+ * keeps those names working. The "Component shape" variables, and any other
+ * selector or variable you add, are not covered: they follow the console's
+ * framework and can change in any release.
+ *
  * Per-theme logo swap (optional): drop multiple SVGs in this directory and
  * select between them via the .brand-logo-img class hook the platform exposes.
  * Note: `content: url(...)` replaces the <img>'s source while preserving its
@@ -68,7 +76,8 @@
   --er: 71.76% 0.221 22.18;         /* error               */
   --erc: 0% 0 0;                    /* error-content       */
 
-  /* --- Component shape (rem values, no oklch wrapper) --- */
+  /* --- Component shape (rem values, no oklch wrapper). Not stable: these
+   *     follow the console's CSS framework and can change in any release. --- */
   --rounded-box: 1rem;        /* cards, modals, alerts    */
   --rounded-btn: 0.5rem;      /* buttons                  */
   --rounded-badge: 1.9rem;    /* badges                   */

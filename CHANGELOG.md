@@ -11,6 +11,19 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+### Changed
+
+- **The branding overlay is part of the 1.0 contract.** No code changes. The
+  stable parts are the `branding.dir` key; `GET /branding/{path}`, served
+  without login; the file names `branding.json` and `theme.css`, and their
+  fallbacks (`{}` and an empty stylesheet) when missing; the `appName` and
+  `logo` fields of `branding.json`; and, in `theme.css`, the twenty DaisyUI v4
+  color variables as OKLCH triplets under `[data-theme="light"]` and
+  `[data-theme="dark"]`, plus the `.brand-logo-img` hook. A release that
+  changes the console's CSS framework keeps those variable names working.
+  Shape variables and anything else in `theme.css` are not covered
+  (platform-docs, Stability, "Branding").
+
 ## [0.24.0] - 2026-11-30
 
 A minor, server only, and the last before 1.0. **The 52 migrations are
