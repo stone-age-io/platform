@@ -4,8 +4,8 @@ Status: **phase 0 released, phase 1 written, 2026-12-12.**
 `NATSNKeys::create_user_seed()` shipped in `nats-esp32` 2.1.0; its host tests
 against Go's `nkeys` pass in CI, and `stone-esp32` pins 2.1.0.
 `stone_platform_bootstrap()` is written in `stone_esp32.h` and compiles and
-links in an ESPHome build for the ESP32-C6. Its QEMU scenarios are written and
-have not run yet: they need the ESP-IDF container, which CI provides. It
+links in an ESPHome build for the ESP32-C6. Its QEMU scenarios pass in CI on
+ESP-IDF 5.5 and 6.0; it has not run on a board or against the real platform. It
 builds on `web_config`, the `/stone` page on ESPHome's web server, committed
 to `stone-esp32` and run on an ESP32-C6 (save, refuse, fall back, forget,
 health over NATS); `esp32-esphome.md` now says so.
@@ -251,7 +251,8 @@ The list as written before phase 1:
    device-held one (enroll, run again without enrolling, revoke and enroll a
    new key, each time connecting to a real server), and the refusals (no
    `https://`, a wrong password, an unknown CA, no credential, a code
-   mismatch, a key with no seed here, a `409`, a foreign key). Not yet run.
+   mismatch, a key with no seed here, a `409`, a foreign key). All three pass
+   in CI on ESP-IDF 5.5 and 6.0.
 2. **The page.** The Platform / Manual switch, the bootstrap task, its state on
    the page, `platform_url:` in the YAML, the ESPHome page in the docs, and the
    board checklist.
