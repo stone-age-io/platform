@@ -24,6 +24,19 @@ and this file starts where the versioned releases do.
   Shape variables and anything else in `theme.css` are not covered
   (platform-docs, Stability, "Branding").
 
+### Fixed
+
+- **A suspended organization reactivated within a second of its suspension
+  comes back on NATS** (pb-nats v0.5.2). From nats-server 2.15.4 on, the
+  server keeps a delete as a tombstone and refuses any account JWT issued in
+  the same second or earlier, so such an organization stayed off NATS until
+  someone edited it. pb-nats now issues a fresh JWT when the server refuses
+  one this way. The embedded server is still 2.15.2, which keeps no
+  tombstones, so this matters once the server moves to 2.15.4.
+- **Shutdown waits for the NATS account queue** (pb-nats v0.5.2). A queue
+  run still in progress when the database closed could panic the process
+  on exit.
+
 ## [0.24.0] - 2026-11-30
 
 A minor, server only, and the last before 1.0. **The 52 migrations are
