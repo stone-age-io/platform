@@ -23,6 +23,14 @@ and this file starts where the versioned releases do.
   changes the console's CSS framework keeps those variable names working.
   Shape variables and anything else in `theme.css` are not covered
   (platform-docs, Stability, "Branding").
+- **NATS libraries updated.** The embedded nats-server moves to 2.15.3,
+  nats.go to 1.56.0, nkeys to 0.5.1 and jwt to 2.9.1. The console moves to
+  nats.js 3.5.0. Every key and credential stays Ed25519: the new libraries
+  can make post-quantum (ML-DSA) keys, but nothing here does, and browsers
+  cannot sign with one yet. TLS and `wss://` connections already prefer a
+  hybrid post-quantum key exchange (X25519MLKEM768). Service discovery now
+  stops at 3 seconds in total, because nats.js 3.5 makes the request's
+  `maxWait` a hard limit.
 
 ### Fixed
 
@@ -31,8 +39,8 @@ and this file starts where the versioned releases do.
   server keeps a delete as a tombstone and refuses any account JWT issued in
   the same second or earlier, so such an organization stayed off NATS until
   someone edited it. pb-nats now issues a fresh JWT when the server refuses
-  one this way. The embedded server is still 2.15.2, which keeps no
-  tombstones, so this matters once the server moves to 2.15.4.
+  one this way. The embedded server is 2.15.3, which keeps no tombstones,
+  so this matters once the server moves to 2.15.4.
 - **Shutdown waits for the NATS account queue** (pb-nats v0.5.2). A queue
   run still in progress when the database closed could panic the process
   on exit.

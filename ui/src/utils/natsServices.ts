@@ -7,8 +7,8 @@ import { NoRespondersError, PermissionViolationError } from '@nats-io/nats-core'
 import type { NatsConnection } from '@nats-io/nats-core'
 import type { ServiceEndpoint, ServiceGroup, ServiceInstance } from '@/types/services'
 
-/** Asked of nats-core per request. Waits up to this long for a first reply,
-    then stops 300ms after the last one. */
+/** Asked of nats-core per request. Stops 300ms after the last reply, and
+    never waits longer than this in total (a hard limit since nats-core 3.5). */
 const MAX_WAIT_MS = 3000
 
 /** The request was refused rather than unanswered: the console's own NATS
