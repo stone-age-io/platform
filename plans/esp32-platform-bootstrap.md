@@ -1,8 +1,10 @@
 # Plan: stone-esp32 bootstraps from the platform
 
-Status: **phases 0 to 2 done, 2026-12-13.** Phase 2, the page's Platform
+Status: **phases 0 to 3 done, 2026-12-13.** Phase 2, the page's Platform
 mode, has run on an ESP32-C6 against ui.stone-age.io: a Thing with a
-device-held key signed in, enrolled, and connected over `wss://`.
+device-held key signed in, enrolled, and connected over `wss://`. Phase 3
+has too: a revoke on the platform is followed, within seconds and with no
+restart, by a new key and a connection. Phase 4 remains.
 Phase 1 as it was recorded:
 `NATSNKeys::create_user_seed()` shipped in `nats-esp32` 2.1.0; its host tests
 against Go's `nkeys` pass in CI, and `stone-esp32` pins 2.1.0.
@@ -288,10 +290,32 @@ The list as written before phase 1:
    it. Backoff keeps a revoked device from hammering the platform. If the user
    is revoked (`public_key` empty), the device stops and says so. It does not
    enroll a new key on its own, because a revoke is an operator's decision.
-   **Settle this before building it:** the agent does the opposite. Its
-   `credentials.md` says a revoked key is replaced on the next sync, and
-   phase 1's bootstrap does the same at every sign-in, as the agent's first
-   boot does. Either the device follows the agent here too, or both change.
+   **Settled, 2026-12-13: the device follows the agent** and enrolls a new
+   key after a revoke. Locking out a lost device is a password reset, then a
+   revoke, as the agent's `credentials.md` says. **Done**, as built:
+   - The library: `StoneThing::on_auth_refused`, from the client's `on_error`
+     for `NATS_ERR_AUTH_FAILED` (it fires on a refused CONNECT too, where
+     `on_disconnect` does not), and `StoneThing::set_creds()`, which the
+     client takes at its next attempt. QEMU: `TestCredsReplaced`, an expiring
+     JWT replaced live.
+   - The component: the first refusal signs in again at once, on the sign-in
+     task, with the password read from NVS (not kept in RAM). Further
+     refusals wait 1 min, doubling to 1 h, until a connection resets it. A
+     platform refusal erases the dead `creds`, closes the client and turns
+     off the watchdog; the next start signs in once, and stops.
+   - Run on the C6 with S03: revoke gave `User Authentication Revoked`, a new
+     key enrolled, connected in about 13 s; a password reset then a revoke
+     stopped it with no further attempts; the new password on the page
+     brought it back with another key.
+   - **What it does not cover:** a role edit or **Regenerate** re-signs the
+     JWT and the server keeps accepting the old one, so the device never
+     hears of it. Saving the password on the page forces a sign-in. The
+     deferred periodic sync is the general answer, as the agent's 24-hour
+     poll is.
+   - Also in phase 3, on request: ESPHome's page at `/` stays, with a "Stone
+     Age settings" button from `esphome/stone-link.js` (`web_server:
+     js_include:`). The component cannot add it alone: ESPHome builds its
+     page from `web_server:`'s settings at compile time.
 4. **The platform routes**, in this repo, which can go in parallel with 1 to
    3: `GET /api/me/thing` and Thing access to `/api/client-config`, with their
    e2e tests. Then the page drops the prefix and servers fields when the
