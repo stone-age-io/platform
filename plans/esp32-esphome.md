@@ -30,8 +30,11 @@ cannot do it with an automation and a lambda.
   itself, and no `number` or `switch` platform that follows the twin. An
   automation does that in one line (`on_value:` then `stone_esp32.report`).
   An entity platform is three more platforms to keep in step with ESPHome.
-- **Not a second way to get the credential.** There is no NVS: ESPHome users
-  flash YAML, not partitions.
+- **Not a second way to get the credential, except the web page.** ESPHome
+  users flash YAML, not partitions. `web_config: true` (2026-12-12) is the one
+  exception: a `/stone` page on ESPHome's web server writes NVS namespace
+  `stone`, key by key over the YAML, so one build serves every Thing of a type.
+  See `esp32-platform-bootstrap.md` and `stone-esp32/docs/esphome.md`.
 - **Not a Home Assistant bridge.** It sits next to ESPHome's `api:` and
   `mqtt:` and knows neither of them.
 - **Not its own repo.** It lives in `stone-esp32` under `esphome/components/`,
@@ -189,7 +192,8 @@ client's task. The mutex is no longer taken on every pass.
   reply from the loop, so the client would have to wait, or reply later.
 - Triggers for `on_connect` and `on_disconnect`.
 - Entity platforms (`number`, `switch`, `select`) that follow the twin.
-- The credential from NVS, for fleets flashed with one image.
+- ~~The credential from NVS, for fleets flashed with one image.~~ Built as
+  `web_config`, 2026-12-12.
 
 ## Open questions
 

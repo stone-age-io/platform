@@ -1,13 +1,14 @@
 # Plan: stone-esp32 bootstraps from the platform
 
-Status: **phase 0 written, 2026-12-12, not committed or released.**
-`NATSNKeys::create_user_seed()` is in `nats-esp32`, with host tests against
-Go's `nkeys`; CI has not run them yet. It builds on `web_config`, the
-`/stone` page on ESPHome's web server. That page is written, has run on an
-ESP32-C6 (save, refuse, fall back, forget, health over NATS), and is not yet
-committed to `stone-esp32`. It changes two lines of `esp32-esphome.md`, which
-still say "no NVS" and defer "the credential from NVS". Update both when it
-lands.
+Status: **phase 0 released, phase 1 written, 2026-12-12.**
+`NATSNKeys::create_user_seed()` shipped in `nats-esp32` 2.1.0; its host tests
+against Go's `nkeys` pass in CI, and `stone-esp32` pins 2.1.0.
+`stone_platform_bootstrap()` is written in `stone_esp32.h` and compiles and
+links in an ESPHome build for the ESP32-C6. Its QEMU scenarios are written and
+have not run yet: they need the ESP-IDF container, which CI provides. It
+builds on `web_config`, the `/stone` page on ESPHome's web server, committed
+to `stone-esp32` and run on an ESP32-C6 (save, refuse, fall back, forget,
+health over NATS); `esp32-esphome.md` now says so.
 
 A device flashed with no identity, then set up from its web page with three
 things: the platform's URL, the Thing's login email and its password. The
@@ -178,6 +179,26 @@ fires. Check that in the agent. It is not this plan's to fix.
 
 ## Risks to settle in phase 1
 
+What phase 1 found, in order:
+
+1. **Settled.** `REQUIRES esp_http_client` in `stone-esp32`'s CMake is enough.
+   ESPHome's exclusion list removes components only from the initial set, and
+   ESP-IDF adds back any component another one requires. An ESPHome build for
+   the C6 that calls the bootstrap links `esp_http_client_open`; flash use
+   rose from 61.7% to 64.7%. The component need not ask for it. Phase 2 may
+   still call `request_http_client()` from `to_code`, the documented way to
+   ask; that it links without it has been checked, that it handshakes has not.
+2. **Settled by order, not measured.** The bootstrap closes each HTTP client
+   before it returns, and the NATS client starts after it, so the two TLS
+   peaks never overlap. The C3 measurement waits for a board.
+3. **Settled.** One buffer, capped at 16 KB, refused above it. A Thing with a
+   platform-held identity answers with a few kilobytes: a JWT and a `.creds`.
+4. **Settled.** `esp_wifi_get_mode()` says whether the radio is on. When it is
+   not (Ethernet, or Wi-Fi not started), the bootstrap calls
+   `bootloader_random_enable()` around making the seed and disables it after.
+
+The list as written before phase 1:
+
 1. **`esp_http_client` in an ESPHome build.** ESPHome 2026 builds with a
    trimmed list of ESP-IDF's own components. Check that adding it to
    `stone-esp32`'s `REQUIRES` pulls it in, or that the component must ask for
@@ -217,12 +238,20 @@ fires. Check that in the agent. It is not this plan's to fix.
    public key and sign, but cannot make a seed. Add `create_user_seed()`: 32
    bytes from `randombytes_buf`, the two prefix bytes, the CRC-16, base32. The
    format belongs to the client, and the client's host tests cover it against
-   seeds from Go's `nkeys`. `stone-esp32` bumps its pin. **Written**, with
-   `encode_user_seed()` for bytes the caller has and `KEY_BUF_SIZE`; the pin
-   moves when `nats-esp32` next tags.
+   seeds from Go's `nkeys`. `stone-esp32` bumps its pin. **Released** in
+   `nats-esp32` 2.1.0, with `encode_user_seed()` for bytes the caller has and
+   `KEY_BUF_SIZE`; `stone-esp32` pins 2.1.0.
 1. **The library.** `StonePlatform` and `stone_platform_bootstrap()`, both
    identity kinds, NVS as above, and the QEMU scenarios. Settle the four risks
-   first.
+   first. **Written.** The call takes the code from `config` and checks it,
+   and returns the code and the `.creds`; the caller stores them, so the page
+   decides when to write NVS. It writes only `stone/seed` itself, before it
+   enrolls. `tests/qemu/platform_test.go` has a fake platform (the three
+   routes, `409` included) and three scenarios: a platform-held identity, a
+   device-held one (enroll, run again without enrolling, revoke and enroll a
+   new key, each time connecting to a real server), and the refusals (no
+   `https://`, a wrong password, an unknown CA, no credential, a code
+   mismatch, a key with no seed here, a `409`, a foreign key). Not yet run.
 2. **The page.** The Platform / Manual switch, the bootstrap task, its state on
    the page, `platform_url:` in the YAML, the ESPHome page in the docs, and the
    board checklist.
@@ -235,6 +264,10 @@ fires. Check that in the agent. It is not this plan's to fix.
    it. Backoff keeps a revoked device from hammering the platform. If the user
    is revoked (`public_key` empty), the device stops and says so. It does not
    enroll a new key on its own, because a revoke is an operator's decision.
+   **Settle this before building it:** the agent does the opposite. Its
+   `credentials.md` says a revoked key is replaced on the next sync, and
+   phase 1's bootstrap does the same at every sign-in, as the agent's first
+   boot does. Either the device follows the agent here too, or both change.
 4. **The platform routes**, in this repo, which can go in parallel with 1 to
    3: `GET /api/me/thing` and Thing access to `/api/client-config`, with their
    e2e tests. Then the page drops the prefix and servers fields when the
