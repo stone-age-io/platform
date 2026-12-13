@@ -1,6 +1,9 @@
 # Plan: stone-esp32 bootstraps from the platform
 
-Status: **phase 0 released, phase 1 written, 2026-12-12.**
+Status: **phases 0 to 2 done, 2026-12-13.** Phase 2, the page's Platform
+mode, has run on an ESP32-C6 against ui.stone-age.io: a Thing with a
+device-held key signed in, enrolled, and connected over `wss://`.
+Phase 1 as it was recorded:
 `NATSNKeys::create_user_seed()` shipped in `nats-esp32` 2.1.0; its host tests
 against Go's `nkeys` pass in CI, and `stone-esp32` pins 2.1.0.
 `stone_platform_bootstrap()` is written in `stone_esp32.h` and compiles and
@@ -105,8 +108,8 @@ Namespace `stone`, as today. Keys are at most 15 characters.
 
 | Key | What |
 |---|---|
-| `platform` | The platform URL. Its presence selects platform mode |
-| `identity` | The Thing's email |
+| `platform` | The platform URL |
+| `identity` | The Thing's email. Its presence selects platform mode (phase 2: not `platform`, which the YAML can default) |
 | `password` | The Thing's password |
 | `seed` | The device-held NATS seed, `SU...`. Written before enrollment |
 | `creds` | The built `.creds`, as in manual mode |
@@ -255,7 +258,27 @@ The list as written before phase 1:
    in CI on ESP-IDF 5.5 and 6.0.
 2. **The page.** The Platform / Manual switch, the bootstrap task, its state on
    the page, `platform_url:` in the YAML, the ESPHome page in the docs, and the
-   board checklist.
+   board checklist. **Done**, and run on an ESP32-C6 against ui.stone-age.io
+   with Thing S03 (device-held key, org 816tech): a wrong password stops with
+   the platform's refusal; an unresolvable URL retries at 5, 10, 20 s; the
+   right password enrolls and connects, and `health` answers; saving the
+   password again signs in without enrolling; a restart connects from NVS with
+   no sign-in. The sign-in task used about 3.9 KB of stack, so it has 8 KB.
+   What changed from the design:
+   - **The email selects platform mode, not the URL.** `platform_url:` in the
+     YAML is a default, so the URL's presence would put every device of an
+     image in platform mode.
+   - **The platform's certificate is checked against the bundle only.** The
+     page's CA field is the NATS servers'. A platform with a private CA needs
+     a field of its own; deferred until one exists.
+   - **A transient failure retries; a refusal stops.** The library reports
+     which (`transient`): no answer, 5xx and 429 retry with backoff up to
+     5 minutes; anything else waits for a change on the page.
+   - **Saving signs in again** when the URL, the email, the password or the
+     code changes: the stored `creds` is erased, the seed kept.
+   - Found on the bench: `stone nats-user create` without `--active` makes an
+     inactive identity. The key enrolls, no JWT is signed, and the device
+     says "is the identity deactivated?", which was the cause.
 3. **Taking a new JWT.** A role edit, a signing-key rotation or **Regenerate**
    re-signs the JWT on the platform, and the device holds the old one. The
    agent finds out with its 24-hour poll. The device finds out when the server
