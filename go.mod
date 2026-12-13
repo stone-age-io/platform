@@ -12,7 +12,7 @@ require (
 	github.com/prometheus/client_golang v1.25.0
 	github.com/prometheus/common v0.72.0
 	github.com/skeeeon/pb-audit v0.3.1
-	github.com/skeeeon/pb-nats v0.5.2
+	github.com/skeeeon/pb-nats v0.5.3
 	github.com/skeeeon/pb-nebula v0.8.0
 	github.com/slackhq/nebula v1.12.0
 	github.com/spf13/cobra v1.10.2
