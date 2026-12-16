@@ -24,7 +24,7 @@ and this file starts where the versioned releases do.
   Shape variables and anything else in `theme.css` are not covered
   (platform-docs, Stability, "Branding").
 - **NATS libraries updated.** The embedded nats-server moves to 2.15.4,
-  nats.go to 1.56.0, nkeys to 0.5.1 and jwt to 2.9.1, and pb-nats to v0.5.3.
+  nats.go to 1.56.0, nkeys to 0.5.1 and jwt to 2.9.1, and pb-nats to v0.5.4.
   The console moves to nats.js 3.5.0. Every key and credential stays
   Ed25519: 2.15.4 accepts post-quantum (ML-DSA) keys, but nothing here makes
   one, and browsers cannot sign with one yet. TLS and `wss://` connections already prefer a
@@ -36,6 +36,10 @@ and this file starts where the versioned releases do.
   subscribe to `telemetry.>`, which it never should have. No role the
   platform creates relies on this. A tenant's own NATS role that does is
   refused at subscribe time from this release: write the `>` it means.
+- **Built with Go 1.27.5,** which fixes standard-library vulnerabilities in
+  `net/http`, its HTTP/2 code and `mime/multipart` (GO-2026-7039, -7049,
+  -7051, -7052). The console's HTTP server and the embedded NATS server both
+  reach the affected code.
 - **The console opens without a blank screen after the loader.** The loader now
   stays up until the first page is ready, then fades out over it. The dashboard
   also starts with one less forced layout.
