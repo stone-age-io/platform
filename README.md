@@ -37,7 +37,7 @@ so a bind mount must be writable by it. Every variable:
 
 ### From source
 
-Needs Go 1.27+ and Node 20.19+ (or 22.12+).
+Needs Go 1.27.5+ and Node 22.12+.
 
 ```bash
 cd ui && npm install && npm run build && cd ..
