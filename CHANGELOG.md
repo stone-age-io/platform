@@ -11,6 +11,14 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-16
+
+A minor. **The embedded nats-server is 2.15.4 and the binary is built with
+Go 1.27.5**, which fixes four standard-library vulnerabilities. One change can
+break a tenant: a subscribe permission with a `*` token no longer admits a
+subscription ending in `>`, so check any NATS role written by hand. No schema
+change and no API change.
+
 ### Changed
 
 - **The branding overlay is part of the 1.0 contract.** No code changes. The
@@ -3794,7 +3802,8 @@ repository public. Each of these was reproduced before being fixed.
 - `scripts/test-authz.sh` grew from 135 to 147 checks, covering the membership
   lifecycle, the code uniqueness constraint, and the frozen leaf-node code.
 
-[Unreleased]: https://github.com/stone-age-io/platform/compare/v0.24.0...HEAD
+[Unreleased]: https://github.com/stone-age-io/platform/compare/v0.25.0...HEAD
+[0.25.0]: https://github.com/stone-age-io/platform/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/stone-age-io/platform/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/stone-age-io/platform/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/stone-age-io/platform/compare/v0.21.0...v0.22.0
