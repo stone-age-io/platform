@@ -14,11 +14,14 @@ app.use(createPinia())
 app.use(router)
 
 /**
- * Hydrate auth and load branding before mounting.
+ * Hydrate auth, load branding and resolve the first page before mounting.
  *
  * Auth must hydrate pre-mount: otherwise the first navigation sees an empty
  * store and redirects to /login even with a valid token in localStorage (a new
  * tab). The router guard also awaits it; the call is memoized.
+ *
+ * router.isReady() waits for the first page's chunk, so the loader gives way to
+ * that page and not to an empty screen.
  *
  * Each promise has its own catch so one failure cannot block mount;
  * initializeFromAuth calls logout() on a token the server rejects, and retries
@@ -35,6 +38,7 @@ watch(() => authStore.hydrationRetries, retries => {
 Promise.all([
   brandingStore.load().catch(err => console.error('Branding load failed:', err)),
   authStore.initializeFromAuth().catch(err => console.error('Auth init failed:', err)),
+  router.isReady().catch(err => console.error('First navigation failed:', err)),
 ]).finally(() => {
   // The router set the first title with the compiled-in default name.
   applyDocumentTitle()

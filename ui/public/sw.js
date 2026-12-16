@@ -1,15 +1,11 @@
 // Stone Age Service Worker
-// Grug say: I do nothing. I exist to satisfy Chrome Install Criteria.
-// No caching = No bugs.
+// Grug say: I do nothing. No caching = No bugs.
+// No fetch listener on purpose, not even an empty one: with one, the browser
+// may have to start this worker before it can load a page.
 self.addEventListener('install', (event) => {
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(clients.claim());
-});
-
-self.addEventListener('fetch', (event) => {
-  // Network only. No cache. No complexity.
-  return;
 });

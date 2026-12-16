@@ -262,7 +262,9 @@ watch(() => natsStore.isConnected, (connected) => {
 // and a changed widget subject must still be resubscribed.
 watch(() => dashboardStore.activeLoadId, async () => {
   unsubscribeAllWidgets(true) 
-  if (window.innerWidth < 1024) isSidebarOpen.value = false
+  // Check the sidebar first: reading innerWidth forces a layout, which is slow
+  // at startup, when the sidebar is always closed.
+  if (isSidebarOpen.value && window.innerWidth < 1024) isSidebarOpen.value = false
   await nextTick()
   if (natsStore.isConnected) subscribeAllWidgets()
 })

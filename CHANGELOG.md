@@ -31,9 +31,20 @@ and this file starts where the versioned releases do.
   hybrid post-quantum key exchange (X25519MLKEM768). Service discovery now
   stops at 3 seconds in total, because nats.js 3.5 makes the request's
   `maxWait` a hard limit.
+- **The console opens without a blank screen after the loader.** The loader now
+  stays up until the first page is ready, then fades out over it. The dashboard
+  also starts with one less forced layout.
+- **The service worker no longer has a `fetch` listener.** It was empty, and a
+  browser may start the worker before each page load to call it. Chrome still
+  installs the console from its menu, but may stop offering its own install
+  prompt.
 
 ### Fixed
 
+- **An operator's `theme.css` colors take effect.** The file loaded before the
+  console's own stylesheet, which set the same variables again and won. If your
+  `branding.dir` already holds a `theme.css` with colors in it, the console
+  changes to them with this release.
 - **A suspended organization reactivated within a second of its suspension
   comes back on NATS** (pb-nats v0.5.2). From nats-server 2.15.4 on, the
   server keeps a delete as a tombstone and refuses any account JWT issued in
