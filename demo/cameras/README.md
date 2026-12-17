@@ -32,6 +32,46 @@ Then import [../dashboards/cameras.json](../dashboards/cameras.json), or add an
   counts.
 - **The codes are yours.** `CAM-01` is the example; use each camera's Thing code.
 
+## From the KV rule store
+
+A rule-router that loads its rules from KV refuses `${DVR_URL}` and
+`${DVR_BASIC}`. In a copy of [rules/cameras.yaml](rules/cameras.yaml), write the
+URL into each rule and read the login from a bucket:
+
+```yaml
+url: "http://192.168.1.20:8090/grab.jpg?oid=1"
+headers:
+  Authorization: "Basic {@kv.dvr.basic}"
+```
+
+```bash
+nats kv add dvr
+nats kv put dvr basic "$(printf '%s' 'user:password' | base64)"
+rule-cli kv push my-cameras.yaml --creds /path/to/user.creds
+```
+
+The rule-router's config needs that bucket listed, and core publish mode:
+
+```yaml
+nats:
+  publish:
+    mode: core
+kv:
+  enabled: true
+  buckets: ["dvr"]
+  rules:
+    enabled: true
+```
+
+- **A 401 from the DVR usually means the login was not found.** rule-router then
+  sends an empty one. The warning just before the error says why:
+  `KV bucket not configured` is a bucket missing from `kv.buckets`.
+- **`mode: core` is for the whole process.** Any other rule it runs that has no
+  `mode` of its own changes too. Set `mode: jetstream` on those, or run the
+  cameras in a second process with its own `kv.rules.bucket`.
+- **Base64 is not encryption.** Anyone who can read the `dvr` bucket can read the
+  login, so use a DVR user that can only view.
+
 ## Where to run it
 
 Beside the DVR, connected to the site's leaf node. Core NATS sends a picture
