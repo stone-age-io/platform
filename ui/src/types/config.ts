@@ -104,6 +104,9 @@ export interface WidgetFormState {
   // Markdown Widget
   markdownContent: string
 
+  // Image Widget
+  imageStalenessThreshold: number
+
   // KV Table Widget
   kvTableBucket: string
   kvTableKeyPattern: string
@@ -213,6 +216,7 @@ export function createEmptyFormState(): WidgetFormState {
     statusStaleColor: 'var(--muted)',
     statusStaleLabel: 'Stale',
     markdownContent: '', 
+    imageStalenessThreshold: 30000,
     
     // Scanner Defaults
     scannerKvEnabled: true,

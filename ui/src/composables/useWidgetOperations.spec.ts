@@ -7,11 +7,13 @@ import type { DataSourceConfig, WidgetConfig, WidgetConfigOf, Dashboard } from '
 // question is what useWidgetOperations asks of it.
 
 const live = new Map<string, Set<string>>() // widgetId -> subscription keys
+const wantsBytes = new Set<string>()
 const key = (c: DataSourceConfig) => `${c.useJetStream ? 'js' : 'core'}:${c.subject}`
 
 vi.mock('@/composables/useSubscriptionManager', () => ({
   getSubscriptionManager: () => ({
-    subscribe: (id: string, c: DataSourceConfig) => {
+    subscribe: (id: string, c: DataSourceConfig, _path?: string, _ts?: string, bytes?: boolean) => {
+      if (bytes) wantsBytes.add(id)
       if (!live.has(id)) live.set(id, new Set())
       live.get(id)!.add(key(c))
     },
@@ -23,6 +25,7 @@ vi.mock('@/composables/useSubscriptionManager', () => ({
 
 const { useWidgetOperations } = await import('./useWidgetOperations')
 const { useDashboardStore } = await import('@/stores/dashboard')
+const { useWidgetDataStore } = await import('@/stores/widgetData')
 
 let n = 0
 function chart(subject: string, extra: Partial<WidgetConfigOf<'chart'>> = {}): WidgetConfigOf<'chart'> {
@@ -50,7 +53,7 @@ function setup(widgets: WidgetConfig[], vars: Record<string, string> = {}) {
 
 const subs = (id: string) => [...(live.get(id) ?? [])].sort()
 
-beforeEach(() => live.clear())
+beforeEach(() => { live.clear(); wantsBytes.clear() })
 
 describe('useWidgetOperations', () => {
   it('a variable change moves the subscription instead of adding one', () => {
@@ -112,5 +115,21 @@ describe('useWidgetOperations', () => {
     store.activeDashboard = dashboard([])
     ops.unsubscribeWidget(w.id)
     expect(subs(w.id)).toEqual([])
+  })
+
+  it('an image widget takes bytes and keeps one picture, whatever its saved buffer says', () => {
+    const image: WidgetConfig = {
+      ...chart('camera.{{cam}}.frame'), type: 'image', imageConfig: {}, buffer: { maxCount: 200 },
+    } as any
+    const text = chart('a.temp')
+    const { ops } = setup([image, text], { cam: 'CAM-01' })
+    ops.subscribeAllWidgets()
+
+    expect(subs(image.id)).toEqual(['core:camera.CAM-01.frame'])
+    expect([...wantsBytes]).toEqual([image.id])
+
+    const store = useWidgetDataStore()
+    for (const value of ['old', 'new']) store.addMessage(image.id, value)
+    expect(store.getBuffer(image.id).map(m => m.value)).toEqual(['new'])
   })
 })

@@ -51,7 +51,10 @@ export function useWidgetOperations() {
     const source = getWidgetSubjects(widget)
       .map(s => resolveTemplate(s, dashboardStore.currentVariableValues))
       .join('\n')
-    dataStore.initializeBuffer(widgetId, widget.buffer.maxCount, maxAge, source)
+    // An image widget draws only the newest picture, and each one is many
+    // kilobytes, so a saved maxCount is ignored.
+    const isImage = widget.type === 'image'
+    dataStore.initializeBuffer(widgetId, isImage ? 1 : widget.buffer.maxCount, maxAge, source)
 
     const wanted: Array<{ config: DataSourceConfig; jsonPath?: string; timestampPath?: string }> = []
     if (widget.dataSource.type === 'subscription') {
@@ -68,7 +71,7 @@ export function useWidgetOperations() {
     for (const old of activeSubscriptions.get(widgetId) ?? []) {
       if (!wantedKeys.has(subscriptionKey(old))) subManager.unsubscribe(widgetId, old)
     }
-    for (const w of wanted) subManager.subscribe(widgetId, w.config, w.jsonPath, w.timestampPath)
+    for (const w of wanted) subManager.subscribe(widgetId, w.config, w.jsonPath, w.timestampPath, isImage)
     if (wanted.length > 0) activeSubscriptions.set(widgetId, wanted.map(w => w.config))
     else activeSubscriptions.delete(widgetId)
   }

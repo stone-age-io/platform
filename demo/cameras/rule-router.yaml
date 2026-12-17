@@ -1,0 +1,34 @@
+# rule-router config for the camera rules. Its own process, apart from
+# demo/rules, because the publish mode below is global (README.md).
+
+features:
+  router: false
+  scheduler: true
+  gateway: false
+
+nats:
+  urls:
+    - nats://localhost:4222
+  # Overridden with RR_NATS_CREDSFILE, which works only because the key is
+  # present here. Single quotes for a Windows path.
+  credsFile: "/path/to/user.creds"
+  tls:
+    enable: false
+  publish:
+    # `publishResponse` has no mode of its own and follows this one. The default
+    # is jetstream, where every picture waits for a stream that does not exist.
+    mode: core
+
+http:
+  client:
+    # Shorter than the five-second schedule, so a slow DVR skips a picture
+    # instead of delaying the next one.
+    timeout: 4s
+
+logging:
+  level: info
+  outputPath: stdout
+  encoding: console
+
+metrics:
+  enabled: false

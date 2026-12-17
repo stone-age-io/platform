@@ -21,6 +21,13 @@ export interface DevFixture {
   messages: FixtureMessage[]
 }
 
+// A 64x36 PNG of a corridor. Inline, so the gallery needs no server.
+const PICTURE =
+  'iVBORw0KGgoAAAANSUhEUgAAAEAAAAAkCAMAAAAO0sygAAAAD1BMVEURGCcfKTdLVWOco6/1ngtYaFVJAAAApElEQVR42u3T' +
+  'yxJAMAxA0Vv8/zerd6tJJTF2ujTuERmA8c2BxAsit6RFIJ5nIAWHWJ++ARFiy0/ASxx5AXiIK68A6zYp+wqwDVHld+CZuOUt' +
+  '0CeaXAL0VSD0EqANIeUKIF/GfOd5pv307vmBH/juS8xf/dAe87+A3K+C5W/UcmUIHLlI4MoFAsvL91aB7/HtEPjzmiCSlwSx' +
+  '/CIw707ZJima78QMh8YO/M2DckwAAAAASUVORK5CYII='
+
 /** A rising-then-falling value, so charts and trends have a shape rather than a flat line. */
 function wave(i: number, n: number, min: number, max: number): number {
   const t = i / Math.max(1, n - 1)
@@ -197,6 +204,13 @@ export function buildFixtures(): Record<WidgetType, DevFixture> {
     publisher: make('publisher', 'Ad-hoc publish form with history. Needs a connection to send.', {
       title: 'Publish',
     }),
+
+    image: make(
+      'image',
+      'A picture as raw bytes. It turns grey and is marked stale 30 seconds after Refill buffers.',
+      { title: 'Corridor' },
+      series(1, 1_000, () => ({ value: Uint8Array.from(atob(PICTURE), c => c.charCodeAt(0)) }))
+    ),
 
     markdown: make('markdown', 'Static text. {variable} tokens resolve against a dashboard, which is absent here.', {
       title: 'Notes',

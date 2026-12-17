@@ -1,0 +1,62 @@
+{
+  "version": "1.0",
+  "exportDate": 1797379200000,
+  "appVersion": "0.1.0",
+  "dashboards": [
+    {
+      "id": "dashboard_cameras",
+      "name": "Cameras",
+      "description": "Still pictures over NATS, from the rules in demo/cameras.",
+      "created": 1797379200000,
+      "modified": 1797379200000,
+      "variables": [
+        {
+          "id": "var_cam",
+          "name": "cam",
+          "label": "Camera",
+          "type": "select",
+          "options": ["CAM-01", "CAM-02"],
+          "defaultValue": "CAM-01"
+        }
+      ],
+      "widgets": [
+        {
+          "id": "widget_cam_selected",
+          "type": "image",
+          "title": "Selected camera",
+          "x": 0,
+          "y": 0,
+          "w": 8,
+          "h": 6,
+          "dataSource": { "type": "subscription", "subject": "camera.{cam}.frame" },
+          "buffer": { "maxCount": 10 },
+          "imageConfig": { "stalenessThreshold": 30000 }
+        },
+        {
+          "id": "widget_cam_01",
+          "type": "image",
+          "title": "CAM-01",
+          "x": 8,
+          "y": 0,
+          "w": 4,
+          "h": 3,
+          "dataSource": { "type": "subscription", "subject": "camera.CAM-01.frame" },
+          "buffer": { "maxCount": 10 },
+          "imageConfig": { "stalenessThreshold": 30000 }
+        },
+        {
+          "id": "widget_cam_02",
+          "type": "image",
+          "title": "CAM-02",
+          "x": 8,
+          "y": 3,
+          "w": 4,
+          "h": 3,
+          "dataSource": { "type": "subscription", "subject": "camera.CAM-02.frame" },
+          "buffer": { "maxCount": 10 },
+          "imageConfig": { "stalenessThreshold": 30000 }
+        }
+      ]
+    }
+  ]
+}

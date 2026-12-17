@@ -23,6 +23,7 @@ export const WIDGET_TYPES = [
   'status',
   'markdown',
   'scanner',
+  'image',
 ] as const
 
 export type WidgetType = (typeof WIDGET_TYPES)[number]
@@ -279,6 +280,12 @@ export interface StatusWidgetConfig {
 
 export interface MarkdownWidgetConfig {
   content: string
+}
+
+/** The payload is the picture itself (JPEG, PNG, WebP), not JSON around one. */
+export interface ImageWidgetConfig {
+  /** Milliseconds without a new picture before it is marked stale. 0 = never. */
+  stalenessThreshold?: number
 }
 
 // --- Scanner Widget Config ---
@@ -583,6 +590,7 @@ export interface WidgetConfigByType {
   status: { statusConfig: StatusWidgetConfig }
   markdown: { markdownConfig: MarkdownWidgetConfig }
   scanner: { scannerConfig: ScannerWidgetConfig }
+  image: { imageConfig: ImageWidgetConfig }
 }
 
 /** One widget, narrowed by `type`. */
@@ -630,6 +638,7 @@ export const DEFAULT_WIDGET_SIZES: Record<WidgetType, { w: number; h: number }> 
   kvtable: { w: 6, h: 4 },
   streamtable: { w: 6, h: 4 },
   scanner: { w: 4, h: 4 },
+  image: { w: 4, h: 3 },
 }
 
 export const DEFAULT_BUFFER_CONFIG: BufferConfig = {
@@ -849,6 +858,12 @@ const WIDGET_DEFAULTS: { [T in WidgetType]: () => WidgetDefaults<T> } = {
       lookupTimeoutMs: 5000,
       allowManualEntry: true,
     },
+  }),
+
+  image: () => ({
+    title: 'Camera',
+    dataSource: { type: 'subscription', subject: 'camera.CAM-01.frame' },
+    imageConfig: { stalenessThreshold: 30000 },
   }),
 }
 

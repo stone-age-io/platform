@@ -108,7 +108,7 @@ phone (title, expand button, width, height), and whether the shared data-source
 panel applies. Adding a widget is that entry plus the component.
 
 - **It is a map, not a plugin system**, and must stay one. No `import.meta.glob`,
-  no manifest, no self-registration, no schema-driven form generation. Eighteen
+  no manifest, no self-registration, no schema-driven form generation. Nineteen
   widget types that change twice a year do not need a framework, and the object
   is less code than the switch it replaced.
 - **Declaration order is the palette's order**, grouped by `category` in
@@ -121,6 +121,10 @@ panel applies. Adding a widget is that entry plus the component.
   migration rather than a refactor. The union is a compile-time claim about
   data that arrives at runtime from user-editable JSON, so the `?.` reads that
   remain in the widgets are load-bearing for an imported dashboard.
+- **The image widget's payload is the picture, not JSON.** The subscription
+  manager hands a widget that asks for `bytes` the undecoded payload, and shows
+  every other widget `[binary, 40 KB]`. It is chosen per listener because core
+  subscriptions are shared by subject. `demo/cameras` is the publishing side.
 
 ## The widget gallery
 

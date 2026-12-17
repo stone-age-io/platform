@@ -229,3 +229,41 @@ describe('hideSystemSubjects', () => {
     expect(seenBy('twin')).toEqual(TRAFFIC)
   })
 })
+
+describe('binary payloads', () => {
+  // The first bytes of a JPEG. 0xFF is not valid UTF-8, so a decode loses it.
+  const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46])
+
+  afterEach(() => { vi.unstubAllGlobals() })
+
+  it('gives an image widget the bytes and every other widget a label', async () => {
+    setActivePinia(createPinia())
+    stubWindow()
+    vi.stubGlobal('requestAnimationFrame', (fn: (t: number) => void) => { fn(0); return 0 })
+    let release!: () => void
+    const gate = new Promise<void>((r) => { release = r })
+    useNatsStore().nc = {
+      subscribe: () => ({
+        isClosed: () => false,
+        unsubscribe() {},
+        async *[Symbol.asyncIterator]() {
+          await gate
+          yield { subject: 'camera.A.frame', data: JPEG }
+          await new Promise(() => {})
+        },
+      }),
+    } as never
+    const store = useWidgetDataStore()
+    const manager = useSubscriptionManager()
+    const config = { type: 'subscription' as const, subject: 'camera.A.frame' }
+
+    // One shared subscription, so the choice has to be per widget.
+    await manager.subscribe('image', config, undefined, undefined, true)
+    await manager.subscribe('console', config)
+    release()
+    await new Promise((r) => setTimeout(r, 0))
+
+    expect(store.getLatest('image')).toEqual(JPEG)
+    expect(store.getLatest('console')).toBe('[binary, 10 Bytes]')
+  })
+})

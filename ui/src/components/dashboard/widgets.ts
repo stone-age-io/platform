@@ -11,7 +11,7 @@
 
 import { defineAsyncComponent, type Component } from 'vue'
 import {
-  ChartColumn, ChartLine, CircleDot, Database, FileText, Gauge, Grid3x3,
+  Camera, ChartColumn, ChartLine, CircleDot, Database, FileText, Gauge, Grid3x3,
   LayoutPanelTop, Map as MapIcon, MousePointerClick, RadioTower, ScanQrCode, Send,
   SlidersHorizontal, Table, Terminal, ToggleRight, Type,
 } from '@lucide/vue'
@@ -38,6 +38,7 @@ const MarkdownWidget = defineAsyncComponent(() => import('@/components/widgets/M
 const KvTableWidget = defineAsyncComponent(() => import('@/components/widgets/KvTableWidget.vue'))
 const StreamTableWidget = defineAsyncComponent(() => import('@/components/widgets/StreamTableWidget.vue'))
 const ScannerWidget = defineAsyncComponent(() => import('@/components/widgets/ScannerWidget.vue'))
+const ImageWidget = defineAsyncComponent(() => import('@/components/widgets/ImageWidget.vue'))
 
 // Config panels are all deferred: they are needed only in the configure modal,
 // and ConfigMap alone pulls in the marker editors.
@@ -59,6 +60,7 @@ const ConfigMarkdown = defineAsyncComponent(() => import('@/components/dashboard
 const ConfigKvTable = defineAsyncComponent(() => import('@/components/dashboard/config/ConfigKvTable.vue'))
 const ConfigStreamTable = defineAsyncComponent(() => import('@/components/dashboard/config/ConfigStreamTable.vue'))
 const ConfigScanner = defineAsyncComponent(() => import('@/components/dashboard/config/ConfigScanner.vue'))
+const ConfigImage = defineAsyncComponent(() => import('@/components/dashboard/config/ConfigImage.vue'))
 
 /** Palette groupings, rendered in this order. */
 export const WIDGET_CATEGORIES = ['Data Display', 'Controls', 'Layout', 'Tools'] as const
@@ -169,6 +171,13 @@ export const WIDGETS: Record<WidgetType, WidgetDefinition> = {
     mobileTitled: true, mobileExpandable: true,
     mobileWidth: 'full', mobileHeight: 'data',
     standardDataSource: true, multiSubject: true,
+  },
+  image: {
+    component: ImageWidget, config: ConfigImage,
+    label: 'Image', icon: Camera, description: 'Latest picture from a camera', category: 'Data Display',
+    mobileTitled: true, mobileExpandable: true,
+    mobileWidth: 'full', mobileHeight: 'tall',
+    standardDataSource: true, multiSubject: false,
   },
 
   // --- Controls ---

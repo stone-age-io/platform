@@ -11,6 +11,21 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+### Added
+
+- **An Image widget, for camera pictures over NATS.** It draws the newest
+  message on one subject as a picture, and marks it stale after 30 seconds
+  without a new one (configurable). The payload is the JPEG, PNG or WebP
+  itself, not JSON. The browser never contacts the camera or its recorder, so
+  it works on a phone and in the installed PWA. `demo/cameras` has rule-router
+  rules that fetch the pictures from a DVR, and a dashboard to import. These
+  are stills, not video.
+
+### Changed
+
+- **Other widgets show a binary message as `[binary, 40 KB]`** instead of
+  decoding it as text.
+
 ## [0.25.0] - 2026-12-16
 
 A minor. **The embedded nats-server is 2.15.4 and the binary is built with

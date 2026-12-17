@@ -16,8 +16,9 @@
             :errors="errors"
             :allow-multiple="isMultiSubject"
             :hide-time-window="widgetType === 'chart'"
-            :hide-json-path="widgetType === 'chart'"
-            show-timestamp-path
+            :hide-json-path="widgetType === 'chart' || widgetType === 'image'"
+            :hide-buffer-size="widgetType === 'image'"
+            :show-timestamp-path="widgetType !== 'image'"
             show-system-filter
           />
 

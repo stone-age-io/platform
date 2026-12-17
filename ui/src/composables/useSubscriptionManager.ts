@@ -7,7 +7,8 @@ import {
   jetstreamManager,
   type ConsumerMessages
 } from '@nats-io/jetstream'
-import { decodeBytes } from '@/utils/encoding'
+import { decodeBytes, isBinary } from '@/utils/encoding'
+import { formatBytes } from '@/utils/format'
 import { parseDurationMs } from '@/utils/duration'
 import { extractJsonPath } from '@/utils/jsonPath'
 import { messageTimestamp } from '@/utils/timestamp'
@@ -29,6 +30,8 @@ interface WidgetListener {
   jsonPath?: string
   timestampPath?: string
   hideSystemSubjects: boolean
+  /** Deliver the payload's bytes undecoded (the image widget). */
+  bytes: boolean
 }
 
 interface SubscriptionRef {
@@ -166,7 +169,7 @@ export function useSubscriptionManager() {
   }
 
   // --- Lifecycle ---
-  async function subscribe(widgetId: string, config: DataSourceConfig, jsonPath?: string, timestampPath?: string) {
+  async function subscribe(widgetId: string, config: DataSourceConfig, jsonPath?: string, timestampPath?: string, bytes = false) {
     if (!natsStore.nc) return
     const subject = config.subject
     if (!subject) return
@@ -176,7 +179,7 @@ export function useSubscriptionManager() {
     
     const key = getSubscriptionKey(widgetId, config)
     const listener: WidgetListener = {
-      widgetId, jsonPath, timestampPath,
+      widgetId, jsonPath, timestampPath, bytes,
       hideSystemSubjects: !!config.hideSystemSubjects && sweepsSystemSubjects(subject),
     }
     let subRef = subscriptions.get(key)
@@ -324,14 +327,22 @@ export function useSubscriptionManager() {
   function dispatchMessage(subRef: SubscriptionRef, rawData: Uint8Array, subject: string, storedAt?: number, seq?: number) {
     let data: any
     try {
-      const text = decodeBytes(rawData)
-      try { data = JSON.parse(text) } catch { data = text }
+      if (isBinary(rawData)) {
+        data = `[binary, ${formatBytes(rawData.byteLength)}]`
+      } else {
+        const text = decodeBytes(rawData)
+        try { data = JSON.parse(text) } catch { data = text }
+      }
     } catch { return }
 
     const receivedAt = Date.now()
     const system = isSystemSubject(subject)
     for (const listener of subRef.listeners.values()) {
       if (system && listener.hideSystemSubjects) continue
+      if (listener.bytes) {
+        queueMessage(listener.widgetId, rawData, null, subject, storedAt ?? receivedAt, seq)
+        continue
+      }
       try {
         let value = data
         if (listener.jsonPath) {

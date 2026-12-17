@@ -116,7 +116,7 @@ platform/
 ├── internal/               # health, metrics, natsd (embedded NATS), demoseed, testutil
 ├── migrations/             # Schema migrations (re-import schema.json)
 ├── scripts/                # test-authz.sh, check-sort-fields.sh
-├── demo/                   # Demo rules, dashboards, Telegraf and inventory feed
+├── demo/                   # Demo rules, dashboards, camera pictures, Telegraf and inventory feed
 ├── plans/                  # Design notes for work in progress
 ├── ui/                     # Frontend Vue 3 application (tree in ui/CLAUDE.md)
 ├── AUTHORIZATION.md        # Authorization and credential rules, long form
@@ -252,7 +252,7 @@ Keep it in step with the table above.
 Features with a long note get one line here. The note lives where the code does.
 
 1. **Authentication & Multi-Tenancy** - PocketBase auth, OAuth2, organization switching, RBAC
-2. **Dashboard/Visualizer** - Grid-based dashboards, 18 widget types, variable substitution
+2. **Dashboard/Visualizer** - Grid-based dashboards, 19 widget types, variable substitution
 3. **NATS Integration** - Account/User/Role provisioning, real-time WebSocket connection
 4. **Nebula Networks** - Certificate Authority, network, and host management
 5. **Resource Inventory** - Things and Locations with type definitions and metadata. `metadata_schema` is a form hint, not a contract (`ui/CLAUDE.md`)

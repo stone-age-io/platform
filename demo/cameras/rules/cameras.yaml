@@ -1,0 +1,37 @@
+# One rule per camera: fetch a JPEG, publish those bytes on camera.<CODE>.frame.
+#
+#   DVR_URL    base URL of the DVR, on its own network: http://192.168.1.20:8090
+#   DVR_BASIC  base64 of user:password, for a DVR user that can only view
+#
+# These are Agent DVR's URLs. Any camera or recorder with a JPEG snapshot URL
+# works the same way: change the url.
+#
+# Six cron fields: the first is seconds. Five fields would mean every 5 minutes.
+
+- trigger:
+    schedule:
+      cron: "*/5 * * * * *"
+  action:
+    http:
+      url: "${DVR_URL}/grab.jpg?oid=1"
+      method: GET
+      headers:
+        Authorization: "Basic ${DVR_BASIC}"
+      retry:
+        maxAttempts: 1        # the next picture is five seconds away
+      publishResponse:
+        subject: "camera.CAM-01.frame"
+
+- trigger:
+    schedule:
+      cron: "*/5 * * * * *"
+  action:
+    http:
+      url: "${DVR_URL}/grab.jpg?oid=2"
+      method: GET
+      headers:
+        Authorization: "Basic ${DVR_BASIC}"
+      retry:
+        maxAttempts: 1
+      publishResponse:
+        subject: "camera.CAM-02.frame"

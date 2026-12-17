@@ -53,6 +53,7 @@ describe('createDefaultWidget', () => {
     kvtable: 'kvtableConfig',
     streamtable: 'streamtableConfig',
     scanner: 'scannerConfig',
+    image: 'imageConfig',
   }
 
   it.each(ALL)('gives %s its own config object', (type) => {

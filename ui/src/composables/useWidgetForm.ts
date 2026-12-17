@@ -93,6 +93,11 @@ function usesMultipleSubjects(type: WidgetType): boolean {
   return WIDGETS[type].multiSubject
 }
 
+/** True if a whole token is `*` or `>`. */
+function hasWildcard(subject: string): boolean {
+  return /(^|\.)(\*|>)(\.|$)/.test(subject)
+}
+
 function validateSubscriptionFields(
   form: WidgetFormState,
   errors: Record<string, string>,
@@ -230,7 +235,7 @@ const typeHandlers: WidgetTypeHandlers = {
           const r = v.validateSubject(sub)
           if (!r.valid) {
             errors.chartSeries = `${n}: ${r.error}`
-          } else if (/(^|\.)(\*|>)(\.|$)/.test(sub)) {
+          } else if (hasWildcard(sub)) {
             // A series matches the subject exactly, so a wildcard would match nothing.
             errors.chartSeries = `${n}: the series subject must be exact (put wildcards in the data source)`
           }
@@ -692,6 +697,24 @@ const typeHandlers: WidgetTypeHandlers = {
         staleLabel: form.statusStaleLabel,
       }
       return updates
+    },
+  },
+
+  // --- image ---
+  image: {
+    hydrate(widget, state) {
+      state.imageStalenessThreshold = widget.imageConfig?.stalenessThreshold ?? 30000
+    },
+    validate(form, errors) {
+      // One widget is one picture. A wildcard would flip between cameras under one title.
+      if (!errors.subject && hasWildcard(form.subject.trim())) {
+        errors.subject = 'The subject must be exact: one widget shows one picture'
+      }
+      const t = form.imageStalenessThreshold
+      if (typeof t !== 'number' || !(t >= 0)) errors.imageStalenessThreshold = 'A number of milliseconds, or 0 for never'
+    },
+    buildUpdates(form) {
+      return { imageConfig: { stalenessThreshold: form.imageStalenessThreshold } }
     },
   },
 

@@ -98,7 +98,7 @@ that publish on the subjects each seeded type declares.
   needs from one route.
 - **Digital twin.** Reported and desired state in two KV buckets with one
   writer each.
-- **Dashboards.** 18 widget types on a live NATS WebSocket from the browser.
+- **Dashboards.** 19 widget types on a live NATS WebSocket from the browser.
 - **Audit logging** for platform operators, and an activity feed for tenants.
 
 *This component* is one binary — Go backend, embedded console, SQLite, and with
