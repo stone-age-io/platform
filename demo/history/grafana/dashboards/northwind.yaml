@@ -1,0 +1,11 @@
+# Loads the JSON dashboards in this folder into a Northwind folder in Grafana.
+# GF_PATHS_PROVISIONING is this folder's parent (../../README.md step 5).
+apiVersion: 1
+providers:
+  - name: northwind
+    folder: Northwind
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: $GF_PATHS_PROVISIONING/dashboards

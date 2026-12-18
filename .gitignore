@@ -30,7 +30,8 @@ dist-ssr
 
 stone-age
 stone-age-authz-test
-# demo/history: the history binary and the stores' data folders.
+# demo/history: the history binary, the stores' data folders, Grafana's data
+# and its plugin.
 /history
 /history-data/
 stone-age-sortcheck*

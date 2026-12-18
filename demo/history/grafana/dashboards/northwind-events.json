@@ -1,0 +1,199 @@
+{
+  "uid": "northwind-events",
+  "title": "Northwind events",
+  "description": "Events from Northwind's VictoriaLogs, filtered by location. VictoriaLogs cannot join, so hidden variables list the codes under the location from the inventory in VictoriaMetrics: Things for their events, locations for events keyed by a site. Events name people by reference: give this dashboard only to the people you would give history.cmd.events.> (ADR 0010 rule 6).",
+  "tags": [
+    "northwind",
+    "history"
+  ],
+  "editable": true,
+  "graphTooltip": 1,
+  "refresh": "1m",
+  "schemaVersion": 41,
+  "timezone": "browser",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "links": [
+    {
+      "title": "Northwind",
+      "type": "dashboards",
+      "tags": [
+        "northwind"
+      ],
+      "asDropdown": false,
+      "includeVars": true,
+      "keepTime": true
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "path",
+        "label": "Location",
+        "description": "Everything under this location, by its path of codes. All is the whole organization.",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "northwind-metrics"
+        },
+        "query": "label_values(stone_location_info, location_path)",
+        "definition": "label_values(stone_location_info, location_path)",
+        "refresh": 1,
+        "sort": 1,
+        "includeAll": true,
+        "allValue": "/",
+        "multi": false,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "things",
+        "type": "query",
+        "hide": 2,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "northwind-metrics"
+        },
+        "query": "query_result(default_rollup(stone_thing_info{location_path=~\"$path.*\"}[2m] @ now()))",
+        "definition": "query_result(default_rollup(stone_thing_info{location_path=~\"$path.*\"}[2m] @ now()))",
+        "regex": "/\\bthing=\"([^\"]+)\"/",
+        "refresh": 1,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "locations",
+        "type": "query",
+        "hide": 2,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "northwind-metrics"
+        },
+        "query": "query_result(default_rollup(stone_location_info{location_path=~\"$path.*\"}[2m] @ now()))",
+        "definition": "query_result(default_rollup(stone_location_info{location_path=~\"$path.*\"}[2m] @ now()))",
+        "regex": "/\\blocation=\"([^\"]+)\"/",
+        "refresh": 1,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "filter",
+        "label": "Filter",
+        "type": "textbox",
+        "query": "*",
+        "current": {
+          "text": "*",
+          "value": "*"
+        },
+        "description": "More LogsQL filters, such as kind:door-sensor or state:open. * is everything."
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Events by kind",
+      "description": "Each event counts once. A redelivered event is stored twice with the same msg_id and time (ADR 0010, sharp edges). Twin records have no msg_id, and their times differ.",
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "northwind-events"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 1,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "unit": "short",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "northwind-events"
+          },
+          "queryType": "statsRange",
+          "editorMode": "code",
+          "expr": "(code:in($things) or code:in($locations)) $filter\n| stats by (kind) count_uniq(msg_id, _time) as events",
+          "legendFormat": "{{kind}}"
+        }
+      ],
+      "id": 1
+    },
+    {
+      "type": "logs",
+      "title": "Events",
+      "description": "Each line is the subject. Open one for the record: the payload, plus kind, code, org, subject and msg_id.",
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "northwind-events"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 24,
+        "h": 16
+      },
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": false,
+        "sortOrder": "Descending",
+        "enableLogDetails": true,
+        "dedupStrategy": "none"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "northwind-events"
+          },
+          "queryType": "instant",
+          "editorMode": "code",
+          "expr": "(code:in($things) or code:in($locations)) $filter"
+        }
+      ],
+      "id": 2
+    }
+  ]
+}

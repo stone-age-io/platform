@@ -1,0 +1,30 @@
+# Grafana's data sources for Northwind's history: its VictoriaMetrics and its
+# VictoriaLogs, the stores of ../../README.md step 3.
+#
+# Grafana reads the stores over HTTP, not through the history service, so no
+# NATS role limits it (ADR 0010 rule 6). Who sees what is Grafana's job here:
+# give the events data source only to the people you would give
+# `history.cmd.events.>`. Here both sit in one Grafana organization, for one
+# person on a laptop. ../../README.md, "More than one person", says how to
+# split them.
+#
+# The uids are fixed because the dashboards name them.
+apiVersion: 1
+datasources:
+  # VictoriaMetrics answers Prometheus' API, so Grafana's own Prometheus data
+  # source reads it. MetricsQL, such as `@ now()`, goes through unchanged.
+  - name: Northwind metrics
+    uid: northwind-metrics
+    type: prometheus
+    access: proxy
+    url: http://localhost:8428
+    isDefault: true
+    editable: false
+
+  # The VictoriaLogs plugin, which ../../README.md step 5 installs.
+  - name: Northwind events
+    uid: northwind-events
+    type: victoriametrics-logs-datasource
+    access: proxy
+    url: http://localhost:9428
+    editable: false

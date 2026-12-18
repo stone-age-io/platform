@@ -3,12 +3,14 @@
 Keeps Northwind's readings, events and twin values, so a chart can reach back
 further than a stream holds and a report can group by location. It is one
 stream, one VictoriaMetrics, one VictoriaLogs and one history service, all for
-Northwind. Ironbridge and Galewind have none here. Each would get its own set.
+Northwind, and a Grafana that reads both stores. Ironbridge and Galewind have
+none here. Each would get its own set.
 
 ```
 coldchain.json   the stream: telemetry and events of the cold-chain kinds
 scrape.yaml      VictoriaMetrics scrapes history's /inventory and /metrics
 northwind.env    the history service's settings
+grafana/         Grafana's data sources and two dashboards (step 5)
 ```
 
 ```
@@ -92,6 +94,31 @@ and 11 locations.
 `/inventory` and `/metrics` are open here. Outside a laptop, set
 `METRICS_TOKEN` on the service and add it to `scrape.yaml`.
 
+**5. Grafana**, with the VictoriaLogs data source plugin. Grafana's own
+Prometheus data source reads VictoriaMetrics. Unpack the plugin into a folder
+of its own, under `history-data` so that git ignores it:
+
+```bash
+curl -sL -o history-data/vl-plugin.zip \
+  https://github.com/VictoriaMetrics/victorialogs-datasource/releases/download/v0.36.1/victoriametrics-logs-datasource-v0.36.1.zip
+unzip -q history-data/vl-plugin.zip -d history-data/grafana-plugins
+```
+
+Then start Grafana with this folder's provisioning:
+
+```bash
+GF_PATHS_PROVISIONING="$PWD/demo/history/grafana" \
+GF_PATHS_DATA="$PWD/history-data/northwind/grafana" \
+GF_PATHS_PLUGINS="$PWD/history-data/grafana-plugins" \
+  grafana server --homepath <where Grafana is installed>
+```
+
+Open <http://localhost:3000> and sign in as `admin` with the password
+`admin`. Grafana then asks for a new one. Both dashboards are in the
+**Northwind** folder. Tried with Grafana OSS 13.4.0 and the plugin v0.36.1.
+At start Grafana logs two errors, for the `plugins` and `alerting` folders
+that `grafana/` does not have. Both are harmless.
+
 ## What you should see
 
 The VictoriaMetrics UI is at <http://localhost:8428/vmui/>, and the
@@ -128,19 +155,21 @@ one `stone_thing_info` series per Thing. Join on `(org, thing)`:
 avg by (location) (
   thing_celsius
     * on(org, thing) group_left(name, location, location_path)
-      (stone_thing_info @ now())
+      default_rollup(stone_thing_info[2m] @ now())
 )
 ```
 
 Six locations: four zones and two trailers. `@ now()` joins on where each Thing
 is now, so a Thing that moved shows its whole history under its new place.
+`[2m]` is two inventory scrapes. Without it, a graph whose step is under a
+minute finds no inventory and draws nothing.
 
 Everything under one site:
 
 ```
 thing_celsius
   * on(org, thing) group_left(name, location)
-    (stone_thing_info{location_path=~".*/KC-DC1/.*"} @ now())
+    default_rollup(stone_thing_info{location_path=~".*/KC-DC1/.*"}[2m] @ now())
 ```
 
 ### Twin values
@@ -165,9 +194,39 @@ kind:twin prop:status
 
 A record is the payload plus `kind`, `code`, `org`, `subject` and `msg_id`.
 
+### In Grafana
+
+**Northwind readings** charts temperature, the average by location, drift from
+setpoint and battery, and lists the Things under the picked **Location**. Pick
+`/KC-DC1/` for the Kansas City site and everything under it. Each chart joins
+as above, on what is under that path now:
+
+```
+thing_celsius
+  * on(org, thing) group_left(name)
+    default_rollup(stone_thing_info{location_path=~"$path.*"}[2m] @ now())
+```
+
+**Northwind events** shows the events of everything under the picked location.
+VictoriaLogs cannot join, so two hidden variables list the Thing codes and the
+location codes under it, from the inventory in VictoriaMetrics, and the events
+query filters by them:
+
+```
+(code:in($things) or code:in($locations)) $filter
+```
+
+Pick `/TRL-1180/` and only REEFER-1180's events are left. **Filter**
+takes more LogsQL, such as `kind:door-sensor`. The bar chart counts each event
+once, by `msg_id` and time, because a redelivered event is stored twice.
+
+The dashboards are files: Grafana reads this folder again within seconds, and
+does not save changes made in its editor.
+
 ### Over NATS
 
-The console asks the service the same questions over NATS:
+Anything whose NATS role allows it asks the service the same questions over
+NATS, such as a script, a rule or a wall screen:
 
 ```bash
 nats req --creds console-dana.creds history.cmd.metrics.query '{"query": "thing_celsius{thing=\"TP-001\"}"}'
@@ -183,6 +242,27 @@ nats req --creds console-dana.creds history.cmd.events.query \
 - **Text in telemetry**, such as a probe's `probe` field. Text never becomes a
   label.
 - **Ironbridge and Galewind**, which have no stream and no history here.
+
+## More than one person
+
+Here both data sources and both dashboards are in Grafana's first
+organization, for one person. Grafana reads the stores over HTTP, so no NATS
+role limits it
+([ADR 0010 rule 6](https://github.com/stone-age-io/platform-docs/blob/main/docs/decisions/0010-history-service.md#6-reading-history-is-a-nats-permission-in-two-halves)).
+Grafana's open-source edition gives a data source to a whole organization, not
+to some of its users. So for more people:
+
+- **Everyone who may see readings:** a Grafana organization with the
+  `Northwind metrics` data source and the `Northwind readings` dashboard.
+- **Only the people you would give `history.cmd.events.>`:** a second
+  organization with the `Northwind events` data source, its own copy of
+  `Northwind metrics` (the events dashboard lists its codes from it), and the
+  `Northwind events` dashboard.
+
+Each data source and each dashboard provider in `grafana/` takes an `orgId`.
+Create the second organization in Grafana first. The stores here have no login
+of their own, so keep them where only Grafana and the history service reach
+them.
 
 ## What this replaced
 

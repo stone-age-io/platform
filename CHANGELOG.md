@@ -28,6 +28,11 @@ and this file starts where the versioned releases do.
   VictoriaMetrics, one VictoriaLogs and one history service for Northwind,
   with the steps to run them and the queries to try, including readings
   grouped by location.
+- **Grafana for the demo's history** (`demo/history/grafana`, ADR 0010 step 6).
+  Grafana loads two data sources and two dashboards at start: Northwind's
+  readings by location, and its events filtered by location. The console draws
+  no history. Grafana reads both stores directly, so the README says how to
+  keep events to the people who may read them.
 
 ### Changed
 

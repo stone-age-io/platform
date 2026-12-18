@@ -1,0 +1,333 @@
+{
+  "uid": "northwind-readings",
+  "title": "Northwind readings",
+  "description": "Readings from Northwind's VictoriaMetrics, by location through the inventory join (ADR 0010 rule 1). Metrics only, so every viewer of the organization may have it.",
+  "tags": [
+    "northwind",
+    "history"
+  ],
+  "editable": true,
+  "graphTooltip": 1,
+  "refresh": "1m",
+  "schemaVersion": 41,
+  "timezone": "browser",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "links": [
+    {
+      "title": "Northwind",
+      "type": "dashboards",
+      "tags": [
+        "northwind"
+      ],
+      "asDropdown": false,
+      "includeVars": true,
+      "keepTime": true
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "path",
+        "label": "Location",
+        "description": "Everything under this location, by its path of codes. All is the whole organization.",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "northwind-metrics"
+        },
+        "query": "label_values(stone_location_info, location_path)",
+        "definition": "label_values(stone_location_info, location_path)",
+        "refresh": 1,
+        "sort": 1,
+        "includeAll": true,
+        "allValue": "/",
+        "multi": false,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Temperature",
+      "description": "Each Thing's reading, named from the inventory. The join is on where each Thing is now, so a Thing that moved shows its whole history under its new place.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "northwind-metrics"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "showPoints": "never"
+          },
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "northwind-metrics"
+          },
+          "expr": "thing_celsius\n  * on(org, thing) group_left(name)\n    default_rollup(stone_thing_info{location_path=~\"$path.*\"}[2m] @ now())",
+          "legendFormat": "{{name}}",
+          "range": true
+        }
+      ],
+      "id": 1
+    },
+    {
+      "type": "timeseries",
+      "title": "Average temperature by location",
+      "description": "The mean of the readings in each location under the one picked.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "northwind-metrics"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "showPoints": "never"
+          },
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "northwind-metrics"
+          },
+          "expr": "avg by (location) (\n  thing_celsius\n    * on(org, thing) group_left(location)\n      default_rollup(stone_thing_info{location_path=~\"$path.*\"}[2m] @ now())\n)",
+          "legendFormat": "{{location}}",
+          "range": true
+        }
+      ],
+      "id": 2
+    },
+    {
+      "type": "timeseries",
+      "title": "Drift from setpoint",
+      "description": "Reading minus setpoint, so freezers and chillers share one scale. Each probe publishes its setpoint beside its reading.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "northwind-metrics"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 12,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "showPoints": "never"
+          },
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "northwind-metrics"
+          },
+          "expr": "(thing_celsius - thing_setpoint_c)\n  * on(org, thing) group_left(name)\n    default_rollup(stone_thing_info{location_path=~\"$path.*\"}[2m] @ now())",
+          "legendFormat": "{{name}}",
+          "range": true
+        }
+      ],
+      "id": 3
+    },
+    {
+      "type": "bargauge",
+      "title": "Battery",
+      "description": "The latest battery reading of each Thing that reports one. Red is below 25%.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "northwind-metrics"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 9,
+        "w": 12,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 25
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "northwind-metrics"
+          },
+          "instant": true,
+          "range": false,
+          "expr": "thing_percent\n  * on(org, thing) group_left(name)\n    default_rollup(stone_thing_info{location_path=~\"$path.*\"}[2m] @ now())",
+          "legendFormat": "{{name}}"
+        }
+      ],
+      "id": 4
+    },
+    {
+      "type": "table",
+      "title": "Things here",
+      "description": "The inventory as VictoriaMetrics has it: one stone_thing_info series per Thing, from the history service's /inventory.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "northwind-metrics"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 24,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Path",
+            "desc": false
+          }
+        ]
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "northwind-metrics"
+          },
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "expr": "default_rollup(stone_thing_info{location_path=~\"$path.*\"}[2m] @ now())"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Value": true,
+              "__name__": true,
+              "instance": true,
+              "job": true,
+              "org": true
+            },
+            "indexByName": {
+              "name": 0,
+              "thing": 1,
+              "thing_type": 2,
+              "location": 3,
+              "location_path": 4
+            },
+            "renameByName": {
+              "name": "Name",
+              "thing": "Code",
+              "thing_type": "Type",
+              "location": "Location",
+              "location_path": "Path"
+            }
+          }
+        }
+      ],
+      "id": 5
+    }
+  ]
+}
