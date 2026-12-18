@@ -29,7 +29,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 PORT="${PORT:-18099}"
 API="http://127.0.0.1:$PORT/api"
-EXPECTED_CHECKS=344        # bump when you add a check; guards against silent early exits
+EXPECTED_CHECKS=362        # bump when you add a check; guards against silent early exits
 SU_EMAIL="su@authz.test"
 SU_PASS="SuperSecret123!"
 
@@ -525,6 +525,24 @@ req PATCH "/collections/things/records/$THING" "$TB" "{\"nats_user\":\"$DEV_NATS
 expect "member cannot attach an identity to a thing" "403|400|404" "$RCODE" "$RBODY"
 req PATCH "/collections/things/records/$THING" "$TA" "{\"nats_user\":\"$DEV_NATS\"}"
 expect "owner CAN attach an identity to a thing (same field)" 200 "$RCODE" "$RBODY"
+
+# The same boundary on create. A create rule sees the record as submitted, so
+# `@request.body.nats_user:changed = false` compared the body with itself and
+# let a member create a Thing already linked to any identity in the org. The
+# member branch now tests the new values instead. Each attempt has its own
+# code, so a create that wrongly succeeds cannot make the next one fail for a
+# duplicate code instead of the rule.
+idlink_body() { # <code> [extra json fields]
+  echo "{\"email\":\"${1,,}@idlink.test\",\"password\":\"Password123!\",\"passwordConfirm\":\"Password123!\",\"emailVisibility\":true,\"name\":\"$1\",\"code\":\"$1\",\"organization\":\"$ORG\"${2:-}}"
+}
+req POST /collections/things/records "$TB" "$(idlink_body IDL-1 ",\"nats_user\":\"$DEV_NATS\"")"
+expect "member cannot create a thing already linked to a NATS identity" "403|400|404" "$RCODE" "$RBODY"
+req POST /collections/things/records "$TB" "$(idlink_body IDL-2 ",\"nebula_host\":\"$HOST\"")"
+expect "member cannot create a thing already linked to a Nebula host" "403|400|404" "$RCODE" "$RBODY"
+req POST /collections/things/records "$TB" "$(idlink_body IDL-3)"
+expect "member CAN create the same thing with no identity (so the denials were authz)" 200 "$RCODE" "$RBODY"
+req POST /collections/things/records "$TA" "$(idlink_body IDL-4 ",\"nats_user\":\"$DEV_NATS\",\"nebula_host\":\"$HOST\"")"
+expect "owner CAN create a thing linked to both identities (same fields)" 200 "$RCODE" "$RBODY"
 
 # The Thing detail page renders its credential buttons behind
 # `v-if="thing.expand?.nats_user"`. PocketBase drops an expand the caller may not
@@ -2344,6 +2362,78 @@ req PATCH "/collections/nats_users/records/$DK_WAITING" "$TB" "{\"public_key\":\
 expect "member cannot paste a key on a waiting identity" "400|403|404" "$RCODE" "$RBODY"
 req PATCH "/collections/nats_users/records/$DK_WAITING" "$TA" "{\"public_key\":\"$PASTE_KEY\"}"
 expect "owner CAN paste a key on a waiting identity (same payload)" 200 "$RCODE" "$RBODY"
+
+echo ""
+echo "=== 30. ADR 0010: reads_inventory, and GET /api/me/inventory ==="
+# The flag lets a Thing read its whole organization inventory, which no Thing
+# could read before. A sensor keeps its password in its flash, so granting the
+# read is a management action: owner/admin only, on create as on update. The
+# route serves fixed fields by name and never a record id.
+inv_thing() { # <code> <org> [extra json fields] -> id
+  req POST /collections/things/records "$SU" \
+    "{\"email\":\"${1,,}@inv.test\",\"password\":\"Password123!\",\"passwordConfirm\":\"Password123!\",\"emailVisibility\":true,\"name\":\"$1\",\"code\":\"$1\",\"organization\":\"$2\",\"active\":true${3:-}}"
+  j "$RBODY" id
+}
+INV=$(inv_thing INV-1 "$ORG")
+INV_PLAIN=$(inv_thing INV-2 "$ORG")
+INV_OTHER=$(inv_thing INV-OTHER "$ORG2" ',"reads_inventory":true')
+[ -z "$INV" ] || [ -z "$INV_PLAIN" ] || [ -z "$INV_OTHER" ] && die "inventory thing fixtures failed: $RBODY"
+
+# bob left the organization in section 17, so a member made here does the
+# member checks. Otherwise a member denial would pass for having no membership.
+INV_MEMBER=$(mkuser inv-member@test.local)
+req POST /collections/memberships/records "$SU" \
+  "{\"user\":\"$INV_MEMBER\",\"organization\":\"$ORG\",\"role\":\"member\"}"
+req PATCH "/collections/users/records/$INV_MEMBER" "$SU" "{\"current_organization\":\"$ORG\"}"
+TINV_M=$(login inv-member@test.local)
+[ -z "$TINV_M" ] && die "inventory member login failed: $RBODY"
+
+req PATCH "/collections/things/records/$INV" "$TG" '{"reads_inventory":true}'
+expect "dashboard cannot let a thing read the inventory" "403|400|404" "$RCODE" "$RBODY"
+req PATCH "/collections/things/records/$INV" "$TINV_M" '{"reads_inventory":true}'
+expect "member cannot let a thing read the inventory" "403|400|404" "$RCODE" "$RBODY"
+req PATCH "/collections/things/records/$INV" "$TINV_M" '{"name":"INV-1 renamed"}'
+expect "...but CAN rename the same thing" 200 "$RCODE" "$RBODY"
+req PATCH "/collections/things/records/$INV" "$TA" '{"reads_inventory":true}'
+expect "owner CAN let a thing read the inventory (same field, so the deny was authz)" 200 "$RCODE" "$RBODY"
+
+inv_create_body() { # <code> [extra json fields]
+  echo "{\"email\":\"${1,,}@inv.test\",\"password\":\"Password123!\",\"passwordConfirm\":\"Password123!\",\"emailVisibility\":true,\"name\":\"$1\",\"code\":\"$1\",\"organization\":\"$ORG\"${2:-}}"
+}
+req POST /collections/things/records "$TINV_M" "$(inv_create_body INV-3 ',"reads_inventory":true')"
+expect "member cannot create a thing that reads the inventory" "403|400|404" "$RCODE" "$RBODY"
+req POST /collections/things/records "$TINV_M" "$(inv_create_body INV-3)"
+expect "member CAN create the same thing without the flag" 200 "$RCODE" "$RBODY"
+req POST /collections/things/records "$TA" "$(inv_create_body INV-4 ',"reads_inventory":true')"
+expect "owner CAN create a thing that reads the inventory" 200 "$RCODE" "$RBODY"
+
+req POST /collections/things/auth-with-password "" '{"identity":"inv-1@inv.test","password":"Password123!"}'
+TINV=$(j "$RBODY" token)
+req POST /collections/things/auth-with-password "" '{"identity":"inv-2@inv.test","password":"Password123!"}'
+TINV_PLAIN=$(j "$RBODY" token)
+[ -z "$TINV" ] || [ -z "$TINV_PLAIN" ] && die "inventory thing login failed: $RBODY"
+req GET "/collections/organizations/records/$ORG" "$SU"
+ORG_CODE=$(j "$RBODY" code)
+
+req GET "/me/inventory" "$TINV"
+expect "a thing with reads_inventory CAN read the inventory" 200 "$RCODE" "$RBODY"
+INV_ANSWER=$(jn "$RBODY" "o.organization === '$ORG_CODE' && o.things.some(t => t.code === 'INV-1') && o.things.some(t => t.code === 'TH1') && !JSON.stringify(o).includes('INV-OTHER') && !JSON.stringify(o).includes('$INV') && o.things.every(t => !('id' in t)) ? 'ok' : JSON.stringify(o).slice(0, 200)")
+if [ "$INV_ANSWER" = "ok" ]; then
+  ok "...its own organization, by code, with no record ids and nothing from another organization"
+else
+  no "the inventory answer is wrong: $INV_ANSWER"
+fi
+req GET "/me/inventory" "$TINV_PLAIN"
+expect "a thing without reads_inventory cannot read the inventory" 403 "$RCODE" "$RBODY"
+req GET "/me/inventory" "$TG"
+expect "dashboard cannot call /api/me/inventory (a console user is not a thing)" "401|403" "$RCODE" "$RBODY"
+req GET "/me/inventory" ""
+expect "anonymous cannot call /api/me/inventory" 401 "$RCODE" "$RBODY"
+
+req PATCH "/collections/things/records/$INV" "$TA" '{"reads_inventory":false}'
+expect "owner CAN take the grant away" 200 "$RCODE" "$RBODY"
+req GET "/me/inventory" "$TINV"
+expect "...and the thing's next call is refused" 403 "$RCODE" "$RBODY"
 
 # ----------------------------------------------------------------------- result
 

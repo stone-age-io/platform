@@ -77,8 +77,10 @@ type ActiveFlagOptions struct {
 func RegisterActiveFlag(app *pocketbase.PocketBase, opts ActiveFlagOptions) {
 	// A device is born enabled. PocketBase bools have no schema default, so an
 	// omitted `active` would be false and the authRule would lock out every new
-	// Thing. Forced rather than defaulted: the member create rule freezes
-	// `active`, and by now "absent" and "explicitly false" look the same.
+	// Thing. Forced rather than defaulted, whoever creates it: this is what
+	// keeps a member from creating a Thing switched off, since the create rule
+	// has no term for `active` (a create rule cannot tell absent from false),
+	// and by now "absent" and "explicitly false" look the same.
 	app.OnRecordCreate(opts.ThingCollection).BindFunc(func(e *core.RecordEvent) error {
 		e.Record.Set("active", true)
 		return e.Next()

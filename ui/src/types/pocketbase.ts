@@ -111,6 +111,9 @@ export interface Thing extends AuthRecord {
   // Deactivating blocks logins, invalidates tokens and revokes the linked NATS
   // identity. Owner/admin only. hooks/active_flag.go.
   active?: boolean
+  // Lets the Thing read the whole organization inventory through
+  // GET /api/me/inventory (the history service, ADR 0010). Owner/admin only.
+  reads_inventory?: boolean
 }
 
 export interface LocationType extends BaseRecord {

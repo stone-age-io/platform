@@ -175,6 +175,7 @@ linked `nats_users` role permits, which is set independently.
 | Attach a NATS/Nebula identity to a Thing | ✓ | ✓ | | | |
 | Delete a thing or location | ✓ | ✓ | | | |
 | Deactivate a thing; reset a thing's password | ✓ | ✓ | | | |
+| Let a thing read the inventory (`reads_inventory`) | ✓ | ✓ | | | |
 | Things + locations: create and edit | ✓ | ✓ | ✓ | | |
 | Things + locations: **browse in the console** | ✓ | ✓ | ✓ | ✓ | |
 | Own NATS credential + rotation | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -206,6 +207,8 @@ reasoning, and the incident that taught it, are in `AUTHORIZATION.md`.
   update. It is the read boundary.
 - **No apostrophes in rule comments.** PocketBase tokenizes quotes before it
   strips comments, and the collection then fails to import.
+- **In a create rule, `:changed` refuses nothing.** The record is the body there.
+  Test the new value instead: `reads_inventory = false`.
 - **Keep `dashboard`, the zero-authority role, as the denial probe** in
   `scripts/test-authz.sh`. `member` and `viewer` pass for the wrong reason.
 - **Reads are org-scoped, not role-scoped, and that is deliberate.** `can.*` and
@@ -222,6 +225,9 @@ reasoning, and the incident that taught it, are in `AUTHORIZATION.md`.
   `auditSnapshotCollections` is an allowlist.
 - **A gateway reads nothing in `nats_*` or `nebula_*`.** Extend
   `GET /api/me/leaf-config` instead of adding a read branch.
+- **A Thing reads the organization inventory only through `GET /api/me/inventory`**,
+  and only with `reads_inventory` set by an owner or admin. Extend the route's
+  field list instead of adding a read branch.
 - **An empty NATS allow list grants nothing.** Write
   full access as an explicit `>`.
 - **An unset NATS limit is -1, and 0 is refused.** In a JWT 0 means none, and a
@@ -267,6 +273,9 @@ Features with a long note get one line here. The note lives where the code does.
     Both records are read-only in the console (`hooks/CLAUDE.md`)
 12. **Edge sites** - an edge site is a Thing, and the agent gets everything from
     `GET /api/me/leaf-config`. Liveness is asked of NATS, never stored (`hooks/CLAUDE.md`)
+12b. **The inventory for history** - a Thing an owner or admin marks
+    `reads_inventory` reads the organization's codes, names, types and paths from
+    `GET /api/me/inventory` (ADR 0010, `hooks/CLAUDE.md`)
 13. **Digital Twin / Live State** - the device writes `twin` and operators write
     `twin_desired`. Never merge them. Say `differs`, never `pending` (`ui/CLAUDE.md`)
 14. **Readiness & metrics** - `GET /api/ready` and `/metrics`. A check must be
@@ -298,6 +307,7 @@ One line each. The `CLAUDE.md` in each file's directory says more.
 
 - `main.go` - Backend entry, PocketBase setup, hooks, bootstrap command
 - `hooks/leaf_config_routes.go` - `GET /api/me/leaf-config`: everything an edge agent needs; `GET /api/me/account-jwt`: the account JWT alone, which a gateway polls to know when to re-fetch
+- `hooks/inventory_routes.go` - `GET /api/me/inventory`: the organization's inventory, by code, for a Thing marked `reads_inventory` (the history service)
 - `hooks/key_routes.go` - `POST /api/me/keys`: a Thing enrolls the public keys it made itself (device-held keys)
 - `hooks/thing_routes.go` - `POST /api/org/things`: a Thing and its optional identities in one transaction
 - `hooks/relation_tenancy.go` - the one enforcement hook: no relation may point into another organization

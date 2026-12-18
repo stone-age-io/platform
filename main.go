@@ -462,6 +462,13 @@ func main() {
 		HubDomain:             viper.GetString("nats.jetstream_domain"),
 	})
 
+	// A Thing marked reads_inventory reads its organization's inventory
+	// (the history service, ADR 0010 in platform-docs).
+	hooks.RegisterInventoryRoutes(app, hooks.InventoryRoutesOptions{
+		ThingCollection: "things",
+		OrgCollection:   orgCollection,
+	})
+
 	// OnServe, not OnBootstrap: pb-nats calls e.Next() before it seeds the
 	// operator, so a later bootstrap handler would run with no operator JWT.
 	// The JWT publisher then spends a few seconds in bootstrap mode; its queue

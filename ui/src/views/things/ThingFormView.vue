@@ -38,6 +38,7 @@ const formData = ref({
   email: '',
   password: '',
   passwordConfirm: '',
+  reads_inventory: false,
 
   // Infrastructure links (for link mode / edit mode)
   nats_user: '',
@@ -67,7 +68,8 @@ const selectedTypeMetadataSchema = computed(() => {
 // nats_user/nebula_host for them, so the identity UI is owner/admin only.
 const canManageIdentities = computed(() => authStore.can.manageInfrastructure)
 
-// Only owner/admin may set a Thing's password (things.manageRule).
+// Only owner/admin may set a Thing's password (things.manageRule), or let it
+// read the inventory (reads_inventory). Both live in the Authentication card.
 const canSetThingPassword = computed(() => authStore.can.decommissionInventory)
 
 // Checks both capabilities: they are separate entries in the capability map.
@@ -235,6 +237,7 @@ async function loadThing() {
       email: thing.email,
       password: '',
       passwordConfirm: '',
+      reads_inventory: !!thing.reads_inventory,
       nats_user: thing.nats_user || '',
       nebula_host: thing.nebula_host || '',
       metadata: thing.metadata && Object.keys(thing.metadata).length ? thing.metadata : null,
@@ -365,6 +368,12 @@ async function handleUpdate() {
     if (canSetThingPassword.value && formData.value.password) {
       data.password = formData.value.password
       data.passwordConfirm = formData.value.passwordConfirm
+    }
+
+    // Owner/admin only, like the identity relations: the member branch of
+    // things.updateRule requires `reads_inventory:changed = false`.
+    if (canSetThingPassword.value) {
+      data.reads_inventory = formData.value.reads_inventory
     }
 
     await pb.collection('things').update(thingId!, data)
@@ -649,6 +658,22 @@ useEscapeKey(showLocationModal, () => { showLocationModal.value = false })
                     :required="!!formData.password"
                   />
                 </div>
+              </div>
+
+              <div class="form-control">
+                <label class="label cursor-pointer justify-start gap-3">
+                  <input
+                    v-model="formData.reads_inventory"
+                    type="checkbox"
+                    class="checkbox checkbox-sm"
+                    data-testid="reads-inventory"
+                  />
+                  <span class="label-text">Can read the inventory</span>
+                </label>
+                <span class="text-xs opacity-70">
+                  For the history service. This Thing can read every Thing and
+                  Location in the organization: codes, names, types and paths.
+                </span>
               </div>
             </div>
           </BaseCard>

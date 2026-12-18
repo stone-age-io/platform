@@ -11,6 +11,34 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+### Added
+
+- **`GET /api/me/inventory`, the organization's inventory for the history
+  service** (ADR 0010 in platform-docs). A Thing calls it and gets every Thing
+  and Location in its organization as codes, names, type codes and paths, in
+  one answer with no paging. It never returns a record id, `metadata`, or
+  anything from a NATS or Nebula identity. The history service serves it to
+  VictoriaMetrics, so a dashboard can group readings by location.
+- **`things.reads_inventory`, the grant for that route.** Off for every Thing,
+  including the ones that exist now. Only an owner or admin can set or clear
+  it. The Thing edit form shows it to them. A Thing without it is refused
+  (403). A suspended organization can still call the route, as it can still
+  use the console. Migration `1_things_reads_inventory` adds the field.
+
+### Security
+
+- **A member could create a Thing already linked to a NATS user or Nebula
+  host.** Attaching an identity is owner/admin only, and editing a Thing
+  enforced that. Creating one through the record API did not: the create rule
+  used `@request.body.nats_user:changed = false`, and a create rule sees the
+  record as submitted, so the term compared the body with itself and refused
+  nothing. The member could not sign in as that Thing, since a member's create
+  gets a random password and a Thing has no password reset. But an owner who
+  later deactivated or deleted the Thing acted on an identity a member had
+  chosen. The create rule now tests the new values (`nats_user = ""`,
+  `nebula_host = ""`), and `test-authz.sh` checks both. `POST /api/org/things`
+  was never affected. Migration `1_things_reads_inventory` carries the new rule.
+
 ## [0.26.0] - 2026-12-18
 
 A minor. **An Image widget draws camera pictures sent over NATS**, so a

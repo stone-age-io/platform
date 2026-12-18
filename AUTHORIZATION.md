@@ -31,6 +31,16 @@ platform-docs `authorization.md`.
   strips `//` comments, so a later `''` opens a string nothing closes and the
   collection fails to import with `invalid quoted text`. Write "the
   organization", not "the org's".
+- **In a create rule, `:changed` refuses nothing.** A create rule sees the
+  record as submitted, so `@request.body.x:changed` compares the body with
+  itself. To keep a field from a role on create, test the new value: the
+  member branch of `things.createRule` has `nats_user = ""`, `nebula_host = ""`
+  and `reads_inventory = false`, and the update rule keeps the `:changed`
+  terms. Before the release that added `reads_inventory`, the create rule
+  used `:changed` too, and a member could create a Thing already linked to any
+  identity in the organization.
+  `test-authz.sh` sections 9 and 30 pair each member create that carries a
+  field with the same create without it.
 - **`?`-prefixed operators are row-correlated**:
   `memberships_via_user.organization ?= X && memberships_via_user.role ?= "owner"`
   matches one membership row. Without `?`, the condition must hold for all rows.
@@ -86,6 +96,18 @@ platform-docs `authorization.md`.
   Its agent gets the JWTs and its creds from `GET /api/me/leaf-config`
   (`hooks/leaf_config_routes.go`), which returns eleven named fields. Extend the
   route rather than add a read branch, so the edge's exposure stays a fixed list.
+- **A Thing reads the organization inventory only through
+  `GET /api/me/inventory`** (`hooks/inventory_routes.go`, ADR 0010 in
+  platform-docs), and only when an owner or admin set `reads_inventory` on it.
+  It returns named fields: codes, names, type codes and paths, never a record
+  id, `metadata`, or anything in `nats_*` or `nebula_*`. Extend that list
+  rather than give a Thing a read branch on `things` or `locations`.
+  - The flag is the control, and the route acts on it. Members create and edit
+    Things, so both `things` write rules refuse the field from a member.
+  - A path is served as stored. A location made before codes (ADR 0003) has
+    its id as its segment, so a path under one carries that id.
+  - The organization's `active` flag is not checked: suspension withdraws the
+    NATS account and nothing else (`hooks/CLAUDE.md`, 15d).
 - **A route that writes with `app.Save()` bypasses every API rule**, so it
   restates each check. `POST /api/org/things` takes the organization from the
   caller, never the body, and verifies a linked `nats_user` / `nebula_host`

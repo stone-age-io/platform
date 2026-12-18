@@ -98,6 +98,17 @@ The numbers match the feature index in the root `CLAUDE.md`.
       (`internal/demoseed/contract.go`, `internal/health/leaf_visibility_test.go`).
     - Why the route gates on nothing: `leaf_config_routes.go`.
 
+12b. **The inventory for history** (ADR 0010, `inventory_routes.go`) - the
+    history service signs in as a Thing and calls `GET /api/me/inventory` once
+    a minute for the organization's codes, names, type codes and paths.
+    - **Only a Thing marked `reads_inventory`**, which only an owner or admin
+      sets. Unlike leaf-config, this route gates: the inventory is neither
+      public trust material nor the caller's own credential.
+    - **Named fields, no ids, no paging.** The wire names are a contract with
+      the history service (`TestInventoryFieldNames`). A record with no code is
+      left out.
+    - **Suspension does not stop it**, as it does not stop the console.
+
 14. **Readiness and metrics** - `/api/ready` and `/metrics`; checks in
     `readiness.go` and `internal/health`, collectors in `metrics.go` and
     `internal/metrics`. What they report: platform-docs `health-metrics.md`.

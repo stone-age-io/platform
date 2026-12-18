@@ -10,8 +10,9 @@ import { useAuthStore } from '@/stores/auth'
 // is not a shape the compiler checks (`pb.send` takes `any`). It pins only:
 //   - the form renders the fields a Thing cannot be created without;
 //   - the create body matches what POST /api/org/things parses (hooks/thing_routes.go);
-//   - a member's update body OMITS nats_user and nebula_host: things.updateRule
-//     requires `nats_user:changed = false` for members, so sending them 404s.
+//   - a member's update body OMITS nats_user, nebula_host and reads_inventory:
+//     things.updateRule requires `nats_user:changed = false` (and the same for
+//     the others) for members, so sending them 404s.
 //     scripts/test-authz.sh proves the server half.
 // Not layout, classes or wording.
 
@@ -232,6 +233,8 @@ describe('ThingFormView submits', () => {
     const body = update.mock.calls[0][2]
     expect(body).not.toHaveProperty('nats_user')
     expect(body).not.toHaveProperty('nebula_host')
+    expect(body).not.toHaveProperty('reads_inventory')
+    expect(wrapper.find('[data-testid="reads-inventory"]').exists()).toBe(false)
     // The inventory fields a member IS allowed to change still go.
     expect(body).toMatchObject({ name: THING.name, code: THING.code })
   })
@@ -246,5 +249,27 @@ describe('ThingFormView submits', () => {
     const body = update.mock.calls[0][2]
     expect(body.nats_user).toBe('nu1')
     expect(body.nebula_host).toBe('nh1')
+    // Always sent to an admin, so unticking it clears the grant.
+    expect(body.reads_inventory).toBe(false)
+  })
+
+  it('lets an admin let a thing read the inventory', async () => {
+    signIn('owner')
+    const wrapper = await mountForm({ edit: true })
+
+    await wrapper.find('[data-testid="reads-inventory"]').setValue(true)
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(update.mock.calls[0][2].reads_inventory).toBe(true)
+  })
+
+  it('loads the grant a thing already has', async () => {
+    signIn('admin')
+    getOne.mockResolvedValue({ ...THING, reads_inventory: true })
+    const wrapper = await mountForm({ edit: true })
+
+    const box = wrapper.find('[data-testid="reads-inventory"]').element as HTMLInputElement
+    expect(box.checked).toBe(true)
   })
 })
