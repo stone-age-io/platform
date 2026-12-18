@@ -7,6 +7,14 @@ package demoseed
 // {thing_type_code}), not literal strings, because that is what the console
 // renders and what a role pattern is derived from ({thing} collapses to "*").
 //
+// Every type that no application owns is on the platform default,
+// {thing_type_code}.{thing}, and every operation's suffix starts with a
+// channel from ADR 0008 rule 2: temp-probe.TP-001.telemetry.temperature,
+// door-sensor.DS-001.evt.door, reefer-unit.REEFER-1180.cmd.setpoint. That is
+// the grammar the history service routes on (ADR 0010 rule 2): token 0 is the
+// kind, token 1 the code, token 2 the channel. Access control and the kiosk
+// keep the prefixes their applications put on the wire.
+//
 // No prefix carries an organization token: the NATS account is the tenant
 // boundary, and the managed-org export is the only place that adds one, on the
 // way out of the account.
@@ -17,25 +25,25 @@ type operationFixture struct {
 
 var operations = []operationFixture{
 	// Northwind.
-	{Org: "northwind", Name: "publish_temperature", Capability: "publish", SubjectSuffix: "temperature",
+	{Org: "northwind", Name: "publish_temperature", Capability: "publish", SubjectSuffix: "telemetry.temperature",
 		Description: "Periodic temperature sample."},
-	{Org: "northwind", Name: "publish_battery", Capability: "publish", SubjectSuffix: "battery",
+	{Org: "northwind", Name: "publish_battery", Capability: "publish", SubjectSuffix: "telemetry.battery",
 		Description: "Battery state, sent hourly and on change."},
-	{Org: "northwind", Name: "publish_door", Capability: "publish", SubjectSuffix: "door",
+	{Org: "northwind", Name: "publish_door", Capability: "publish", SubjectSuffix: "evt.door",
 		Description: "Door open/closed transition."},
 	{Org: "northwind", Name: "publish_heartbeat", Capability: "publish", SubjectSuffix: "heartbeat",
 		Description: "Liveness beacon."},
-	{Org: "northwind", Name: "subscribe_setpoint", Capability: "subscribe", SubjectSuffix: "setpoint",
+	{Org: "northwind", Name: "subscribe_setpoint", Capability: "subscribe", SubjectSuffix: "cmd.setpoint",
 		Description: "Accept a new temperature setpoint."},
-	{Org: "northwind", Name: "publish_setpoint_echo", Capability: "publish", SubjectSuffix: "setpoint.echo",
-		Description: "Echo the setpoint actually in force. This is the property a desired value should be paired with."},
-	{Org: "northwind", Name: "reply_diagnostics", Capability: "reply", SubjectSuffix: "diag",
+	{Org: "northwind", Name: "publish_setpoint_echo", Capability: "publish", SubjectSuffix: "evt.setpoint",
+		Description: "The setpoint actually in force, re-asserted. The twin's reported `setpoint` key carries the same value, and is the one a desired value pairs with."},
+	{Org: "northwind", Name: "reply_diagnostics", Capability: "reply", SubjectSuffix: "cmd.diag",
 		Description: "Answer an on-demand diagnostics request. Payload is device-specific and deliberately unschemad."},
-	{Org: "northwind", Name: "subscribe_render", Capability: "subscribe", SubjectSuffix: "render",
+	{Org: "northwind", Name: "subscribe_render", Capability: "subscribe", SubjectSuffix: "cmd.render",
 		Description: "Screen contents for an unattended display."},
-	{Org: "northwind", Name: "publish_shipment", Capability: "publish", SubjectSuffix: "shipment",
+	{Org: "northwind", Name: "publish_shipment", Capability: "publish", SubjectSuffix: "evt.shipment",
 		Description: "A shipment event lifted out of the warehouse management system."},
-	{Org: "northwind", Name: "request_inventory", Capability: "request", SubjectSuffix: "inventory",
+	{Org: "northwind", Name: "request_inventory", Capability: "request", SubjectSuffix: "cmd.inventory",
 		Description: "Ask the WMS connector for on-hand inventory at a location."},
 
 	// Northwind: stone-access.
@@ -119,43 +127,43 @@ var operations = []operationFixture{
 		Description: "Advisory tag sightings from an off-platform gateway. Raw: it carries a tag id, never a resolved unit, and the subscriber resolves it."},
 
 	// Ironbridge.
-	{Org: "ironbridge", Name: "publish_power", Capability: "publish", SubjectSuffix: "power",
+	{Org: "ironbridge", Name: "publish_power", Capability: "publish", SubjectSuffix: "telemetry.power",
 		Description: "Three-phase panel measurement, every 5s."},
-	{Org: "ironbridge", Name: "publish_vibration", Capability: "publish", SubjectSuffix: "vibration",
+	{Org: "ironbridge", Name: "publish_vibration", Capability: "publish", SubjectSuffix: "telemetry.vibration",
 		Description: "Reduced bearing vibration summary."},
-	{Org: "ironbridge", Name: "publish_cycle", Capability: "publish", SubjectSuffix: "cycle",
+	{Org: "ironbridge", Name: "publish_cycle", Capability: "publish", SubjectSuffix: "evt.cycle",
 		Description: "One completed machine cycle."},
-	{Org: "ironbridge", Name: "publish_alarm", Capability: "publish", SubjectSuffix: "alarm",
+	{Org: "ironbridge", Name: "publish_alarm", Capability: "publish", SubjectSuffix: "evt.alarm",
 		Description: "Alarm raised or cleared."},
 	{Org: "ironbridge", Name: "publish_heartbeat", Capability: "publish", SubjectSuffix: "heartbeat",
 		Description: "Liveness beacon."},
-	{Org: "ironbridge", Name: "subscribe_line_mode", Capability: "subscribe", SubjectSuffix: "mode",
+	{Org: "ironbridge", Name: "subscribe_line_mode", Capability: "subscribe", SubjectSuffix: "cmd.mode",
 		Description: "Accept a line running-mode change."},
-	{Org: "ironbridge", Name: "publish_line_mode_echo", Capability: "publish", SubjectSuffix: "mode.echo",
-		Description: "Echo the mode actually in force."},
-	{Org: "ironbridge", Name: "reply_diagnostics", Capability: "reply", SubjectSuffix: "diag",
+	{Org: "ironbridge", Name: "publish_line_mode_echo", Capability: "publish", SubjectSuffix: "evt.mode",
+		Description: "The running mode actually in force, re-asserted."},
+	{Org: "ironbridge", Name: "reply_diagnostics", Capability: "reply", SubjectSuffix: "cmd.diag",
 		Description: "Answer an on-demand diagnostics request."},
-	{Org: "ironbridge", Name: "publish_oee", Capability: "publish", SubjectSuffix: "oee",
+	{Org: "ironbridge", Name: "publish_oee", Capability: "publish", SubjectSuffix: "telemetry.oee",
 		Description: "Rolling OEE, computed by the analytics service from the cycle stream."},
 
 	// Galewind.
-	{Org: "galewind", Name: "publish_generation", Capability: "publish", SubjectSuffix: "generation",
+	{Org: "galewind", Name: "publish_generation", Capability: "publish", SubjectSuffix: "telemetry.generation",
 		Description: "Turbine output sample."},
-	{Org: "galewind", Name: "publish_feeder", Capability: "publish", SubjectSuffix: "feeder",
+	{Org: "galewind", Name: "publish_feeder", Capability: "publish", SubjectSuffix: "telemetry.feeder",
 		Description: "Substation feeder measurement."},
-	{Org: "galewind", Name: "publish_alarm", Capability: "publish", SubjectSuffix: "alarm",
+	{Org: "galewind", Name: "publish_alarm", Capability: "publish", SubjectSuffix: "evt.alarm",
 		Description: "Protection or plant alarm."},
 	{Org: "galewind", Name: "publish_heartbeat", Capability: "publish", SubjectSuffix: "heartbeat",
 		Description: "Liveness beacon."},
-	{Org: "galewind", Name: "subscribe_curtail", Capability: "subscribe", SubjectSuffix: "curtail",
+	{Org: "galewind", Name: "subscribe_curtail", Capability: "subscribe", SubjectSuffix: "cmd.curtail",
 		Description: "Accept a curtailment ceiling."},
-	{Org: "galewind", Name: "publish_curtail_echo", Capability: "publish", SubjectSuffix: "curtail.echo",
-		Description: "Echo the curtailment ceiling actually in force."},
-	{Org: "galewind", Name: "reply_diagnostics", Capability: "reply", SubjectSuffix: "diag",
+	{Org: "galewind", Name: "publish_curtail_echo", Capability: "publish", SubjectSuffix: "evt.curtail",
+		Description: "The curtailment ceiling actually in force, re-asserted."},
+	{Org: "galewind", Name: "reply_diagnostics", Capability: "reply", SubjectSuffix: "cmd.diag",
 		Description: "Answer an on-demand diagnostics request."},
-	{Org: "galewind", Name: "request_forecast", Capability: "request", SubjectSuffix: "forecast",
+	{Org: "galewind", Name: "request_forecast", Capability: "request", SubjectSuffix: "cmd.forecast",
 		Description: "Ask the SCADA bridge for the current generation forecast."},
-	{Org: "galewind", Name: "publish_dispatch", Capability: "publish", SubjectSuffix: "dispatch",
+	{Org: "galewind", Name: "publish_dispatch", Capability: "publish", SubjectSuffix: "evt.dispatch",
 		Description: "Dispatch instruction lifted from the ISO market feed."},
 }
 
@@ -189,7 +197,7 @@ var thingTypes = []thingTypeFixture{
 	// Northwind.
 	{Org: "northwind", Code: "temp-probe", Name: "Temperature Probe", Kind: kindDevice,
 		Description:   "Wireless probe reporting one temperature and its own battery.",
-		SubjectPrefix: "telemetry.{location}.{thing}",
+		SubjectPrefix: "{thing_type_code}.{thing}",
 		Operations:    []string{"publish_temperature", "publish_battery", "publish_heartbeat"},
 		Role:          "device",
 		Schema: objSchema(map[string]any{
@@ -203,7 +211,7 @@ var thingTypes = []thingTypeFixture{
 
 	{Org: "northwind", Code: "door-sensor", Name: "Dock Door Sensor", Kind: kindDevice,
 		Description:   "Magnetic contact on a dock or zone door.",
-		SubjectPrefix: "event.{location}.{thing}",
+		SubjectPrefix: "{thing_type_code}.{thing}",
 		Operations:    []string{"publish_door", "publish_battery", "publish_heartbeat"},
 		Role:          "device",
 		Schema: objSchema(map[string]any{
@@ -216,7 +224,7 @@ var thingTypes = []thingTypeFixture{
 
 	{Org: "northwind", Code: "reefer-unit", Name: "Reefer Controller", Kind: kindDevice,
 		Description:   "Trailer refrigeration controller. Takes a setpoint and echoes the one in force.",
-		SubjectPrefix: "asset.{location}.{thing}",
+		SubjectPrefix: "{thing_type_code}.{thing}",
 		Operations: []string{"publish_temperature", "subscribe_setpoint",
 			"publish_setpoint_echo", "reply_diagnostics", "publish_heartbeat"},
 		Role: "device",
@@ -229,7 +237,7 @@ var thingTypes = []thingTypeFixture{
 
 	{Org: "northwind", Code: "edge-gateway", Name: "Edge Gateway", Kind: kindGateway,
 		Description:   "Site aggregator. Runs the leaf node and rule-router.",
-		SubjectPrefix: "gateway.{location}.{thing}",
+		SubjectPrefix: "{thing_type_code}.{thing}",
 		Operations:    []string{"publish_heartbeat", "reply_diagnostics"},
 		Role:          "gateway",
 		Schema: objSchema(map[string]any{
@@ -241,7 +249,7 @@ var thingTypes = []thingTypeFixture{
 
 	{Org: "northwind", Code: "wms-connector", Name: "WMS Connector", Kind: kindApp,
 		Description:   "Software participant. Lifts shipment events out of the warehouse management system and answers inventory requests.",
-		SubjectPrefix: "app.wms.{thing}",
+		SubjectPrefix: "{thing_type_code}.{thing}",
 		Operations:    []string{"publish_shipment", "request_inventory"},
 		Role:          "application",
 		Schema: objSchema(map[string]any{
@@ -252,7 +260,7 @@ var thingTypes = []thingTypeFixture{
 
 	{Org: "northwind", Code: "coldchain-rules", Name: "Cold Chain Rule Engine", Kind: kindApp,
 		Description:   "A rule-router instance watching the temperature stream and raising excursions.",
-		SubjectPrefix: "app.rules.{thing}",
+		SubjectPrefix: "{thing_type_code}.{thing}",
 		Operations:    []string{"publish_heartbeat"},
 		Role:          "application",
 		Schema: objSchema(map[string]any{
@@ -313,7 +321,7 @@ var thingTypes = []thingTypeFixture{
 
 	{Org: "northwind", Code: "dock-display", Name: "Dock Display", Kind: kindAppliance,
 		Description:   "Unattended screen above a dock door. Subscribes only.",
-		SubjectPrefix: "display.{location}.{thing}",
+		SubjectPrefix: "{thing_type_code}.{thing}",
 		Operations:    []string{"subscribe_render"},
 		Role:          "console-readonly",
 		Schema: objSchema(map[string]any{
@@ -369,12 +377,12 @@ var thingTypes = []thingTypeFixture{
 
 	// The controller declares no operations on purpose: every subject it touches
 	// belongs to a kiosk, and an operation composes under its own type's prefix
-	// (`app.kiosk.<code>.…`, which nothing uses). Cross-subtree participation
-	// lives in the role, as for the access-controller;
+	// (`kiosk-controller.<code>.…`, which nothing uses). Cross-subtree
+	// participation lives in the role, as for the access-controller;
 	// TestApplicationRoleCanRunTheKioskController is the only check on it.
 	{Org: "northwind", Code: "kiosk-controller", Name: "Kiosk Controller", Kind: kindApp,
 		Description:   "Central aggregator for the kiosk fleet. Projects every node's ledger, publishes the catalogue into KV, and drives admin commands at remote nodes. Single instance.",
-		SubjectPrefix: "app.kiosk.{thing}",
+		SubjectPrefix: "{thing_type_code}.{thing}",
 		Role:          "application",
 		Schema: objSchema(map[string]any{
 			"version":  str("Build"),
@@ -385,7 +393,7 @@ var thingTypes = []thingTypeFixture{
 	// Ironbridge.
 	{Org: "ironbridge", Code: "power-meter", Name: "Panel Power Meter", Kind: kindDevice,
 		Description:   "Three-phase meter on a distribution panel.",
-		SubjectPrefix: "telemetry.{location}.{thing}",
+		SubjectPrefix: "{thing_type_code}.{thing}",
 		Operations:    []string{"publish_power", "publish_heartbeat"},
 		Role:          "device",
 		Schema: objSchema(map[string]any{
@@ -398,7 +406,7 @@ var thingTypes = []thingTypeFixture{
 
 	{Org: "ironbridge", Code: "vib-sensor", Name: "Vibration Sensor", Kind: kindDevice,
 		Description:   "Bearing vibration monitor. Reduces on-device and publishes a summary.",
-		SubjectPrefix: "telemetry.{location}.{thing}",
+		SubjectPrefix: "{thing_type_code}.{thing}",
 		Operations:    []string{"publish_vibration", "publish_heartbeat"},
 		Role:          "device",
 		Schema: objSchema(map[string]any{
@@ -411,7 +419,7 @@ var thingTypes = []thingTypeFixture{
 
 	{Org: "ironbridge", Code: "line-controller", Name: "Line Controller", Kind: kindDevice,
 		Description:   "PLC front-end for one production line. Counts cycles, raises alarms, takes a mode.",
-		SubjectPrefix: "line.{location}.{thing}",
+		SubjectPrefix: "{thing_type_code}.{thing}",
 		Operations: []string{"publish_cycle", "publish_alarm", "subscribe_line_mode",
 			"publish_line_mode_echo", "reply_diagnostics", "publish_heartbeat"},
 		Role: "device",
@@ -423,7 +431,7 @@ var thingTypes = []thingTypeFixture{
 
 	{Org: "ironbridge", Code: "edge-gateway", Name: "Edge Gateway", Kind: kindGateway,
 		Description:   "Plant aggregator. Runs the leaf node and rule-router.",
-		SubjectPrefix: "gateway.{location}.{thing}",
+		SubjectPrefix: "{thing_type_code}.{thing}",
 		Operations:    []string{"publish_heartbeat", "reply_diagnostics"},
 		Role:          "gateway",
 		Schema: objSchema(map[string]any{
@@ -435,7 +443,7 @@ var thingTypes = []thingTypeFixture{
 
 	{Org: "ironbridge", Code: "oee-analytics", Name: "OEE Analytics", Kind: kindApp,
 		Description:   "Stream processor. Windows the cycle stream into rolling availability, performance and quality.",
-		SubjectPrefix: "app.oee.{thing}",
+		SubjectPrefix: "{thing_type_code}.{thing}",
 		Operations:    []string{"publish_oee", "publish_heartbeat"},
 		Role:          "application",
 		Schema: objSchema(map[string]any{
@@ -446,7 +454,7 @@ var thingTypes = []thingTypeFixture{
 
 	{Org: "ironbridge", Code: "mes-connector", Name: "MES Connector", Kind: kindApp,
 		Description:   "Software participant bridging the manufacturing execution system.",
-		SubjectPrefix: "app.mes.{thing}",
+		SubjectPrefix: "{thing_type_code}.{thing}",
 		Operations:    []string{"publish_heartbeat"},
 		Role:          "application",
 		Schema: objSchema(map[string]any{
@@ -457,7 +465,7 @@ var thingTypes = []thingTypeFixture{
 	// Galewind.
 	{Org: "galewind", Code: "turbine-ctl", Name: "Turbine Controller", Kind: kindDevice,
 		Description:   "Per-turbine controller. Reports generation and accepts a curtailment ceiling.",
-		SubjectPrefix: "turbine.{location}.{thing}",
+		SubjectPrefix: "{thing_type_code}.{thing}",
 		Operations: []string{"publish_generation", "publish_alarm", "subscribe_curtail",
 			"publish_curtail_echo", "reply_diagnostics", "publish_heartbeat"},
 		Role: "device",
@@ -471,7 +479,7 @@ var thingTypes = []thingTypeFixture{
 
 	{Org: "galewind", Code: "feeder-relay", Name: "Feeder Protection Relay", Kind: kindDevice,
 		Description:   "Substation feeder relay reporting measurements and protection events.",
-		SubjectPrefix: "telemetry.{location}.{thing}",
+		SubjectPrefix: "{thing_type_code}.{thing}",
 		Operations:    []string{"publish_feeder", "publish_alarm", "publish_heartbeat"},
 		Role:          "device",
 		Schema: objSchema(map[string]any{
@@ -485,7 +493,7 @@ var thingTypes = []thingTypeFixture{
 
 	{Org: "galewind", Code: "met-mast", Name: "Met Mast", Kind: kindDevice,
 		Description:   "Meteorological mast. Wind speed and bearing for the whole collection area.",
-		SubjectPrefix: "telemetry.{location}.{thing}",
+		SubjectPrefix: "{thing_type_code}.{thing}",
 		Operations:    []string{"publish_generation", "publish_heartbeat"},
 		Role:          "device",
 		Schema: objSchema(map[string]any{
@@ -495,7 +503,7 @@ var thingTypes = []thingTypeFixture{
 
 	{Org: "galewind", Code: "edge-gateway", Name: "Edge Gateway", Kind: kindGateway,
 		Description:   "Substation aggregator on cellular backhaul. Runs the leaf node so the site survives a WAN outage.",
-		SubjectPrefix: "gateway.{location}.{thing}",
+		SubjectPrefix: "{thing_type_code}.{thing}",
 		Operations:    []string{"publish_heartbeat", "reply_diagnostics"},
 		Role:          "gateway",
 		Schema: objSchema(map[string]any{
@@ -508,7 +516,7 @@ var thingTypes = []thingTypeFixture{
 
 	{Org: "galewind", Code: "scada-bridge", Name: "SCADA Bridge", Kind: kindApp,
 		Description:   "Software participant translating between the historian and the bus.",
-		SubjectPrefix: "app.scada.{thing}",
+		SubjectPrefix: "{thing_type_code}.{thing}",
 		Operations:    []string{"request_forecast", "publish_heartbeat"},
 		Role:          "application",
 		Schema: objSchema(map[string]any{
@@ -518,7 +526,7 @@ var thingTypes = []thingTypeFixture{
 
 	{Org: "galewind", Code: "market-feed", Name: "ISO Market Feed", Kind: kindApp,
 		Description:   "Software participant publishing dispatch instructions from the ISO.",
-		SubjectPrefix: "app.market.{thing}",
+		SubjectPrefix: "{thing_type_code}.{thing}",
 		Operations:    []string{"publish_dispatch", "publish_heartbeat"},
 		Role:          "application",
 		Schema: objSchema(map[string]any{
@@ -528,7 +536,7 @@ var thingTypes = []thingTypeFixture{
 
 	{Org: "galewind", Code: "ops-wallboard", Name: "Operations Wallboard", Kind: kindAppliance,
 		Description:   "Unattended screen in the operations centre. Subscribes only.",
-		SubjectPrefix: "display.{location}.{thing}",
+		SubjectPrefix: "{thing_type_code}.{thing}",
 		Operations:    []string{},
 		Role:          "console-readonly",
 		Schema: objSchema(map[string]any{
@@ -554,16 +562,33 @@ type roleFixture struct {
 // role, linked to the viewer and dashboard memberships. Its publish list is
 // not empty: request/reply needs _INBOX, and reading KV means creating a
 // consumer and fetching.
+// The kinds each role may speak as. A role's lists name subtrees, one per kind
+// (`temp-probe.>`), because every prefix starts with its kind; see the top of
+// this file. A new thing type adds its code here, and
+// TestEveryThingTypeCanSpeakItsOwnContract fails until it does.
+//
+// One set for all three orgs, so Northwind's `device` role carries Galewind's
+// `turbine-ctl.>`. Nothing in Northwind uses it.
+var (
+	deviceKinds  = []string{"temp-probe.>", "door-sensor.>", "reefer-unit.>", "power-meter.>", "vib-sensor.>", "line-controller.>", "turbine-ctl.>", "feeder-relay.>", "met-mast.>"}
+	gatewayKinds = []string{"edge-gateway.>"}
+	appKinds     = []string{"wms-connector.>", "coldchain-rules.>", "kiosk-controller.>", "oee-analytics.>", "mes-connector.>", "scada-bridge.>", "market-feed.>"}
+)
+
+// with returns a new list: the kinds, then the rest.
+func with(kinds []string, rest ...string) []string {
+	return append(append([]string{}, kinds...), rest...)
+}
+
 var roleTemplates = []roleFixture{
 	// `acc.>` is on both lists here and on `gateway` for stone-access, whose
 	// doors default to `device` and controllers to `gateway`. It is on
-	// subscribe because a door listens on `acc.{location}.cmd.{type}.{thing}.grant`,
-	// not `cmd.>`.
+	// subscribe because a door listens on `acc.{location}.cmd.{type}.{thing}.grant`.
 	//
 	// Invariant: the publish and subscribe lists cover the same subtrees. A thing
 	// type composes every operation, inbound too, under its own prefix (a reefer
-	// takes its setpoint on `asset.{location}.{thing}.setpoint`), so a
-	// subscribe list rooted at `cmd.` misses them.
+	// takes its setpoint on `reefer-unit.{thing}.cmd.setpoint`), so its kind's
+	// subtree carries its commands and no separate `cmd` list is needed.
 	//
 	// `_INBOX.>` is on publish because a `reply` operation answers to the
 	// requester's inbox.
@@ -577,8 +602,9 @@ var roleTemplates = []roleFixture{
 	// TestEveryThingTypeCanSpeakItsOwnContract checks both directions for every
 	// type against its role. Nothing at runtime does.
 	//
-	// The lists are subtree-coarse (`telemetry.>`): a role grants a kind of
-	// participation, so a device can subscribe to a peer's telemetry.
+	// The lists are kind-coarse (`temp-probe.>`): a role grants a kind of
+	// participation, so a probe can publish as any probe, or as any other
+	// device kind, and subscribe to a peer's telemetry.
 	//
 	// A per-user edit cannot narrow these roles. pb-nats unions the role's
 	// lists with the user's own (`applyPermissions` in
@@ -589,12 +615,12 @@ var roleTemplates = []roleFixture{
 	// owner/admin-only because writing them grants NATS permissions.
 	{Name: "device", IsDefault: true,
 		Description:      "A field device: publishes its own telemetry and status, listens for commands addressed to it.",
-		Publish:          []string{"telemetry.>", "event.>", "asset.>", "line.>", "turbine.>", "status.>", "acc.>", "_INBOX.>"},
-		Subscribe:        []string{"telemetry.>", "event.>", "asset.>", "line.>", "turbine.>", "status.>", "acc.>", "cmd.>", "config.>", "_INBOX.>", "$SRV.>"},
+		Publish:          with(deviceKinds, "acc.>", "_INBOX.>"),
+		Subscribe:        with(deviceKinds, "acc.>", "_INBOX.>", "$SRV.>"),
 		MaxSubscriptions: 64, MaxPayload: 1048576},
 
 	{Name: "gateway",
-		Description: "A site aggregator: everything a device may do, plus the site's own subtree and JetStream access for the local mirror.",
+		Description: "A site aggregator: everything a device may do, plus its own kinds and JetStream access for the local mirror.",
 		// `$KV.>` is not covered by `$JS.API.>`: reading KV goes through the
 		// JetStream API, but a write is a plain publish to `$KV.{bucket}.{key}`.
 		// Without it an edge service boots clean and fails on its first write.
@@ -602,7 +628,7 @@ var roleTemplates = []roleFixture{
 		// Not on `device`: a gateway runs the edge services that own buckets, and
 		// `device` has no JetStream access, so `$KV.>` alone would be half a
 		// permission.
-		Publish: []string{"telemetry.>", "event.>", "status.>", "gateway.>", "acc.>", "kiosk.>", "_INBOX.>", "$JS.API.>", "$KV.>"},
+		Publish: with(append(append([]string{}, deviceKinds...), gatewayKinds...), "acc.>", "kiosk.>", "_INBOX.>", "$JS.API.>", "$KV.>"),
 		// `$JS.*.API.>` lets the hub reach the leaf's own JetStream, whose
 		// domain is the Thing's code, as `stone js pull --domain <code>` does
 		// through `$JS.<code>.API.>`. The gateway credential is the
@@ -619,16 +645,23 @@ var roleTemplates = []roleFixture{
 		// A role change reaches a connected leaf only when the agent re-fetches
 		// /api/me/leaf-config and reconnects: the permission travels in the user
 		// JWT the leaf presented.
-		Subscribe:        []string{"telemetry.>", "event.>", "status.>", "gateway.>", "acc.>", "kiosk.>", "cmd.>", "config.>", "_INBOX.>", "$SRV.>", "$JS.*.API.>"},
+		//
+		// The same filter is why the device kinds are here: a command sent at
+		// the hub to a reefer behind the leaf crosses only if the uplink may
+		// subscribe to `reefer-unit.>`.
+		Subscribe:        with(append(append([]string{}, deviceKinds...), gatewayKinds...), "acc.>", "kiosk.>", "_INBOX.>", "$SRV.>", "$JS.*.API.>"),
 		MaxSubscriptions: 512, MaxPayload: 4194304},
 
 	{Name: "application",
-		Description: "A software participant: publishes on its own app subtree and on the operator service contract, reads broadly.",
+		Description: "A software participant: publishes as its own kinds, sends commands to any Thing, and reads broadly.",
+		// `*.*.cmd.>` is any Thing's command channel (ADR 0008): the WMS sets a
+		// reefer's setpoint on `reefer-unit.REEFER-1180.cmd.setpoint`.
+		//
 		// `kiosk.>` and `$KV.>` are for the kiosk controller, which works outside
 		// its own subtree: it requests on `kiosk.<code>.cmd.<name>` and writes
 		// the catalogue and fleet state into KV (`$KV.catalog_items.<kiosk>.<sku>`
 		// is a plain publish, as on `gateway`).
-		Publish:   []string{"app.>", "cmd.>", "helpdesk.>", "kiosk.>", "$JS.API.>", "$KV.>"},
+		Publish:   with(appKinds, "*.*.cmd.>", "helpdesk.>", "kiosk.>", "$JS.API.>", "$KV.>"),
 		Subscribe: []string{">"},
 		// No $SYS deny, deliberately; see console-readonly below. The operator's
 		// endpoints live in the $SYS account, so `$SYS.REQ.SERVER.>` from this

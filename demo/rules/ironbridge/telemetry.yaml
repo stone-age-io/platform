@@ -2,9 +2,9 @@
 # Ironbridge Manufacturing — live plant telemetry
 # =============================================================================
 # Companion to demo/rules/northwind/telemetry.yaml, which carries the long-form
-# notes on subject composition, why publish mode is `core` here, and what the
-# six-field cron and the `{@random.*}` functions are and are not for. Read that
-# file first; this one assumes it.
+# notes on subject composition, why publish mode is `core` with a `Nats-Msg-Id`,
+# and what the six-field cron and the `{@random.*}` functions are and are not
+# for. Read that file first; this one assumes it.
 #
 # Run this in its OWN rule-router process, authenticated into the IRONBRIDGE
 # NATS account:
@@ -27,7 +27,7 @@
 # PANEL POWER — the signal worth charting
 #
 # PM-001 meters Building 1 fabrication and reports every five seconds across the
-# band a working shift draws. Point a chart at `telemetry.PIT-B1.PM-001.power`
+# band a working shift draws. Point a chart at `power-meter.PM-001.telemetry.power`
 # with jsonPath `$.kw`.
 #
 # This one rule replaces four phase-shifted ones. Power factor tracks load
@@ -43,9 +43,11 @@
       timezone: "America/New_York"
   action:
     nats:
-      subject: "telemetry.PIT-B1.PM-001.power"
+      subject: "power-meter.PM-001.telemetry.power"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","kw":{@random.float(398.0,548.0,1)},"kvar":{@random.float(112.0,171.0,1)},"pf":{@random.float(0.90,0.97,2)},"voltage_ll":{@random.float(477.2,479.8,1)}}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","kw":{@random.float(398.0,548.0,1)},"kvar":{@random.float(112.0,171.0,1)},"pf":{@random.float(0.90,0.97,2)},"voltage_ll":{@random.float(477.2,479.8,1)}}'
 
 # Overnight base load, when the presses are down and only the chillers and air
 # compressors are running. Same meter, a tenth of the power — the contrast is
@@ -56,9 +58,11 @@
       timezone: "America/New_York"
   action:
     nats:
-      subject: "telemetry.PIT-B1.PM-001.power"
+      subject: "power-meter.PM-001.telemetry.power"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","kw":{@random.float(42.0,53.0,1)},"kvar":{@random.float(17.0,22.0,1)},"pf":{@random.float(0.90,0.94,2)},"voltage_ll":{@random.float(480.4,482.1,1)}}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","kw":{@random.float(42.0,53.0,1)},"kvar":{@random.float(17.0,22.0,1)},"pf":{@random.float(0.90,0.94,2)},"voltage_ll":{@random.float(480.4,482.1,1)}}'
 
 - trigger:
     schedule:
@@ -66,9 +70,11 @@
       timezone: "America/New_York"
   action:
     nats:
-      subject: "telemetry.PIT-B2.PM-002.power"
+      subject: "power-meter.PM-002.telemetry.power"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","kw":{@random.float(262.0,318.0,1)},"kvar":{@random.float(84.0,101.0,1)},"pf":{@random.float(0.93,0.97,2)},"voltage_ll":{@random.float(478.9,480.6,1)}}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","kw":{@random.float(262.0,318.0,1)},"kvar":{@random.float(84.0,101.0,1)},"pf":{@random.float(0.93,0.97,2)},"voltage_ll":{@random.float(478.9,480.6,1)}}'
 
 - trigger:
     schedule:
@@ -76,9 +82,11 @@
       timezone: "America/New_York"
   action:
     nats:
-      subject: "telemetry.PIT-MCC1.PM-003.power"
+      subject: "power-meter.PM-003.telemetry.power"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","kw":{@random.float(58.0,71.0,1)},"kvar":{@random.float(19.0,24.0,1)},"pf":{@random.float(0.93,0.96,2)},"voltage_ll":{@random.float(479.4,481.0,1)}}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","kw":{@random.float(58.0,71.0,1)},"kvar":{@random.float(19.0,24.0,1)},"pf":{@random.float(0.93,0.96,2)},"voltage_ll":{@random.float(479.4,481.0,1)}}'
 
 # ---- More of the fleet, previously silent.
 #
@@ -93,9 +101,11 @@
       timezone: "America/New_York"
   action:
     nats:
-      subject: "telemetry.PIT-B1.PM-004.power"
+      subject: "power-meter.PM-004.telemetry.power"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","kw":{@random.float(88.0,124.0,1)},"kvar":{@random.float(28.0,41.0,1)},"pf":{@random.float(0.91,0.95,2)},"voltage_ll":{@random.float(478.0,480.2,1)}}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","kw":{@random.float(88.0,124.0,1)},"kvar":{@random.float(28.0,41.0,1)},"pf":{@random.float(0.91,0.95,2)},"voltage_ll":{@random.float(478.0,480.2,1)}}'
 
 - trigger:
     schedule:
@@ -103,9 +113,11 @@
       timezone: "America/New_York"
   action:
     nats:
-      subject: "telemetry.PIT-B2.PM-005.power"
+      subject: "power-meter.PM-005.telemetry.power"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","kw":{@random.float(64.0,97.0,1)},"kvar":{@random.float(20.0,33.0,1)},"pf":{@random.float(0.92,0.96,2)},"voltage_ll":{@random.float(479.1,481.3,1)}}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","kw":{@random.float(64.0,97.0,1)},"kvar":{@random.float(20.0,33.0,1)},"pf":{@random.float(0.92,0.96,2)},"voltage_ll":{@random.float(479.1,481.3,1)}}'
 
 - trigger:
     schedule:
@@ -113,9 +125,11 @@
       timezone: "America/New_York"
   action:
     nats:
-      subject: "telemetry.PIT-MCC1.PM-006.power"
+      subject: "power-meter.PM-006.telemetry.power"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","kw":{@random.float(31.0,44.0,1)},"kvar":{@random.float(10.0,16.0,1)},"pf":{@random.float(0.92,0.95,2)},"voltage_ll":{@random.float(479.8,481.4,1)}}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","kw":{@random.float(31.0,44.0,1)},"kvar":{@random.float(10.0,16.0,1)},"pf":{@random.float(0.92,0.95,2)},"voltage_ll":{@random.float(479.8,481.4,1)}}'
 
 # -----------------------------------------------------------------------------
 # BEARING VIBRATION — reduced on the device, not on the bus
@@ -137,9 +151,11 @@
       timezone: "America/New_York"
   action:
     nats:
-      subject: "telemetry.LINE-A.VS-001.vibration"
+      subject: "vib-sensor.VS-001.telemetry.vibration"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","rms_mm_s":{@random.float(1.7,2.6,1)},"peak_mm_s":{@random.float(4.9,6.4,1)},"axis":"x"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","rms_mm_s":{@random.float(1.7,2.6,1)},"peak_mm_s":{@random.float(4.9,6.4,1)},"axis":"x"}'
 
 - trigger:
     schedule:
@@ -147,9 +163,11 @@
       timezone: "America/New_York"
   action:
     nats:
-      subject: "telemetry.LINE-B.VS-002.vibration"
+      subject: "vib-sensor.VS-002.telemetry.vibration"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","rms_mm_s":{@random.float(5.9,7.1,1)},"peak_mm_s":{@random.float(16.2,19.4,1)},"axis":"y"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","rms_mm_s":{@random.float(5.9,7.1,1)},"peak_mm_s":{@random.float(16.2,19.4,1)},"axis":"y"}'
 
 - trigger:
     schedule:
@@ -157,9 +175,11 @@
       timezone: "America/New_York"
   action:
     nats:
-      subject: "telemetry.LINE-C.VS-003.vibration"
+      subject: "vib-sensor.VS-003.telemetry.vibration"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","rms_mm_s":{@random.float(1.3,2.0,1)},"peak_mm_s":{@random.float(3.6,4.9,1)},"axis":"z"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","rms_mm_s":{@random.float(1.3,2.0,1)},"peak_mm_s":{@random.float(3.6,4.9,1)},"axis":"z"}'
 
 # ---- A second sensor on each line, previously silent. Different axis, same
 # machine: one point per line cannot distinguish a bearing from an imbalance, and
@@ -171,9 +191,11 @@
       timezone: "America/New_York"
   action:
     nats:
-      subject: "telemetry.LINE-A.VS-004.vibration"
+      subject: "vib-sensor.VS-004.telemetry.vibration"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","rms_mm_s":{@random.float(1.9,2.9,1)},"peak_mm_s":{@random.float(5.1,6.9,1)},"axis":"z"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","rms_mm_s":{@random.float(1.9,2.9,1)},"peak_mm_s":{@random.float(5.1,6.9,1)},"axis":"z"}'
 
 - trigger:
     schedule:
@@ -181,9 +203,11 @@
       timezone: "America/New_York"
   action:
     nats:
-      subject: "telemetry.LINE-B.VS-005.vibration"
+      subject: "vib-sensor.VS-005.telemetry.vibration"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","rms_mm_s":{@random.float(2.4,3.5,1)},"peak_mm_s":{@random.float(6.8,9.1,1)},"axis":"x"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","rms_mm_s":{@random.float(2.4,3.5,1)},"peak_mm_s":{@random.float(6.8,9.1,1)},"axis":"x"}'
 
 - trigger:
     schedule:
@@ -191,9 +215,11 @@
       timezone: "America/New_York"
   action:
     nats:
-      subject: "telemetry.LINE-C.VS-006.vibration"
+      subject: "vib-sensor.VS-006.telemetry.vibration"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","rms_mm_s":{@random.float(1.1,1.8,1)},"peak_mm_s":{@random.float(3.1,4.4,1)},"axis":"y"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","rms_mm_s":{@random.float(1.1,1.8,1)},"peak_mm_s":{@random.float(3.1,4.4,1)},"axis":"y"}'
 
 # -----------------------------------------------------------------------------
 # MACHINE CYCLES — the unit of OEE, and the busiest traffic in this file
@@ -215,9 +241,11 @@
       timezone: "America/New_York"
   action:
     nats:
-      subject: "line.LINE-A.LC-LINE-A.cycle"
+      subject: "line-controller.LC-LINE-A.evt.cycle"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","seconds":{@random.float(39.4,46.2,1)},"good":true,"part":"{@random.choice(IB-4471-A,IB-4471-C,IB-5518-A)}","operator":"BADGE-{@random.choice(1180,1191,1207)}"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","seconds":{@random.float(39.4,46.2,1)},"good":true,"part":"{@random.choice(IB-4471-A,IB-4471-C,IB-5518-A)}","operator":"BADGE-{@random.choice(1180,1191,1207)}"}'
 
 - trigger:
     schedule:
@@ -225,9 +253,11 @@
       timezone: "America/New_York"
   action:
     nats:
-      subject: "line.LINE-B.LC-LINE-B.cycle"
+      subject: "line-controller.LC-LINE-B.evt.cycle"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","seconds":{@random.float(54.8,62.7,1)},"good":true,"part":"{@random.choice(IB-4471-B,IB-5518-B)}","operator":"BADGE-{@random.choice(1204,1216)}"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","seconds":{@random.float(54.8,62.7,1)},"good":true,"part":"{@random.choice(IB-4471-B,IB-5518-B)}","operator":"BADGE-{@random.choice(1204,1216)}"}'
 
 - trigger:
     schedule:
@@ -235,9 +265,11 @@
       timezone: "America/New_York"
   action:
     nats:
-      subject: "line.LINE-C.LC-LINE-C.cycle"
+      subject: "line-controller.LC-LINE-C.evt.cycle"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","seconds":{@random.float(86.1,97.9,1)},"good":true,"part":"{@random.choice(IB-4471-FA,IB-5518-FA)}","operator":"BADGE-{@random.choice(1219,1228)}"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","seconds":{@random.float(86.1,97.9,1)},"good":true,"part":"{@random.choice(IB-4471-FA,IB-5518-FA)}","operator":"BADGE-{@random.choice(1219,1228)}"}'
 
 # A scrapped part every 13 minutes on Line B — the `good: false` cycles are the
 # quality term in OEE, and a demo where every cycle passes has nothing to
@@ -254,9 +286,11 @@
       timezone: "America/New_York"
   action:
     nats:
-      subject: "line.LINE-B.LC-LINE-B.cycle"
+      subject: "line-controller.LC-LINE-B.evt.cycle"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","seconds":{@random.float(58.2,68.4,1)},"good":false,"part":"{@random.choice(IB-4471-B,IB-5518-B)}","operator":"BADGE-{@random.choice(1204,1216)}"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","seconds":{@random.float(58.2,68.4,1)},"good":false,"part":"{@random.choice(IB-4471-B,IB-5518-B)}","operator":"BADGE-{@random.choice(1204,1216)}"}'
 
 # -----------------------------------------------------------------------------
 # HEARTBEATS — the operation every device type here declares and none used to send
@@ -275,63 +309,63 @@
       cron: "*/30 * * * * *"
   action:
     nats:
-      subject: "telemetry.PIT-B1.PM-001.heartbeat"
+      subject: "power-meter.PM-001.heartbeat"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","uptime":{@random.int(8640000,8640200)},"comms":"modbus-tcp"}'
+      payload: '{"ts":"{@timestamp()}","uptime":{@random.int(8640000,8640200)},"comms":"modbus-tcp"}'
 
 - trigger:
     schedule:
       cron: "*/30 * * * * *"
   action:
     nats:
-      subject: "telemetry.PIT-B2.PM-002.heartbeat"
+      subject: "power-meter.PM-002.heartbeat"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","uptime":{@random.int(7776000,7776200)},"comms":"modbus-tcp"}'
+      payload: '{"ts":"{@timestamp()}","uptime":{@random.int(7776000,7776200)},"comms":"modbus-tcp"}'
 
 - trigger:
     schedule:
       cron: "*/45 * * * * *"
   action:
     nats:
-      subject: "telemetry.LINE-A.VS-001.heartbeat"
+      subject: "vib-sensor.VS-001.heartbeat"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","uptime":{@random.int(1209600,1209800)},"rssi_dbm":{@random.int(-66,-54)}}'
+      payload: '{"ts":"{@timestamp()}","uptime":{@random.int(1209600,1209800)},"rssi_dbm":{@random.int(-66,-54)}}'
 
 - trigger:
     schedule:
       cron: "*/45 * * * * *"
   action:
     nats:
-      subject: "telemetry.LINE-B.VS-002.heartbeat"
+      subject: "vib-sensor.VS-002.heartbeat"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","uptime":{@random.int(1036800,1037000)},"rssi_dbm":{@random.int(-79,-68)}}'
+      payload: '{"ts":"{@timestamp()}","uptime":{@random.int(1036800,1037000)},"rssi_dbm":{@random.int(-79,-68)}}'
 
 - trigger:
     schedule:
       cron: "*/30 * * * * *"
   action:
     nats:
-      subject: "line.LINE-A.LC-LINE-A.heartbeat"
+      subject: "line-controller.LC-LINE-A.heartbeat"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","uptime":{@random.int(2592000,2592200)},"scan_ms":{@random.int(8,14)}}'
+      payload: '{"ts":"{@timestamp()}","uptime":{@random.int(2592000,2592200)},"scan_ms":{@random.int(8,14)}}'
 
 - trigger:
     schedule:
       cron: "*/30 * * * * *"
   action:
     nats:
-      subject: "line.LINE-B.LC-LINE-B.heartbeat"
+      subject: "line-controller.LC-LINE-B.heartbeat"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","uptime":{@random.int(2592000,2592200)},"scan_ms":{@random.int(9,16)}}'
+      payload: '{"ts":"{@timestamp()}","uptime":{@random.int(2592000,2592200)},"scan_ms":{@random.int(9,16)}}'
 
 - trigger:
     schedule:
       cron: "*/30 * * * * *"
   action:
     nats:
-      subject: "line.LINE-C.LC-LINE-C.heartbeat"
+      subject: "line-controller.LC-LINE-C.heartbeat"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","uptime":{@random.int(1814400,1814600)},"scan_ms":{@random.int(11,19)}}'
+      payload: '{"ts":"{@timestamp()}","uptime":{@random.int(1814400,1814600)},"scan_ms":{@random.int(11,19)}}'
 
 # -----------------------------------------------------------------------------
 # ALARMS — raised AND cleared
@@ -354,9 +388,11 @@
       timezone: "America/New_York"
   action:
     nats:
-      subject: "line.LINE-B.LC-LINE-B.alarm"
+      subject: "line-controller.LC-LINE-B.evt.alarm"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","code":"E-2204","severity":"warning","active":true,"message":"Weld current out of band on station 3"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","code":"E-2204","severity":"warning","active":true,"message":"Weld current out of band on station 3"}'
 
 - trigger:
     schedule:
@@ -364,9 +400,11 @@
       timezone: "America/New_York"
   action:
     nats:
-      subject: "line.LINE-B.LC-LINE-B.alarm"
+      subject: "line-controller.LC-LINE-B.evt.alarm"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","code":"E-2204","severity":"warning","active":false,"message":"Weld current back in band"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","code":"E-2204","severity":"warning","active":false,"message":"Weld current back in band"}'
 
 # A critical one, twice a shift, on the press line.
 - trigger:
@@ -375,9 +413,11 @@
       timezone: "America/New_York"
   action:
     nats:
-      subject: "line.LINE-A.LC-LINE-A.alarm"
+      subject: "line-controller.LC-LINE-A.evt.alarm"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","code":"E-1102","severity":"critical","active":true,"message":"Die protection fault - press stopped"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","code":"E-1102","severity":"critical","active":true,"message":"Die protection fault - press stopped"}'
 
 - trigger:
     schedule:
@@ -385,15 +425,17 @@
       timezone: "America/New_York"
   action:
     nats:
-      subject: "line.LINE-A.LC-LINE-A.alarm"
+      subject: "line-controller.LC-LINE-A.evt.alarm"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","code":"E-1102","severity":"critical","active":false,"message":"Die protection cleared - press restarted"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","code":"E-1102","severity":"critical","active":false,"message":"Die protection cleared - press restarted"}'
 
 # -----------------------------------------------------------------------------
 # LINE MODE — the instruction, and the echo that makes it checkable
 #
-# `.mode` is a SUBSCRIBE operation on the line controller: the controller
-# listens, and something else publishes. `.mode.echo` is the controller's
+# `cmd.mode` is a SUBSCRIBE operation on the line controller: the controller
+# listens, and something else publishes. `evt.mode` is the controller's
 # publish of the mode actually in force. Pair a `twin_desired` value against the
 # ECHO, never against a measurement — the same rule the reefer setpoints
 # illustrate in the Northwind file.
@@ -410,7 +452,7 @@
       timezone: "America/New_York"
   action:
     nats:
-      subject: "line.LINE-A.LC-LINE-A.mode"
+      subject: "line-controller.LC-LINE-A.cmd.mode"
       mode: core
       payload: '{"mode":"run","issued_by":"MES-CONN-01"}'
 
@@ -420,7 +462,7 @@
       timezone: "America/New_York"
   action:
     nats:
-      subject: "line.LINE-A.LC-LINE-A.mode"
+      subject: "line-controller.LC-LINE-A.cmd.mode"
       mode: core
       payload: '{"mode":"changeover","issued_by":"MES-CONN-01"}'
 
@@ -430,9 +472,11 @@
       timezone: "America/New_York"
   action:
     nats:
-      subject: "line.LINE-A.LC-LINE-A.mode.echo"
+      subject: "line-controller.LC-LINE-A.evt.mode"
       mode: core
-      payload: '{"mode":"run","issued_by":"LC-LINE-A"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","mode":"run","issued_by":"LC-LINE-A"}'
 
 # -----------------------------------------------------------------------------
 # APPLICATIONS AND THE GATEWAY
@@ -454,9 +498,11 @@
       timezone: "America/New_York"
   action:
     nats:
-      subject: "app.oee.OEE-01.oee"
+      subject: "oee-analytics.OEE-01.telemetry.oee"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","window_mins":15,"availability":{@random.float(0.86,0.94,2)},"performance":{@random.float(0.81,0.91,2)},"quality":{@random.float(0.96,0.99,2)},"oee":{@random.float(0.71,0.83,3)},"line":"LINE-A"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","window_mins":15,"availability":{@random.float(0.86,0.94,2)},"performance":{@random.float(0.81,0.91,2)},"quality":{@random.float(0.96,0.99,2)},"oee":{@random.float(0.71,0.83,3)},"line":"LINE-A"}'
 
 - trigger:
     schedule:
@@ -464,42 +510,44 @@
       timezone: "America/New_York"
   action:
     nats:
-      subject: "app.oee.OEE-01.oee"
+      subject: "oee-analytics.OEE-01.telemetry.oee"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","window_mins":15,"availability":{@random.float(0.78,0.88,2)},"performance":{@random.float(0.74,0.84,2)},"quality":{@random.float(0.91,0.96,2)},"oee":{@random.float(0.56,0.68,3)},"line":"LINE-B"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","window_mins":15,"availability":{@random.float(0.78,0.88,2)},"performance":{@random.float(0.74,0.84,2)},"quality":{@random.float(0.91,0.96,2)},"oee":{@random.float(0.56,0.68,3)},"line":"LINE-B"}'
 
 - trigger:
     schedule:
       cron: "*/30 * * * * *"
   action:
     nats:
-      subject: "app.oee.OEE-01.heartbeat"
+      subject: "oee-analytics.OEE-01.heartbeat"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","uptime":{@random.int(907200,907400)},"streams":{@random.int(6,9)}}'
+      payload: '{"ts":"{@timestamp()}","uptime":{@random.int(907200,907400)},"streams":{@random.int(6,9)}}'
 
 - trigger:
     schedule:
       cron: "15,45 * * * * *"
   action:
     nats:
-      subject: "app.mes.MES-CONN-01.heartbeat"
+      subject: "mes-connector.MES-CONN-01.heartbeat"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","uptime":{@random.int(2592000,2592200)},"queue":{@random.int(0,7)}}'
+      payload: '{"ts":"{@timestamp()}","uptime":{@random.int(2592000,2592200)},"queue":{@random.int(0,7)}}'
 
 - trigger:
     schedule:
       cron: "*/30 * * * * *"
   action:
     nats:
-      subject: "gateway.PIT-MCC1.GW-PIT-01.heartbeat"
+      subject: "edge-gateway.GW-PIT-01.heartbeat"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","uptime":{@random.int(5184000,5184200)},"load":{@random.float(0.15,0.72,2)}}'
+      payload: '{"ts":"{@timestamp()}","uptime":{@random.int(5184000,5184200)},"load":{@random.float(0.15,0.72,2)}}'
 
 # =============================================================================
 # DIAGNOSTICS — a responder, not a schedule
 # =============================================================================
 # `reply_diagnostics` is a `reply` capability on line-controller and
-# edge-gateway: the thing subscribes to its own `<prefix>.diag` and answers on
+# edge-gateway: the thing subscribes to its own `<prefix>.cmd.diag` and answers on
 # the requester's inbox. Nothing fires on a cron, so nothing shows on a chart
 # until somebody asks.
 #
@@ -509,9 +557,9 @@
 # is core and cannot be jetstream, and how to test it from the console's
 # Publisher widget instead of a shell — is in the Northwind file.
 #
-#   nats req --creds console-marcus.creds line.LINE-A.LC-LINE-A.diag ''
+#   nats req --creds console-marcus.creds line-controller.LC-LINE-A.cmd.diag ''
 #
-# `mode` below is FIXED and matches each line's `.mode.echo` and its `twin` key:
+# `mode` below is FIXED and matches each line's `evt.mode` and its `twin` key:
 # run, run, changeover. A diagnostics reply that disagreed with the echo about
 # the mode in force would break the Digital Twin screen's whole claim, and it is
 # the same rule the line-mode section states — random on measurements, never on
@@ -519,38 +567,38 @@
 # =============================================================================
 - trigger:
     nats:
-      subject: "line.LINE-A.LC-LINE-A.diag"
+      subject: "line-controller.LC-LINE-A.cmd.diag"
       reply: true
   action:
     respond:
-      payload: '{"ts":"{@timestamp.iso}","thing":"LC-LINE-A","plc":"Rockwell CompactLogix 5380","rack_slot":"1/0","uptime":{@random.int(2592000,2592200)},"mode":"run","scan_ms":{@random.int(8,14)},"io_ok":true,"faults":[],"cycles_today":{@random.int(310,430)}}'
+      payload: '{"ts":"{@timestamp()}","thing":"LC-LINE-A","plc":"Rockwell CompactLogix 5380","rack_slot":"1/0","uptime":{@random.int(2592000,2592200)},"mode":"run","scan_ms":{@random.int(8,14)},"io_ok":true,"faults":[],"cycles_today":{@random.int(310,430)}}'
 
 - trigger:
     nats:
-      subject: "line.LINE-B.LC-LINE-B.diag"
+      subject: "line-controller.LC-LINE-B.cmd.diag"
       reply: true
   action:
     respond:
-      payload: '{"ts":"{@timestamp.iso}","thing":"LC-LINE-B","plc":"Rockwell CompactLogix 5380","rack_slot":"1/0","uptime":{@random.int(2592000,2592200)},"mode":"run","scan_ms":{@random.int(9,16)},"io_ok":true,"faults":[],"cycles_today":{@random.int(280,395)}}'
+      payload: '{"ts":"{@timestamp()}","thing":"LC-LINE-B","plc":"Rockwell CompactLogix 5380","rack_slot":"1/0","uptime":{@random.int(2592000,2592200)},"mode":"run","scan_ms":{@random.int(9,16)},"io_ok":true,"faults":[],"cycles_today":{@random.int(280,395)}}'
 
 # Line C is in changeover, which is why its reply carries no cycle count worth
 # reading and a `mode` that differs from the other two. Ask all three in a row
 # from a Button widget and the fleet's state is legible in three clicks.
 - trigger:
     nats:
-      subject: "line.LINE-C.LC-LINE-C.diag"
+      subject: "line-controller.LC-LINE-C.cmd.diag"
       reply: true
   action:
     respond:
-      payload: '{"ts":"{@timestamp.iso}","thing":"LC-LINE-C","plc":"Siemens S7-1500","rack_slot":"0/1","uptime":{@random.int(1814400,1814600)},"mode":"changeover","scan_ms":{@random.int(11,19)},"io_ok":true,"faults":[],"cycles_today":0}'
+      payload: '{"ts":"{@timestamp()}","thing":"LC-LINE-C","plc":"Siemens S7-1500","rack_slot":"0/1","uptime":{@random.int(1814400,1814600)},"mode":"changeover","scan_ms":{@random.int(11,19)},"io_ok":true,"faults":[],"cycles_today":0}'
 
 - trigger:
     nats:
-      subject: "gateway.PIT-MCC1.GW-PIT-01.diag"
+      subject: "edge-gateway.GW-PIT-01.cmd.diag"
       reply: true
   action:
     respond:
-      payload: '{"ts":"{@timestamp.iso}","thing":"GW-PIT-01","version":"0.4.0","uptime":{@random.int(5184000,5184200)},"load":{@random.float(0.15,0.72,2)},"wan":"up","wan_type":"fibre","leaf":"connected","leaf_lag_s":{@random.int(0,2)},"disk_free_pct":{@random.int(38,59)},"oee_pipeline":"running","clients":{@random.int(12,18)}}'
+      payload: '{"ts":"{@timestamp()}","thing":"GW-PIT-01","version":"0.4.0","uptime":{@random.int(5184000,5184200)},"load":{@random.float(0.15,0.72,2)},"wan":"up","wan_type":"fibre","leaf":"connected","leaf_lag_s":{@random.int(0,2)},"disk_free_pct":{@random.int(38,59)},"oee_pipeline":"running","clients":{@random.int(12,18)}}'
 
 # MES-CONN-01 declares `publish` and `request` and no `reply`, so it is not a
 # responder and nothing here answers for it. See the note at the end of the

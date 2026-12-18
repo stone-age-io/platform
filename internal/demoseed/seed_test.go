@@ -757,7 +757,7 @@ func TestEveryThingTypeCanSpeakItsOwnContract(t *testing.T) {
 				t.Errorf("thing type %q links operation %q, which is not in operations", ttf.Code, opName)
 				continue
 			}
-			subject := composeSubject(ttf.SubjectPrefix, op.SubjectSuffix)
+			subject := composeSubject(ttf.Code, ttf.SubjectPrefix, op.SubjectSuffix)
 			checked++
 
 			// A responder needs the subject on subscribe and an inbox on publish;
@@ -817,10 +817,11 @@ func requirePermission(t *testing.T, thingType, op, dir, subject string, pattern
 }
 
 // composeSubject renders a thing type's subject prefix the way the console's
-// Thing Type screen does, substituting a placeholder for each template variable.
-// Only the literal tokens matter for a permission check, and every prefix in the
-// fixture is literal in its first token.
-func composeSubject(prefix, suffix string) string {
+// Thing Type screen does: {thing_type_code} becomes the type's code, and every
+// other template variable a placeholder. The code matters for a permission
+// check, because it is the first token of the default prefix.
+func composeSubject(typeCode, prefix, suffix string) string {
+	prefix = strings.ReplaceAll(prefix, "{thing_type_code}", typeCode)
 	var b strings.Builder
 	for i := 0; i < len(prefix); i++ {
 		if prefix[i] != '{' {

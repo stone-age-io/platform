@@ -1,0 +1,21 @@
+{
+  "name": "COLDCHAIN",
+  "description": "Northwind's cold-chain telemetry and events, for the history service. Never heartbeat or cmd.",
+  "subjects": [
+    "temp-probe.*.telemetry.>",
+    "temp-probe.*.evt.>",
+    "door-sensor.*.telemetry.>",
+    "door-sensor.*.evt.>",
+    "reefer-unit.*.telemetry.>",
+    "reefer-unit.*.evt.>",
+    "wms-connector.*.telemetry.>",
+    "wms-connector.*.evt.>"
+  ],
+  "retention": "limits",
+  "storage": "file",
+  "discard": "old",
+  "num_replicas": 1,
+  "max_age": 604800000000000,
+  "max_bytes": 1073741824,
+  "duplicate_window": 120000000000
+}

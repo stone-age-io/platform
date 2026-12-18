@@ -16,9 +16,15 @@
 # `subject_prefix` with the operation's `subject_suffix` appended, exactly as the
 # console's Thing Type screen renders it:
 #
-#   telemetry.{location}.{thing}  +  temperature  ->  telemetry.KC-DC1-FZ1.TP-001.temperature
-#   asset.{location}.{thing}      +  setpoint.echo -> asset.TRL-1180.REEFER-1180.setpoint.echo
-#   app.wms.{thing}               +  shipment     ->  app.wms.WMS-CONN-01.shipment
+#   {thing_type_code}.{thing}  +  telemetry.temperature  ->  temp-probe.TP-001.telemetry.temperature
+#   {thing_type_code}.{thing}  +  evt.setpoint           ->  reefer-unit.REEFER-1180.evt.setpoint
+#   {thing_type_code}.{thing}  +  evt.shipment           ->  wms-connector.WMS-CONN-01.evt.shipment
+#
+# That is ADR 0008's grammar: the kind, the code, then the channel. The channel
+# says what a message is and whether it is kept. `telemetry` and `evt` are
+# stored when a stream covers them (demo/history); `heartbeat` and `cmd` never
+# are. No subject carries a location: the inventory does, and a dashboard joins
+# it in (demo/history/README.md).
 #
 # No subject carries an organization token, and that is deliberate: inside NATS
 # the account already IS the tenant, so an org token here would be redundant.
@@ -26,12 +32,15 @@
 # in a managed org's `helpdesk.{code}.>` export — which is exactly why it is
 # unforgeable there and pointless here.
 #
-# PUBLISH MODE: `core` throughout. The demo seed creates no JetStream streams,
-# and the console's widgets subscribe over plain core NATS
-# (`useSubscriptionManager` calls `nc.subscribe`). A jetstream publish to these
-# subjects would hang waiting for an ack no stream will send. The one exception
-# is the twin section at the bottom, which writes into a KV bucket — that is a
-# stream, and the ack is what tells you the bucket exists.
+# PUBLISH MODE: `core` throughout, with a `Nats-Msg-Id` on every `telemetry`
+# and `evt` publish. A stream stores a core publish on its subjects all the
+# same, so with demo/history's stream in place these are kept, and without it
+# the demo still runs. A real device publishes them with JetStream, for the ack.
+# The message id is how a stream drops a repeat (ADR 0008 rule 3). The console's
+# widgets subscribe over plain core NATS (`useSubscriptionManager` calls
+# `nc.subscribe`) either way. The one exception is the twin section at the
+# bottom, which writes into a KV bucket — that is a stream, and the ack is what
+# tells you the bucket exists.
 #
 # PREREQUISITES
 #   ./stone-age migrate up
@@ -90,7 +99,7 @@
 #
 # TP-001 sits in KC-DC1-FZ1 against a -18C setpoint and reports every five
 # seconds, jittering across the band a working freezer holds. Point a chart
-# widget at `telemetry.KC-DC1-FZ1.TP-001.temperature` with jsonPath `$.celsius`
+# widget at `temp-probe.TP-001.telemetry.temperature` with jsonPath `$.celsius`
 # and it draws a live trace within about ten seconds of starting the scheduler.
 #
 # This one rule replaces six. The six existed because a payload used to be a
@@ -103,54 +112,63 @@
       cron: "*/5 * * * * *"
   action:
     nats:
-      subject: "telemetry.KC-DC1-FZ1.TP-001.temperature"
+      subject: "temp-probe.TP-001.telemetry.temperature"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","celsius":{@random.float(-19.4,-17.2,1)},"setpoint_c":-18.0,"probe":"TP-001"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","celsius":{@random.float(-19.4,-17.2,1)},"setpoint_c":-18.0,"probe":"TP-001"}'
 
 # -----------------------------------------------------------------------------
 # COLD CHAIN — the rest of the probes
 #
 # Bulk-generated probes cycle through the freezer, chilled and cross-dock zones
 # in code order (TP-001 FZ1, TP-002 FZ2, TP-003 CH1, TP-004 SGF chilled, then
-# round again), which is why the location in each subject below is not arbitrary
-# — it is what `fillThings` assigned. Each band suits its zone: freezers hold
-# near -18, chilled bays near +2.
+# round again). No subject below carries that location, but each band is
+# chosen for it: freezers hold near -18, chilled bays near +2.
 # -----------------------------------------------------------------------------
 - trigger:
     schedule:
       cron: "*/15 * * * * *"
   action:
     nats:
-      subject: "telemetry.KC-DC1-FZ2.TP-002.temperature"
+      subject: "temp-probe.TP-002.telemetry.temperature"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","celsius":{@random.float(-19.1,-17.6,1)},"setpoint_c":-18.0,"probe":"TP-002"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","celsius":{@random.float(-19.1,-17.6,1)},"setpoint_c":-18.0,"probe":"TP-002"}'
 
 - trigger:
     schedule:
       cron: "*/15 * * * * *"
   action:
     nats:
-      subject: "telemetry.KC-DC1-CH1.TP-003.temperature"
+      subject: "temp-probe.TP-003.telemetry.temperature"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","celsius":{@random.float(1.6,3.2,1)},"setpoint_c":2.0,"probe":"TP-003"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","celsius":{@random.float(1.6,3.2,1)},"setpoint_c":2.0,"probe":"TP-003"}'
 
 - trigger:
     schedule:
       cron: "*/15 * * * * *"
   action:
     nats:
-      subject: "telemetry.SGF-XD2-CH1.TP-004.temperature"
+      subject: "temp-probe.TP-004.telemetry.temperature"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","celsius":{@random.float(2.2,3.9,1)},"setpoint_c":2.0,"probe":"TP-004"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","celsius":{@random.float(2.2,3.9,1)},"setpoint_c":2.0,"probe":"TP-004"}'
 
 - trigger:
     schedule:
       cron: "*/20 * * * * *"
   action:
     nats:
-      subject: "telemetry.KC-DC1-FZ2.TP-006.temperature"
+      subject: "temp-probe.TP-006.telemetry.temperature"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","celsius":{@random.float(-18.9,-17.4,1)},"setpoint_c":-18.0,"probe":"TP-006"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","celsius":{@random.float(-18.9,-17.4,1)},"setpoint_c":-18.0,"probe":"TP-006"}'
 
 # ---- More of the fleet, previously silent.
 #
@@ -165,36 +183,44 @@
       cron: "*/20 * * * * *"
   action:
     nats:
-      subject: "telemetry.KC-DC1-CH1.TP-007.temperature"
+      subject: "temp-probe.TP-007.telemetry.temperature"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","celsius":{@random.float(1.4,2.9,1)},"setpoint_c":2.0,"probe":"TP-007"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","celsius":{@random.float(1.4,2.9,1)},"setpoint_c":2.0,"probe":"TP-007"}'
 
 - trigger:
     schedule:
       cron: "*/20 * * * * *"
   action:
     nats:
-      subject: "telemetry.SGF-XD2-CH1.TP-008.temperature"
+      subject: "temp-probe.TP-008.telemetry.temperature"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","celsius":{@random.float(1.9,3.4,1)},"setpoint_c":2.0,"probe":"TP-008"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","celsius":{@random.float(1.9,3.4,1)},"setpoint_c":2.0,"probe":"TP-008"}'
 
 - trigger:
     schedule:
       cron: "*/30 * * * * *"
   action:
     nats:
-      subject: "telemetry.KC-DC1-FZ1.TP-009.temperature"
+      subject: "temp-probe.TP-009.telemetry.temperature"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","celsius":{@random.float(-19.2,-17.8,1)},"setpoint_c":-18.0,"probe":"TP-009"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","celsius":{@random.float(-19.2,-17.8,1)},"setpoint_c":-18.0,"probe":"TP-009"}'
 
 - trigger:
     schedule:
       cron: "*/30 * * * * *"
   action:
     nats:
-      subject: "telemetry.KC-DC1-FZ2.TP-010.temperature"
+      subject: "temp-probe.TP-010.telemetry.temperature"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","celsius":{@random.float(-18.8,-17.3,1)},"setpoint_c":-18.0,"probe":"TP-010"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","celsius":{@random.float(-18.8,-17.3,1)},"setpoint_c":-18.0,"probe":"TP-010"}'
 
 # THE EXCURSION. TP-005 shares Freezer Zone 1 with TP-001 and reports a
 # temperature well above setpoint every 47 minutes — a door left open, a failed
@@ -215,9 +241,11 @@
       cron: "*/47 * * * *"
   action:
     nats:
-      subject: "telemetry.KC-DC1-FZ1.TP-005.temperature"
+      subject: "temp-probe.TP-005.telemetry.temperature"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","celsius":{@random.float(-9.2,-6.4,1)},"setpoint_c":-18.0,"probe":"TP-005"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","celsius":{@random.float(-9.2,-6.4,1)},"setpoint_c":-18.0,"probe":"TP-005"}'
 
 # -----------------------------------------------------------------------------
 # BATTERY — the second operation these probes declare
@@ -241,27 +269,33 @@
       cron: "*/2 * * * *"
   action:
     nats:
-      subject: "telemetry.KC-DC1-FZ1.TP-001.battery"
+      subject: "temp-probe.TP-001.telemetry.battery"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","percent":{@random.int(77,79)},"volts":{@random.float(3.39,3.43,2)}}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","percent":{@random.int(77,79)},"volts":{@random.float(3.39,3.43,2)}}'
 
 - trigger:
     schedule:
       cron: "*/2 * * * *"
   action:
     nats:
-      subject: "telemetry.KC-DC1-FZ1.TP-005.battery"
+      subject: "temp-probe.TP-005.telemetry.battery"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","percent":{@random.int(18,20)},"volts":{@random.float(3.00,3.05,2)}}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","percent":{@random.int(18,20)},"volts":{@random.float(3.00,3.05,2)}}'
 
 - trigger:
     schedule:
       cron: "*/3 * * * *"
   action:
     nats:
-      subject: "telemetry.KC-DC1-CH1.TP-003.battery"
+      subject: "temp-probe.TP-003.telemetry.battery"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","percent":{@random.int(91,93)},"volts":{@random.float(3.55,3.60,2)}}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","percent":{@random.int(91,93)},"volts":{@random.float(3.55,3.60,2)}}'
 
 # -----------------------------------------------------------------------------
 # HEARTBEATS — the operation every device type declares and none used to send
@@ -284,62 +318,62 @@
       cron: "*/30 * * * * *"
   action:
     nats:
-      subject: "telemetry.KC-DC1-FZ1.TP-001.heartbeat"
+      subject: "temp-probe.TP-001.heartbeat"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","uptime":{@random.int(2419100,2419300)},"rssi_dbm":{@random.int(-74,-62)}}'
+      payload: '{"ts":"{@timestamp()}","uptime":{@random.int(2419100,2419300)},"rssi_dbm":{@random.int(-74,-62)}}'
 
 - trigger:
     schedule:
       cron: "*/30 * * * * *"
   action:
     nats:
-      subject: "telemetry.KC-DC1-FZ1.TP-005.heartbeat"
+      subject: "temp-probe.TP-005.heartbeat"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","uptime":{@random.int(986000,986200)},"rssi_dbm":{@random.int(-89,-81)}}'
+      payload: '{"ts":"{@timestamp()}","uptime":{@random.int(986000,986200)},"rssi_dbm":{@random.int(-89,-81)}}'
 
 - trigger:
     schedule:
       cron: "*/30 * * * * *"
   action:
     nats:
-      subject: "telemetry.KC-DC1-CH1.TP-003.heartbeat"
+      subject: "temp-probe.TP-003.heartbeat"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","uptime":{@random.int(1728000,1728200)},"rssi_dbm":{@random.int(-71,-58)}}'
+      payload: '{"ts":"{@timestamp()}","uptime":{@random.int(1728000,1728200)},"rssi_dbm":{@random.int(-71,-58)}}'
 
 - trigger:
     schedule:
       cron: "*/45 * * * * *"
   action:
     nats:
-      subject: "event.KC-DC1.DS-001.heartbeat"
+      subject: "door-sensor.DS-001.heartbeat"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","uptime":{@random.int(604700,604900)},"rssi_dbm":{@random.int(-68,-55)}}'
+      payload: '{"ts":"{@timestamp()}","uptime":{@random.int(604700,604900)},"rssi_dbm":{@random.int(-68,-55)}}'
 
 - trigger:
     schedule:
       cron: "*/45 * * * * *"
   action:
     nats:
-      subject: "asset.TRL-1180.REEFER-1180.heartbeat"
+      subject: "reefer-unit.REEFER-1180.heartbeat"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","uptime":{@random.int(432000,432200)},"engine_hrs":{@random.int(14820,14823)}}'
+      payload: '{"ts":"{@timestamp()}","uptime":{@random.int(432000,432200)},"engine_hrs":{@random.int(14820,14823)}}'
 
 - trigger:
     schedule:
       cron: "*/45 * * * * *"
   action:
     nats:
-      subject: "asset.TRL-1184.REEFER-1184.heartbeat"
+      subject: "reefer-unit.REEFER-1184.heartbeat"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","uptime":{@random.int(259100,259300)},"engine_hrs":{@random.int(9310,9313)}}'
+      payload: '{"ts":"{@timestamp()}","uptime":{@random.int(259100,259300)},"engine_hrs":{@random.int(9310,9313)}}'
 
 # -----------------------------------------------------------------------------
 # DOCK DOORS — event, not telemetry
 #
-# A different subject root (`event.` rather than `telemetry.`) because a door
-# transition is an event: it has a moment and a previous state, not a sample
-# rate. The `device` NATS role grants both, which is why one credential covers a
-# probe and a contact.
+# The `evt` channel rather than `telemetry`, because a door transition is an
+# event: it has a moment and a previous state, not a sample rate. History keeps
+# it in VictoriaLogs; a probe's reading goes to VictoriaMetrics. The `device` NATS
+# role names both kinds, which is why one role covers a probe and a contact.
 #
 # `{@random.choice(open,closed)}` collapses each door's open/closed pair into a
 # single rule. NOTE THE QUOTES around it and their absence around
@@ -357,27 +391,33 @@
       cron: "*/20 5-21 * * 1-6"
   action:
     nats:
-      subject: "event.KC-DC1.DS-001.door"
+      subject: "door-sensor.DS-001.evt.door"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","state":"{@random.choice(open,closed)}","duration":{@random.int(45,2400)}}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","state":"{@random.choice(open,closed)}","duration":{@random.int(45,2400)}}'
 
 - trigger:
     schedule:
       cron: "*/30 5-21 * * 1-6"
   action:
     nats:
-      subject: "event.SGF-XD2.DS-002.door"
+      subject: "door-sensor.DS-002.evt.door"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","state":"{@random.choice(open,closed)}","duration":{@random.int(60,3800)}}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","state":"{@random.choice(open,closed)}","duration":{@random.int(60,3800)}}'
 
 - trigger:
     schedule:
       cron: "*/40 5-21 * * 1-6"
   action:
     nats:
-      subject: "event.KC-DC1.DS-003.door"
+      subject: "door-sensor.DS-003.evt.door"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","state":"{@random.choice(open,closed)}","duration":{@random.int(40,1500)}}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","state":"{@random.choice(open,closed)}","duration":{@random.int(40,1500)}}'
 
 # ---- DS-004 (Springfield) and DS-005 (KC) are seeded and were silent. Both are
 # quieter than the three above, which is what a door at the far end of a dock
@@ -388,18 +428,22 @@
       cron: "0 */2 5-21 * * 1-6"
   action:
     nats:
-      subject: "event.SGF-XD2.DS-004.door"
+      subject: "door-sensor.DS-004.evt.door"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","state":"{@random.choice(open,closed)}","duration":{@random.int(90,2600)}}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","state":"{@random.choice(open,closed)}","duration":{@random.int(90,2600)}}'
 
 - trigger:
     schedule:
       cron: "30 */3 5-21 * * 1-6"
   action:
     nats:
-      subject: "event.KC-DC1.DS-005.door"
+      subject: "door-sensor.DS-005.evt.door"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","state":"{@random.choice(open,closed)}","duration":{@random.int(30,900)}}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","state":"{@random.choice(open,closed)}","duration":{@random.int(30,900)}}'
 
 # The door sensors' own battery operation, which no rule used to exercise.
 - trigger:
@@ -407,26 +451,31 @@
       cron: "*/4 * * * *"
   action:
     nats:
-      subject: "event.KC-DC1.DS-001.battery"
+      subject: "door-sensor.DS-001.telemetry.battery"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","percent":{@random.int(84,86)},"volts":{@random.float(3.48,3.52,2)}}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","percent":{@random.int(84,86)},"volts":{@random.float(3.48,3.52,2)}}'
 
 - trigger:
     schedule:
       cron: "*/4 * * * *"
   action:
     nats:
-      subject: "event.SGF-XD2.DS-002.battery"
+      subject: "door-sensor.DS-002.telemetry.battery"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","percent":{@random.int(41,43)},"volts":{@random.float(3.18,3.22,2)}}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","percent":{@random.int(41,43)},"volts":{@random.float(3.18,3.22,2)}}'
 
 # -----------------------------------------------------------------------------
 # REEFER TRAILERS — a setpoint, and the echo that makes it checkable
 #
-# The reefer subscribes to `.setpoint` and publishes `.setpoint.echo`. That pair
+# The reefer subscribes to `cmd.setpoint` and publishes `evt.setpoint`, the
+# setpoint actually in force: its echo of the instruction. That pair
 # is the whole reason the platform can say anything honest about desired state:
 # an echo converges exactly on the instruction, so "differs" means "the unit has
-# not accepted it". Compare a desired setpoint against a measured `.temperature`
+# not accepted it". Compare a desired setpoint against a measured temperature
 # instead and it differs forever, because an instruction and a continuous reading
 # never converge — and no tolerance fixes that in general.
 #
@@ -437,44 +486,53 @@
 # the Digital Twin screen goes permanently red. Random belongs on measurements,
 # never on assertions. That distinction is the most useful thing in this file.
 #
-# `asset.` rather than `telemetry.` as the root: a trailer moves between sites and
-# is addressed as an asset, not as a fixture of a building.
+# A trailer shows why no subject carries a location: it moves between sites,
+# and `reefer-unit.REEFER-1180` stays its subject wherever it is. Where it is
+# belongs to the inventory.
 # -----------------------------------------------------------------------------
 - trigger:
     schedule:
       cron: "*/10 * * * * *"
   action:
     nats:
-      subject: "asset.TRL-1180.REEFER-1180.temperature"
+      subject: "reefer-unit.REEFER-1180.telemetry.temperature"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","celsius":{@random.float(-19.3,-18.4,1)},"setpoint_c":-18.0,"probe":"return-air"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","celsius":{@random.float(-19.3,-18.4,1)},"setpoint_c":-18.0,"probe":"return-air"}'
 
 - trigger:
     schedule:
       cron: "*/10 * * * * *"
   action:
     nats:
-      subject: "asset.TRL-1184.REEFER-1184.temperature"
+      subject: "reefer-unit.REEFER-1184.telemetry.temperature"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","celsius":{@random.float(1.4,2.6,1)},"setpoint_c":2.0,"probe":"return-air"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","celsius":{@random.float(1.4,2.6,1)},"setpoint_c":2.0,"probe":"return-air"}'
 
 - trigger:
     schedule:
       cron: "*/5 * * * *"
   action:
     nats:
-      subject: "asset.TRL-1180.REEFER-1180.setpoint.echo"
+      subject: "reefer-unit.REEFER-1180.evt.setpoint"
       mode: core
-      payload: '{"celsius":-18.0,"issued_by":"WMS-CONN-01","expires_at":""}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","celsius":-18.0,"issued_by":"WMS-CONN-01","expires_at":""}'
 
 - trigger:
     schedule:
       cron: "*/5 * * * *"
   action:
     nats:
-      subject: "asset.TRL-1184.REEFER-1184.setpoint.echo"
+      subject: "reefer-unit.REEFER-1184.evt.setpoint"
       mode: core
-      payload: '{"celsius":2.0,"issued_by":"WMS-CONN-01","expires_at":""}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","celsius":2.0,"issued_by":"WMS-CONN-01","expires_at":""}'
 
 # The instruction itself, twice an hour: the WMS re-asserting a setpoint on a
 # trailer about to be loaded. A `subscribe` operation on the thing type means the
@@ -485,7 +543,7 @@
       cron: "9,39 * * * *"
   action:
     nats:
-      subject: "asset.TRL-1180.REEFER-1180.setpoint"
+      subject: "reefer-unit.REEFER-1180.cmd.setpoint"
       mode: core
       payload: '{"celsius":-18.0,"issued_by":"WMS-CONN-01"}'
 
@@ -493,7 +551,7 @@
 # APPLICATIONS — first-class participants, not a special case
 #
 # The WMS connector and the cold-chain rule engine hold signed NATS identities of
-# their own and publish on their own subtrees, exactly like the probes above. A
+# their own and publish as their own kinds, exactly like the probes above. A
 # demo with nothing but sensors in it quietly contradicts the platform's central
 # claim, which is that an application is a Thing.
 #
@@ -507,18 +565,20 @@
       cron: "*/20 * * * * *"
   action:
     nats:
-      subject: "app.wms.WMS-CONN-01.shipment"
+      subject: "wms-connector.WMS-CONN-01.evt.shipment"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","event":"{@random.choice(picked,packed,staged,loaded)}","order":"SO-{@random.int(448100,448199)}","site":"{@random.choice(KC-DC1,SGF-XD2)}","lines":{@random.int(2,26)},"trace":"{@uuid7()}"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","event":"{@random.choice(picked,packed,staged,loaded)}","order":"SO-{@random.int(448100,448199)}","site":"{@random.choice(KC-DC1,SGF-XD2)}","lines":{@random.int(2,26)},"trace":"{@uuid7()}"}'
 
 - trigger:
     schedule:
       cron: "*/30 * * * * *"
   action:
     nats:
-      subject: "app.rules.RULES-COLD-01.heartbeat"
+      subject: "coldchain-rules.RULES-COLD-01.heartbeat"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","uptime":{@random.int(186400,186500)},"version":"1.9.0","rules":34}'
+      payload: '{"ts":"{@timestamp()}","uptime":{@random.int(186400,186500)},"version":"1.9.0","rules":34}'
 
 # -----------------------------------------------------------------------------
 # GATEWAYS AND THE UNATTENDED SCREEN
@@ -528,18 +588,18 @@
       cron: "*/30 * * * * *"
   action:
     nats:
-      subject: "gateway.KC-DC1-MDF.GW-KC-01.heartbeat"
+      subject: "edge-gateway.GW-KC-01.heartbeat"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","uptime":{@random.int(2419200,2419400)},"version":"0.4.0","load":{@random.float(0.10,0.85,2)}}'
+      payload: '{"ts":"{@timestamp()}","uptime":{@random.int(2419200,2419400)},"version":"0.4.0","load":{@random.float(0.10,0.85,2)}}'
 
 - trigger:
     schedule:
       cron: "15,45 * * * * *"
   action:
     nats:
-      subject: "gateway.SGF-XD2-MDF.GW-SGF-01.heartbeat"
+      subject: "edge-gateway.GW-SGF-01.heartbeat"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","uptime":{@random.int(1209600,1209800)},"version":"0.4.0","load":{@random.float(0.05,0.60,2)}}'
+      payload: '{"ts":"{@timestamp()}","uptime":{@random.int(1209600,1209800)},"version":"0.4.0","load":{@random.float(0.05,0.60,2)}}'
 
 # The dock display's only operation is a SUBSCRIBE. It renders what it is sent
 # and publishes nothing at all — which is why its thing type defaults to the
@@ -550,9 +610,9 @@
       cron: "*/30 5-21 * * 1-6"
   action:
     nats:
-      subject: "display.KC-DC1.DISP-KC-01.render"
+      subject: "dock-display.DISP-KC-01.cmd.render"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","headline":"Doors 1-12","next_load":"SO-{@random.int(448100,448199)}","dock":"D{@random.int(1,12)}","eta":"{@random.choice(14:20,14:45,15:10,15:35)}"}'
+      payload: '{"ts":"{@timestamp()}","headline":"Doors 1-12","next_load":"SO-{@random.int(448100,448199)}","dock":"D{@random.int(1,12)}","eta":"{@random.choice(14:20,14:45,15:10,15:35)}"}'
 
 # =============================================================================
 # DIAGNOSTICS — the first rules in this file that nobody schedules
@@ -561,7 +621,7 @@
 # nobody asked. `reply_diagnostics` is the other half of the contract the seeded
 # inventory declares, and it inverts that. It is a `reply` CAPABILITY on the
 # thing type, which in this platform means exactly two permissions — the thing
-# SUBSCRIBES to its own `<prefix>.diag` and PUBLISHES the answer to the
+# SUBSCRIBES to its own `<prefix>.cmd.diag` and PUBLISHES the answer to the
 # requester's `_INBOX.>`. A responder has nothing to say until it is asked, so
 # there is no cron here and nothing appears on a chart. Point a Console widget at
 # these subjects and it stays empty until someone sends a request; that is the
@@ -590,10 +650,12 @@
 # subscription and rule-router rejects `mode: jetstream` alongside it: a reply
 # goes to an inbox belonging to a requester who is still waiting, which is
 # at-most-once by definition. There is no stream to create for these subjects
-# and the startup warning about JetStream subjects deliberately skips them.
+# and the startup warning about JetStream subjects deliberately skips them. No
+# stream may capture a `cmd` subject either: it would answer every request with
+# its own ack, ahead of the device.
 #
 # TRY IT:
-#   nats req --creds console-dana.creds asset.TRL-1180.REEFER-1180.diag ''
+#   nats req --creds console-dana.creds reefer-unit.REEFER-1180.cmd.diag ''
 #
 # Or from the console, which is the better demo because it needs no shell: a
 # Publisher widget on the subject has a **Request** button beside Publish that
@@ -601,7 +663,7 @@
 # the same in one click on a dashboard.
 #
 # THE SAME RANDOM RULE APPLIES HERE. Measurements move; assertions do not.
-# `setpoint_c` below is fixed at the value the `.setpoint.echo` rules publish,
+# `setpoint_c` below is fixed at the value the `evt.setpoint` rules publish,
 # because a diagnostics reply that disagreed with the echo about the setpoint in
 # force would be a worse lie than no diagnostics at all.
 # =============================================================================
@@ -613,40 +675,40 @@
 # either way.
 - trigger:
     nats:
-      subject: "asset.TRL-1180.REEFER-1180.diag"
+      subject: "reefer-unit.REEFER-1180.cmd.diag"
       reply: true
   action:
     respond:
-      payload: '{"ts":"{@timestamp.iso}","thing":"REEFER-1180","firmware":"3.4.1","uptime":{@random.int(432000,432200)},"engine_hrs":{@random.int(14820,14823)},"setpoint_c":-18.0,"supply_c":{@random.float(-20.4,-19.2,1)},"return_c":{@random.float(-19.3,-18.4,1)},"defrost":"{@random.choice(idle,pending)}","fuel_percent":{@random.int(58,74)},"alarms":[],"requested_by":"{requested_by}"}'
+      payload: '{"ts":"{@timestamp()}","thing":"REEFER-1180","firmware":"3.4.1","uptime":{@random.int(432000,432200)},"engine_hrs":{@random.int(14820,14823)},"setpoint_c":-18.0,"supply_c":{@random.float(-20.4,-19.2,1)},"return_c":{@random.float(-19.3,-18.4,1)},"defrost":"{@random.choice(idle,pending)}","fuel_percent":{@random.int(58,74)},"alarms":[],"requested_by":"{requested_by}"}'
 
 - trigger:
     nats:
-      subject: "asset.TRL-1184.REEFER-1184.diag"
+      subject: "reefer-unit.REEFER-1184.cmd.diag"
       reply: true
   action:
     respond:
-      payload: '{"ts":"{@timestamp.iso}","thing":"REEFER-1184","firmware":"3.4.1","uptime":{@random.int(259100,259300)},"engine_hrs":{@random.int(9310,9313)},"setpoint_c":2.0,"supply_c":{@random.float(0.4,1.6,1)},"return_c":{@random.float(1.4,2.6,1)},"defrost":"{@random.choice(idle,pending)}","fuel_percent":{@random.int(40,55)},"alarms":[],"requested_by":"{requested_by}"}'
+      payload: '{"ts":"{@timestamp()}","thing":"REEFER-1184","firmware":"3.4.1","uptime":{@random.int(259100,259300)},"engine_hrs":{@random.int(9310,9313)},"setpoint_c":2.0,"supply_c":{@random.float(0.4,1.6,1)},"return_c":{@random.float(1.4,2.6,1)},"defrost":"{@random.choice(idle,pending)}","fuel_percent":{@random.int(40,55)},"alarms":[],"requested_by":"{requested_by}"}'
 
-# The gateways answer on `gateway.{location}.{thing}.diag`, and what they report
+# The gateways answer on `edge-gateway.{thing}.cmd.diag`, and what they report
 # is the box rather than the cargo: leaf-node link, disk, connected clients.
 # This is the request a support engineer actually makes at 3am, and it is worth
 # noticing that it works over the bus with no inbound port, no SSH and no VPN —
 # the same property that makes the agent viable on a cellular site.
 - trigger:
     nats:
-      subject: "gateway.KC-DC1-MDF.GW-KC-01.diag"
+      subject: "edge-gateway.GW-KC-01.cmd.diag"
       reply: true
   action:
     respond:
-      payload: '{"ts":"{@timestamp.iso}","thing":"GW-KC-01","version":"0.4.0","uptime":{@random.int(2419200,2419400)},"load":{@random.float(0.10,0.85,2)},"wan":"up","wan_type":"fibre","leaf":"connected","leaf_lag_s":{@random.int(0,2)},"disk_free_pct":{@random.int(41,63)},"clients":{@random.int(28,34)},"rules":34}'
+      payload: '{"ts":"{@timestamp()}","thing":"GW-KC-01","version":"0.4.0","uptime":{@random.int(2419200,2419400)},"load":{@random.float(0.10,0.85,2)},"wan":"up","wan_type":"fibre","leaf":"connected","leaf_lag_s":{@random.int(0,2)},"disk_free_pct":{@random.int(41,63)},"clients":{@random.int(28,34)},"rules":34}'
 
 - trigger:
     nats:
-      subject: "gateway.SGF-XD2-MDF.GW-SGF-01.diag"
+      subject: "edge-gateway.GW-SGF-01.cmd.diag"
       reply: true
   action:
     respond:
-      payload: '{"ts":"{@timestamp.iso}","thing":"GW-SGF-01","version":"0.4.0","uptime":{@random.int(1209600,1209800)},"load":{@random.float(0.05,0.60,2)},"wan":"up","wan_type":"cable","leaf":"connected","leaf_lag_s":{@random.int(0,3)},"disk_free_pct":{@random.int(55,71)},"clients":{@random.int(9,14)}}'
+      payload: '{"ts":"{@timestamp()}","thing":"GW-SGF-01","version":"0.4.0","uptime":{@random.int(1209600,1209800)},"load":{@random.float(0.05,0.60,2)},"wan":"up","wan_type":"cable","leaf":"connected","leaf_lag_s":{@random.int(0,3)},"disk_free_pct":{@random.int(55,71)},"clients":{@random.int(9,14)}}'
 
 # WHAT IS DELIBERATELY NOT HERE: `request_inventory` on WMS-CONN-01. A `request`
 # capability is the mirror image of a `reply` — the thing PUBLISHES on the

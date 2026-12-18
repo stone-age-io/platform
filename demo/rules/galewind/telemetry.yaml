@@ -2,9 +2,9 @@
 # Galewind Energy — live wind farm and substation telemetry
 # =============================================================================
 # Companion to demo/rules/northwind/telemetry.yaml, which carries the long-form
-# notes on subject composition, why publish mode is `core` here, and what the
-# six-field cron and the `{@random.*}` functions are and are not for. Read that
-# file first; this one assumes it.
+# notes on subject composition, why publish mode is `core` with a `Nats-Msg-Id`,
+# and what the six-field cron and the `{@random.*}` functions are and are not
+# for. Read that file first; this one assumes it.
 #
 # Run this in its OWN rule-router process, authenticated into the GALEWIND NATS
 # account:
@@ -19,7 +19,7 @@
 # TURBINE 114 — the signal worth charting
 #
 # One rule, every five seconds, replacing six phase-shifted ones. Point a chart
-# at `turbine.T-114.TC-114.generation` with jsonPath `$.kw`, and a second series
+# at `turbine-ctl.TC-114.telemetry.generation` with jsonPath `$.kw`, and a second series
 # at `$.wind_ms` if the widget takes two.
 #
 # READ THE TWO SERIES TOGETHER AND THE LIMIT OF THIS APPROACH IS VISIBLE. The old
@@ -39,9 +39,11 @@
       cron: "*/5 * * * * *"
   action:
     nats:
-      subject: "turbine.T-114.TC-114.generation"
+      subject: "turbine-ctl.TC-114.telemetry.generation"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","kw":{@random.float(486.0,2742.0,1)},"wind_ms":{@random.float(5.8,11.2,1)},"nacelle_deg":{@random.float(213.0,222.0,1)},"rpm":{@random.float(9.1,15.6,1)}}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","kw":{@random.float(486.0,2742.0,1)},"wind_ms":{@random.float(5.8,11.2,1)},"nacelle_deg":{@random.float(213.0,222.0,1)},"rpm":{@random.float(9.1,15.6,1)}}'
 
 # -----------------------------------------------------------------------------
 # THE REST OF THE FLEET
@@ -63,18 +65,22 @@
       cron: "*/10 * * * * *"
   action:
     nats:
-      subject: "turbine.T-118.TC-118.generation"
+      subject: "turbine-ctl.TC-118.telemetry.generation"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","kw":{@random.float(704.0,2698.0,1)},"wind_ms":{@random.float(6.2,11.0,1)},"nacelle_deg":{@random.float(214.0,223.0,1)},"rpm":{@random.float(10.2,15.1,1)}}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","kw":{@random.float(704.0,2698.0,1)},"wind_ms":{@random.float(6.2,11.0,1)},"nacelle_deg":{@random.float(214.0,223.0,1)},"rpm":{@random.float(10.2,15.1,1)}}'
 
 - trigger:
     schedule:
       cron: "*/10 * * * * *"
   action:
     nats:
-      subject: "turbine.T-207.TC-207.generation"
+      subject: "turbine-ctl.TC-207.telemetry.generation"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","kw":{@random.float(890.0,3104.0,1)},"wind_ms":{@random.float(6.6,11.9,1)},"nacelle_deg":{@random.float(198.0,209.0,1)},"rpm":{@random.float(8.8,13.4,1)}}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","kw":{@random.float(890.0,3104.0,1)},"wind_ms":{@random.float(6.6,11.9,1)},"nacelle_deg":{@random.float(198.0,209.0,1)},"rpm":{@random.float(8.8,13.4,1)}}'
 
 # The met mast: wind for the whole collection area, independent of any turbine's
 # own nacelle anemometer. It publishes the same `generation` document — a schema
@@ -87,9 +93,11 @@
       cron: "*/10 * * * * *"
   action:
     nats:
-      subject: "telemetry.SUB-N1.MET-N1.generation"
+      subject: "met-mast.MET-N1.telemetry.generation"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","kw":0.0,"wind_ms":{@random.float(6.1,12.4,1)},"nacelle_deg":{@random.float(211.0,224.0,1)},"rpm":0.0}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","kw":0.0,"wind_ms":{@random.float(6.1,12.4,1)},"nacelle_deg":{@random.float(211.0,224.0,1)},"rpm":0.0}'
 
 # -----------------------------------------------------------------------------
 # TURBINE ALARMS — the operation `turbine-ctl` declares and nothing used to send
@@ -108,9 +116,11 @@
       timezone: "America/Chicago"
   action:
     nats:
-      subject: "turbine.T-118.TC-118.alarm"
+      subject: "turbine-ctl.TC-118.evt.alarm"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","code":"YAW-204","severity":"warning","active":true,"message":"Yaw misalignment above 8 degrees sustained"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","code":"YAW-204","severity":"warning","active":true,"message":"Yaw misalignment above 8 degrees sustained"}'
 
 - trigger:
     schedule:
@@ -118,9 +128,11 @@
       timezone: "America/Chicago"
   action:
     nats:
-      subject: "turbine.T-118.TC-118.alarm"
+      subject: "turbine-ctl.TC-118.evt.alarm"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","code":"YAW-204","severity":"warning","active":false,"message":"Yaw alignment recovered"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","code":"YAW-204","severity":"warning","active":false,"message":"Yaw alignment recovered"}'
 
 - trigger:
     schedule:
@@ -128,9 +140,11 @@
       timezone: "America/Chicago"
   action:
     nats:
-      subject: "turbine.T-207.TC-207.alarm"
+      subject: "turbine-ctl.TC-207.evt.alarm"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","code":"GBX-118","severity":"critical","active":true,"message":"Gearbox oil temperature high - derating"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","code":"GBX-118","severity":"critical","active":true,"message":"Gearbox oil temperature high - derating"}'
 
 - trigger:
     schedule:
@@ -138,15 +152,17 @@
       timezone: "America/Chicago"
   action:
     nats:
-      subject: "turbine.T-207.TC-207.alarm"
+      subject: "turbine-ctl.TC-207.evt.alarm"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","code":"GBX-118","severity":"critical","active":false,"message":"Gearbox oil temperature normal"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","code":"GBX-118","severity":"critical","active":false,"message":"Gearbox oil temperature normal"}'
 
 # -----------------------------------------------------------------------------
 # CURTAILMENT — an instruction with an expiry, and an echo
 #
-# `.curtail` is a SUBSCRIBE operation: the turbine listens, the ISO-facing side
-# publishes. `.curtail.echo` is the ceiling actually in force. `expires_at` is
+# `cmd.curtail` is a SUBSCRIBE operation: the turbine listens, the ISO-facing
+# side publishes. `evt.curtail` is the ceiling actually in force. `expires_at` is
 # part of the message, not of the transport — a curtailment that outlives its
 # window because nobody sent a follow-up is a real failure mode, and putting the
 # expiry in the payload is what lets the turbine refuse a stale one itself.
@@ -165,7 +181,7 @@
       timezone: "America/Chicago"
   action:
     nats:
-      subject: "turbine.T-114.TC-114.curtail"
+      subject: "turbine-ctl.TC-114.cmd.curtail"
       mode: core
       payload: '{"percent":40,"reason":"wildlife","issued_by":"SCADA-BR-01","expires_at":""}'
 
@@ -175,7 +191,7 @@
       timezone: "America/Chicago"
   action:
     nats:
-      subject: "turbine.T-114.TC-114.curtail"
+      subject: "turbine-ctl.TC-114.cmd.curtail"
       mode: core
       payload: '{"percent":100,"reason":"grid","issued_by":"SCADA-BR-01","expires_at":""}'
 
@@ -184,9 +200,11 @@
       cron: "*/4 * * * *"
   action:
     nats:
-      subject: "turbine.T-114.TC-114.curtail.echo"
+      subject: "turbine-ctl.TC-114.evt.curtail"
       mode: core
-      payload: '{"percent":100,"reason":"grid","issued_by":"TC-114"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","percent":100,"reason":"grid","issued_by":"TC-114"}'
 
 # -----------------------------------------------------------------------------
 # SUBSTATION FEEDERS
@@ -201,36 +219,44 @@
       cron: "*/10 * * * * *"
   action:
     nats:
-      subject: "telemetry.SUB-N1.FR-001.feeder"
+      subject: "feeder-relay.FR-001.telemetry.feeder"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","amps":{@random.float(341.0,418.0,1)},"kv":{@random.float(34.3,34.7,1)},"feeder":"F01"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","amps":{@random.float(341.0,418.0,1)},"kv":{@random.float(34.3,34.7,1)},"feeder":"F01"}'
 
 - trigger:
     schedule:
       cron: "*/15 * * * * *"
   action:
     nats:
-      subject: "telemetry.SUB-S2.FR-002.feeder"
+      subject: "feeder-relay.FR-002.telemetry.feeder"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","amps":{@random.float(258.0,327.0,1)},"kv":{@random.float(34.2,34.6,1)},"feeder":"F02"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","amps":{@random.float(258.0,327.0,1)},"kv":{@random.float(34.2,34.6,1)},"feeder":"F02"}'
 
 - trigger:
     schedule:
       cron: "*/20 * * * * *"
   action:
     nats:
-      subject: "telemetry.SUB-N1.FR-003.feeder"
+      subject: "feeder-relay.FR-003.telemetry.feeder"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","amps":{@random.float(184.0,241.0,1)},"kv":{@random.float(34.3,34.7,1)},"feeder":"F03"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","amps":{@random.float(184.0,241.0,1)},"kv":{@random.float(34.3,34.7,1)},"feeder":"F03"}'
 
 - trigger:
     schedule:
       cron: "*/20 * * * * *"
   action:
     nats:
-      subject: "telemetry.SUB-S2.FR-004.feeder"
+      subject: "feeder-relay.FR-004.telemetry.feeder"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","amps":{@random.float(96.0,148.0,1)},"kv":{@random.float(34.1,34.5,1)},"feeder":"F04"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","amps":{@random.float(96.0,148.0,1)},"kv":{@random.float(34.1,34.5,1)},"feeder":"F04"}'
 
 # A protection alarm, raised and cleared. Minute crons, for the reason given at
 # the turbine alarms above.
@@ -240,9 +266,11 @@
       timezone: "America/Chicago"
   action:
     nats:
-      subject: "telemetry.SUB-N1.FR-001.alarm"
+      subject: "feeder-relay.FR-001.evt.alarm"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","code":"50/51-F01","severity":"warning","active":true,"message":"Overcurrent pickup on feeder F01"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","code":"50/51-F01","severity":"warning","active":true,"message":"Overcurrent pickup on feeder F01"}'
 
 - trigger:
     schedule:
@@ -250,9 +278,11 @@
       timezone: "America/Chicago"
   action:
     nats:
-      subject: "telemetry.SUB-N1.FR-001.alarm"
+      subject: "feeder-relay.FR-001.evt.alarm"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","code":"50/51-F01","severity":"warning","active":false,"message":"Overcurrent pickup reset"}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","code":"50/51-F01","severity":"warning","active":false,"message":"Overcurrent pickup reset"}'
 
 # -----------------------------------------------------------------------------
 # HEARTBEATS
@@ -268,54 +298,54 @@
       cron: "*/30 * * * * *"
   action:
     nats:
-      subject: "turbine.T-114.TC-114.heartbeat"
+      subject: "turbine-ctl.TC-114.heartbeat"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","uptime":{@random.int(4320000,4320200)},"scada_id":"N1-114"}'
+      payload: '{"ts":"{@timestamp()}","uptime":{@random.int(4320000,4320200)},"scada_id":"N1-114"}'
 
 - trigger:
     schedule:
       cron: "*/30 * * * * *"
   action:
     nats:
-      subject: "turbine.T-118.TC-118.heartbeat"
+      subject: "turbine-ctl.TC-118.heartbeat"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","uptime":{@random.int(3888000,3888200)},"scada_id":"N1-118"}'
+      payload: '{"ts":"{@timestamp()}","uptime":{@random.int(3888000,3888200)},"scada_id":"N1-118"}'
 
 - trigger:
     schedule:
       cron: "*/30 * * * * *"
   action:
     nats:
-      subject: "turbine.T-207.TC-207.heartbeat"
+      subject: "turbine-ctl.TC-207.heartbeat"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","uptime":{@random.int(1555200,1555400)},"scada_id":"S2-207"}'
+      payload: '{"ts":"{@timestamp()}","uptime":{@random.int(1555200,1555400)},"scada_id":"S2-207"}'
 
 - trigger:
     schedule:
       cron: "*/45 * * * * *"
   action:
     nats:
-      subject: "telemetry.SUB-N1.FR-001.heartbeat"
+      subject: "feeder-relay.FR-001.heartbeat"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","uptime":{@random.int(15552000,15552200)},"protocol":"dnp3"}'
+      payload: '{"ts":"{@timestamp()}","uptime":{@random.int(15552000,15552200)},"protocol":"dnp3"}'
 
 - trigger:
     schedule:
       cron: "*/45 * * * * *"
   action:
     nats:
-      subject: "telemetry.SUB-S2.FR-002.heartbeat"
+      subject: "feeder-relay.FR-002.heartbeat"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","uptime":{@random.int(12960000,12960200)},"protocol":"iec61850"}'
+      payload: '{"ts":"{@timestamp()}","uptime":{@random.int(12960000,12960200)},"protocol":"iec61850"}'
 
 - trigger:
     schedule:
       cron: "*/45 * * * * *"
   action:
     nats:
-      subject: "telemetry.SUB-N1.MET-N1.heartbeat"
+      subject: "met-mast.MET-N1.heartbeat"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","uptime":{@random.int(7776000,7776200)},"height_m":80.0}'
+      payload: '{"ts":"{@timestamp()}","uptime":{@random.int(7776000,7776200)},"height_m":80.0}'
 
 # -----------------------------------------------------------------------------
 # GATEWAYS ON CELLULAR — the reason these sites run leaf nodes
@@ -330,18 +360,18 @@
       cron: "*/30 * * * * *"
   action:
     nats:
-      subject: "gateway.SUB-N1-CAB.GW-N1-01.heartbeat"
+      subject: "edge-gateway.GW-N1-01.heartbeat"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","uptime":{@random.int(1814400,1814600)},"rssi_dbm":{@random.int(-97,-71)},"wan":"cellular"}'
+      payload: '{"ts":"{@timestamp()}","uptime":{@random.int(1814400,1814600)},"rssi_dbm":{@random.int(-97,-71)},"wan":"cellular"}'
 
 - trigger:
     schedule:
       cron: "15,45 * * * * *"
   action:
     nats:
-      subject: "gateway.SUB-S2.GW-S2-01.heartbeat"
+      subject: "edge-gateway.GW-S2-01.heartbeat"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","uptime":{@random.int(1209600,1209800)},"rssi_dbm":{@random.int(-101,-78)},"wan":"cellular"}'
+      payload: '{"ts":"{@timestamp()}","uptime":{@random.int(1209600,1209800)},"rssi_dbm":{@random.int(-101,-78)},"wan":"cellular"}'
 
 # -----------------------------------------------------------------------------
 # APPLICATIONS
@@ -357,18 +387,18 @@
       cron: "*/30 * * * * *"
   action:
     nats:
-      subject: "app.scada.SCADA-BR-01.heartbeat"
+      subject: "scada-bridge.SCADA-BR-01.heartbeat"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","uptime":{@random.int(7776000,7776200)},"tags":{@random.int(4180,4210)}}'
+      payload: '{"ts":"{@timestamp()}","uptime":{@random.int(7776000,7776200)},"tags":{@random.int(4180,4210)}}'
 
 - trigger:
     schedule:
       cron: "15,45 * * * * *"
   action:
     nats:
-      subject: "app.market.MARKET-01.heartbeat"
+      subject: "market-feed.MARKET-01.heartbeat"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","uptime":{@random.int(604800,605000)},"iso":"ercot"}'
+      payload: '{"ts":"{@timestamp()}","uptime":{@random.int(604800,605000)},"iso":"ercot"}'
 
 # ERCOT dispatch, on the market's five-minute interval. STILL A MINUTE CRON, and
 # this one is worth pausing on: the interval is not a sampling choice, it is what
@@ -384,15 +414,17 @@
       timezone: "America/Chicago"
   action:
     nats:
-      subject: "app.market.MARKET-01.dispatch"
+      subject: "market-feed.MARKET-01.evt.dispatch"
       mode: core
-      payload: '{"ts":"{@timestamp.iso}","iso":"ercot","interval":"5min","node":"SWTWTR_ALL","mw":{@random.float(21.4,52.8,1)},"price_mwh":{@random.float(-12.40,41.80,2)}}'
+      headers:
+        Nats-Msg-Id: "{@uuid7()}"
+      payload: '{"ts":"{@timestamp()}","iso":"ercot","interval":"5min","node":"SWTWTR_ALL","mw":{@random.float(21.4,52.8,1)},"price_mwh":{@random.float(-12.40,41.80,2)}}'
 
 # =============================================================================
 # DIAGNOSTICS — a responder, not a schedule
 # =============================================================================
 # `reply_diagnostics` is a `reply` capability on turbine-ctl and edge-gateway:
-# the thing subscribes to its own `<prefix>.diag` and answers on the requester's
+# the thing subscribes to its own `<prefix>.cmd.diag` and answers on the requester's
 # inbox. Nothing fires on a cron.
 #
 # `features.router: true` MUST BE SET alongside `features.scheduler: true`, or
@@ -401,9 +433,9 @@
 # only, and how to ask from the console's Publisher widget rather than a shell —
 # is in the Northwind file.
 #
-#   nats req --creds console-sofia.creds turbine.T-114.TC-114.diag ''
+#   nats req --creds console-sofia.creds turbine-ctl.TC-114.cmd.diag ''
 #
-# `curtail_percent` is FIXED at 100 to agree with `.curtail.echo` and with the
+# `curtail_percent` is FIXED at 100 to agree with `evt.curtail` and with the
 # `twin` key. It is an assertion; the rotor speed and gearbox temperature beside
 # it are measurements. That split is the same one the curtailment section makes.
 #
@@ -415,27 +447,27 @@
 # =============================================================================
 - trigger:
     nats:
-      subject: "turbine.T-114.TC-114.diag"
+      subject: "turbine-ctl.TC-114.cmd.diag"
       reply: true
   action:
     respond:
-      payload: '{"ts":"{@timestamp.iso}","thing":"TC-114","make":"Vestas","model":"V112-3.0","scada_id":"N1-114","rated_kw":2800,"uptime":{@random.int(4320000,4320200)},"curtail_percent":100,"rotor_rpm":{@random.float(9.2,14.6,1)},"nacelle_deg":{@random.int(188,244)},"gearbox_c":{@random.float(58.4,71.2,1)},"alarms":[]}'
+      payload: '{"ts":"{@timestamp()}","thing":"TC-114","make":"Vestas","model":"V112-3.0","scada_id":"N1-114","rated_kw":2800,"uptime":{@random.int(4320000,4320200)},"curtail_percent":100,"rotor_rpm":{@random.float(9.2,14.6,1)},"nacelle_deg":{@random.int(188,244)},"gearbox_c":{@random.float(58.4,71.2,1)},"alarms":[]}'
 
 - trigger:
     nats:
-      subject: "turbine.T-118.TC-118.diag"
+      subject: "turbine-ctl.TC-118.cmd.diag"
       reply: true
   action:
     respond:
-      payload: '{"ts":"{@timestamp.iso}","thing":"TC-118","make":"Vestas","model":"V112-3.0","scada_id":"N1-118","rated_kw":2800,"uptime":{@random.int(3888000,3888200)},"curtail_percent":100,"rotor_rpm":{@random.float(8.8,14.1,1)},"nacelle_deg":{@random.int(181,239)},"gearbox_c":{@random.float(60.1,73.8,1)},"alarms":[]}'
+      payload: '{"ts":"{@timestamp()}","thing":"TC-118","make":"Vestas","model":"V112-3.0","scada_id":"N1-118","rated_kw":2800,"uptime":{@random.int(3888000,3888200)},"curtail_percent":100,"rotor_rpm":{@random.float(8.8,14.1,1)},"nacelle_deg":{@random.int(181,239)},"gearbox_c":{@random.float(60.1,73.8,1)},"alarms":[]}'
 
 - trigger:
     nats:
-      subject: "turbine.T-207.TC-207.diag"
+      subject: "turbine-ctl.TC-207.cmd.diag"
       reply: true
   action:
     respond:
-      payload: '{"ts":"{@timestamp.iso}","thing":"TC-207","make":"Nordex","model":"N133-3.6","scada_id":"S2-207","rated_kw":3200,"uptime":{@random.int(1555200,1555400)},"curtail_percent":100,"rotor_rpm":{@random.float(7.4,12.9,1)},"nacelle_deg":{@random.int(203,261)},"gearbox_c":{@random.float(55.7,68.9,1)},"alarms":[]}'
+      payload: '{"ts":"{@timestamp()}","thing":"TC-207","make":"Nordex","model":"N133-3.6","scada_id":"S2-207","rated_kw":3200,"uptime":{@random.int(1555200,1555400)},"curtail_percent":100,"rotor_rpm":{@random.float(7.4,12.9,1)},"nacelle_deg":{@random.int(203,261)},"gearbox_c":{@random.float(55.7,68.9,1)},"alarms":[]}'
 
 # TC-211 IS ABSENT ON PURPOSE and it is the most useful rule in this section —
 # the one that is not written. The seed marks it inactive (gearbox replacement),
@@ -454,19 +486,19 @@
 # The two substation gateways.
 - trigger:
     nats:
-      subject: "gateway.SUB-N1-CAB.GW-N1-01.diag"
+      subject: "edge-gateway.GW-N1-01.cmd.diag"
       reply: true
   action:
     respond:
-      payload: '{"ts":"{@timestamp.iso}","thing":"GW-N1-01","version":"0.4.0","uptime":{@random.int(1814400,1814600)},"load":{@random.float(0.12,0.68,2)},"wan":"cellular","rssi_dbm":{@random.int(-97,-71)},"apn":"iot.galewind","leaf":"connected","leaf_lag_s":{@random.int(0,6)},"disk_free_pct":{@random.int(44,66)},"clients":{@random.int(11,17)}}'
+      payload: '{"ts":"{@timestamp()}","thing":"GW-N1-01","version":"0.4.0","uptime":{@random.int(1814400,1814600)},"load":{@random.float(0.12,0.68,2)},"wan":"cellular","rssi_dbm":{@random.int(-97,-71)},"apn":"iot.galewind","leaf":"connected","leaf_lag_s":{@random.int(0,6)},"disk_free_pct":{@random.int(44,66)},"clients":{@random.int(11,17)}}'
 
 - trigger:
     nats:
-      subject: "gateway.SUB-S2.GW-S2-01.diag"
+      subject: "edge-gateway.GW-S2-01.cmd.diag"
       reply: true
   action:
     respond:
-      payload: '{"ts":"{@timestamp.iso}","thing":"GW-S2-01","version":"0.4.0","uptime":{@random.int(1209600,1209800)},"load":{@random.float(0.08,0.54,2)},"wan":"cellular","rssi_dbm":{@random.int(-101,-78)},"apn":"iot.galewind","leaf":"connected","leaf_lag_s":{@random.int(0,9)},"disk_free_pct":{@random.int(51,73)},"clients":{@random.int(8,13)}}'
+      payload: '{"ts":"{@timestamp()}","thing":"GW-S2-01","version":"0.4.0","uptime":{@random.int(1209600,1209800)},"load":{@random.float(0.08,0.54,2)},"wan":"cellular","rssi_dbm":{@random.int(-101,-78)},"apn":"iot.galewind","leaf":"connected","leaf_lag_s":{@random.int(0,9)},"disk_free_pct":{@random.int(51,73)},"clients":{@random.int(8,13)}}'
 
 # SCADA-BR-01 declares `request_forecast`, not a reply, so nothing here answers
 # for it — and a scheduler cannot play the requesting half of request/reply. The

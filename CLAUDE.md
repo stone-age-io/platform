@@ -116,7 +116,7 @@ platform/
 ├── internal/               # health, metrics, natsd (embedded NATS), demoseed, testutil
 ├── migrations/             # Schema migrations (re-import schema.json)
 ├── scripts/                # test-authz.sh, check-sort-fields.sh
-├── demo/                   # Demo rules, dashboards, camera pictures, Telegraf and inventory feed
+├── demo/                   # Demo rules, dashboards, camera pictures, history
 ├── plans/                  # Design notes for work in progress
 ├── ui/                     # Frontend Vue 3 application (tree in ui/CLAUDE.md)
 ├── AUTHORIZATION.md        # Authorization and credential rules, long form

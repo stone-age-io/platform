@@ -564,7 +564,8 @@ func TestLeafJetStreamCrossesTheHubOnlyIfTheUplinkAllowsIt(t *testing.T) {
 	w := mintLeafWorldWith(t, true)
 
 	// The seeded gateway's subscribe list before $JS.*.API.> was added.
-	gateway := []string{"telemetry.>", "event.>", "status.>", "gateway.>", "acc.>", "kiosk.>", "cmd.>", "config.>", "_INBOX.>", "$SRV.>"}
+	gateway := []string{"temp-probe.>", "door-sensor.>", "reefer-unit.>", "power-meter.>", "vib-sensor.>", "line-controller.>",
+		"turbine-ctl.>", "feeder-relay.>", "met-mast.>", "edge-gateway.>", "acc.>", "kiosk.>", "_INBOX.>", "$SRV.>"}
 	cases := []struct {
 		name      string
 		uplinkSub []string
@@ -589,7 +590,7 @@ func TestLeafJetStreamCrossesTheHubOnlyIfTheUplinkAllowsIt(t *testing.T) {
 			if got := jsDomain(t, local, "$JS.API.INFO", 10*time.Second); got != leafServerName {
 				t.Fatalf("the leaf's own JetStream answered with domain %q, want %q", got, leafServerName)
 			}
-			if _, err := local.Subscribe("gateway."+leafServerName+".ping", func(m *nats.Msg) { _ = m.Respond([]byte("pong")) }); err != nil {
+			if _, err := local.Subscribe("edge-gateway."+leafServerName+".cmd.ping", func(m *nats.Msg) { _ = m.Respond([]byte("pong")) }); err != nil {
 				t.Fatalf("subscribe: %v", err)
 			}
 			if err := local.Flush(); err != nil {
@@ -598,7 +599,7 @@ func TestLeafJetStreamCrossesTheHubOnlyIfTheUplinkAllowsIt(t *testing.T) {
 			console := connectTo(t, hub, writeTemp(t, "console.creds", userCreds(t, w.orgKP, "console", nil, nil)))
 			deadline := time.Now().Add(10 * time.Second)
 			for {
-				if _, err := console.Request("gateway."+leafServerName+".ping", nil, 500*time.Millisecond); err == nil {
+				if _, err := console.Request("edge-gateway."+leafServerName+".cmd.ping", nil, 500*time.Millisecond); err == nil {
 					break
 				}
 				if time.Now().After(deadline) {

@@ -292,18 +292,6 @@ var people = []personFixture{
 	{Email: "iso@galewind.example", Name: "Grid Compliance",
 		Roles: map[string]string{"galewind": "viewer"}},
 
-	// Service logins for the inventory feed (ADR 0004 in platform-docs;
-	// demo/inventory): nats-auth-manager keeps the token in the org's `tokens`
-	// KV bucket and rule-router polls the list API with it. Viewer only, because
-	// anything with `$KV.tokens.>` can read that token. Its NATS identity
-	// (console-inventory-feed) is minted like everyone else's and unused.
-	{Email: "inventory-feed@northwind.example", Name: "Northwind Inventory Feed",
-		Roles: map[string]string{"northwind": "viewer"}},
-	{Email: "inventory-feed@ironbridge.example", Name: "Ironbridge Inventory Feed",
-		Roles: map[string]string{"ironbridge": "viewer"}},
-	{Email: "inventory-feed@galewind.example", Name: "Galewind Inventory Feed",
-		Roles: map[string]string{"galewind": "viewer"}},
-
 	// One person in three tenants at different authority levels, for the org
 	// switcher. `current_organization` is server-side: switching in one tab
 	// rescopes the other.

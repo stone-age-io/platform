@@ -24,6 +24,38 @@ and this file starts where the versioned releases do.
   it. The Thing edit form shows it to them. A Thing without it is refused
   (403). A suspended organization can still call the route, as it can still
   use the console. Migration `1_things_reads_inventory` adds the field.
+- **History in the demo** (`demo/history`, ADR 0010 step 4). One stream, one
+  VictoriaMetrics, one VictoriaLogs and one history service for Northwind,
+  with the steps to run them and the queries to try, including readings
+  grouped by location.
+
+### Changed
+
+- **The demo's subjects start with the kind, then the code, then the
+  channel** (ADR 0008): `temp-probe.TP-001.telemetry.temperature`,
+  `door-sensor.DS-001.evt.door`, `reefer-unit.REEFER-1180.cmd.setpoint`. Every
+  seeded Thing Type that no application owns has the prefix
+  `{thing_type_code}.{thing}`, and every operation's suffix starts with
+  `telemetry`, `evt`, `cmd` or `heartbeat`. No subject carries a location.
+  Access control and the kiosk keep their own prefixes. The rules in
+  `demo/rules` and the cold-chain dashboard follow, and every stored publish
+  carries a `Nats-Msg-Id` and a UTC `ts`. The three echoes (`setpoint.echo`,
+  `mode.echo`, `curtail.echo`) are now events: `evt.setpoint`, `evt.mode`,
+  `evt.curtail`.
+- **The seeded NATS roles name kinds instead of subject roots**
+  (`temp-probe.>` instead of `telemetry.>`). `device` and `gateway` lose
+  `status.>`, `config.>` and `cmd.>`, which nothing published on, and
+  `application` sends commands on `*.*.cmd.>` instead of `cmd.>`. Seed a new
+  database: a re-seed of an existing one moves its roles to the new lists but
+  keeps its Thing Types and operations, so its old subjects lose their
+  permissions. The platform refuses to change a prefix while Things use the
+  type.
+
+### Removed
+
+- **The demo's Telegraf config and inventory feed** (`demo/telegraf`,
+  `demo/inventory`), and the three `inventory-feed@…` logins the seed made for
+  the feed. The history service replaces both.
 
 ### Security
 

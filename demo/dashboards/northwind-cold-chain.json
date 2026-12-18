@@ -20,7 +20,7 @@
           "h": 2,
           "dataSource": {
             "type": "subscription",
-            "subject": "telemetry.KC-DC1-FZ1.TP-001.temperature",
+            "subject": "temp-probe.TP-001.telemetry.temperature",
             "useJetStream": false
           },
           "buffer": {
@@ -56,7 +56,7 @@
           "h": 2,
           "dataSource": {
             "type": "subscription",
-            "subject": "telemetry.KC-DC1-FZ2.TP-002.temperature",
+            "subject": "temp-probe.TP-002.telemetry.temperature",
             "useJetStream": false
           },
           "buffer": {
@@ -92,7 +92,7 @@
           "h": 2,
           "dataSource": {
             "type": "subscription",
-            "subject": "telemetry.KC-DC1-CH1.TP-003.temperature",
+            "subject": "temp-probe.TP-003.telemetry.temperature",
             "useJetStream": false
           },
           "buffer": {
@@ -128,7 +128,7 @@
           "h": 2,
           "dataSource": {
             "type": "subscription",
-            "subject": "telemetry.SGF-XD2-CH1.TP-004.temperature",
+            "subject": "temp-probe.TP-004.telemetry.temperature",
             "useJetStream": false
           },
           "buffer": {
@@ -164,7 +164,7 @@
           "h": 2,
           "dataSource": {
             "type": "subscription",
-            "subject": "asset.TRL-1180.REEFER-1180.temperature",
+            "subject": "reefer-unit.REEFER-1180.telemetry.temperature",
             "useJetStream": false
           },
           "buffer": {
@@ -204,7 +204,7 @@
           "h": 2,
           "dataSource": {
             "type": "subscription",
-            "subject": "asset.TRL-1184.REEFER-1184.temperature",
+            "subject": "reefer-unit.REEFER-1184.telemetry.temperature",
             "useJetStream": false
           },
           "buffer": {
@@ -244,12 +244,12 @@
           "h": 4,
           "dataSource": {
             "type": "subscription",
-            "subject": "telemetry.KC-DC1-FZ1.TP-001.temperature",
+            "subject": "temp-probe.TP-001.telemetry.temperature",
             "subjects": [
-              "telemetry.KC-DC1-FZ1.TP-001.temperature",
-              "telemetry.KC-DC1-FZ1.TP-009.temperature",
-              "telemetry.KC-DC1-FZ2.TP-002.temperature",
-              "telemetry.KC-DC1-FZ2.TP-006.temperature"
+              "temp-probe.TP-001.telemetry.temperature",
+              "temp-probe.TP-009.telemetry.temperature",
+              "temp-probe.TP-002.telemetry.temperature",
+              "temp-probe.TP-006.telemetry.temperature"
             ],
             "useJetStream": false
           },
@@ -283,22 +283,22 @@
               {
                 "label": "TP-001 · Freezer 1",
                 "path": "$.celsius",
-                "subject": "telemetry.KC-DC1-FZ1.TP-001.temperature"
+                "subject": "temp-probe.TP-001.telemetry.temperature"
               },
               {
                 "label": "TP-009 · Freezer 1",
                 "path": "$.celsius",
-                "subject": "telemetry.KC-DC1-FZ1.TP-009.temperature"
+                "subject": "temp-probe.TP-009.telemetry.temperature"
               },
               {
                 "label": "TP-002 · Freezer 2",
                 "path": "$.celsius",
-                "subject": "telemetry.KC-DC1-FZ2.TP-002.temperature"
+                "subject": "temp-probe.TP-002.telemetry.temperature"
               },
               {
                 "label": "TP-006 · Freezer 2",
                 "path": "$.celsius",
-                "subject": "telemetry.KC-DC1-FZ2.TP-006.temperature"
+                "subject": "temp-probe.TP-006.telemetry.temperature"
               }
             ]
           }
@@ -335,7 +335,7 @@
                     "type": "text",
                     "label": "Freezer 1",
                     "textConfig": {
-                      "subject": "telemetry.KC-DC1-FZ1.TP-001.temperature",
+                      "subject": "temp-probe.TP-001.telemetry.temperature",
                       "unit": "°C",
                       "useJetStream": false,
                       "jsonPath": "$.celsius"
@@ -354,7 +354,7 @@
                     "type": "text",
                     "label": "Chilled bay",
                     "textConfig": {
-                      "subject": "telemetry.SGF-XD2-CH1.TP-004.temperature",
+                      "subject": "temp-probe.TP-004.telemetry.temperature",
                       "unit": "°C",
                       "useJetStream": false,
                       "jsonPath": "$.celsius"
@@ -377,7 +377,7 @@
           "h": 4,
           "dataSource": {
             "type": "subscription",
-            "subject": "app.wms.WMS-CONN-01.shipment",
+            "subject": "wms-connector.WMS-CONN-01.evt.shipment",
             "useJetStream": false
           },
           "buffer": {
@@ -398,7 +398,7 @@
           "h": 2,
           "dataSource": {
             "type": "subscription",
-            "subject": "gateway.KC-DC1-MDF.GW-KC-01.heartbeat",
+            "subject": "edge-gateway.GW-KC-01.heartbeat",
             "useJetStream": false
           },
           "buffer": {
@@ -433,7 +433,7 @@
           "h": 2,
           "dataSource": {
             "type": "subscription",
-            "subject": "gateway.SGF-XD2-MDF.GW-SGF-01.heartbeat",
+            "subject": "edge-gateway.GW-SGF-01.heartbeat",
             "useJetStream": false
           },
           "buffer": {
@@ -468,7 +468,7 @@
           "h": 2,
           "dataSource": {
             "type": "subscription",
-            "subject": "app.rules.RULES-COLD-01.heartbeat",
+            "subject": "coldchain-rules.RULES-COLD-01.heartbeat",
             "useJetStream": false
           },
           "buffer": {

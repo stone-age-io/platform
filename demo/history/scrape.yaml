@@ -1,0 +1,18 @@
+# VictoriaMetrics' scrape config for the Northwind history service.
+#
+# `inventory` is what puts stone_thing_info and stone_location_info in, for the
+# location join. Scrape it from one history instance only: two would give each
+# Thing two info series, and the join would fail. `history` is the service's
+# own metrics.
+#
+# With METRICS_TOKEN set on the service, add `bearer_token: <token>` to both.
+scrape_configs:
+  - job_name: inventory
+    scrape_interval: 1m
+    metrics_path: /inventory
+    static_configs:
+      - targets: ["localhost:8080"]
+  - job_name: history
+    scrape_interval: 30s
+    static_configs:
+      - targets: ["localhost:8080"]

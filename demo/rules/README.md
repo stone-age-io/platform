@@ -14,8 +14,8 @@ galewind/telemetry.yaml     wind: turbines, curtailment, feeders, ERCOT dispatch
 They speak for about forty of the seeded things, on 124 rules: 111 on a
 schedule and 13 that answer requests. The rest stay silent on purpose, because
 inventory is recorded before every device is commissioned. This is demo tooling;
-nothing here ships in the binary. The inventory feed for the TSDB is separate,
-in [../inventory](../inventory/README.md).
+nothing here ships in the binary. Keeping the readings and events for reports
+is separate, in [../history](../history/README.md).
 
 ## One process per organization — this is not optional
 
@@ -70,6 +70,24 @@ That credential is broad on purpose and it is still bounded by the account, so
 the worst it can do is make a mess of one tenant's own bus. Do not reuse the
 pattern for a real device — a device gets `device`.
 
+## Subjects
+
+Every subject is a Thing Type's prefix, `{thing_type_code}.{thing}`, plus an
+operation's suffix that starts with a channel ([ADR 0008](https://github.com/stone-age-io/platform-docs/blob/main/docs/decisions/0008-application-namespace.md)):
+
+```
+temp-probe.TP-001.telemetry.temperature    a measurement
+door-sensor.DS-001.evt.door                an event
+reefer-unit.REEFER-1180.cmd.setpoint       a command
+temp-probe.TP-001.heartbeat                liveness
+```
+
+`telemetry` and `evt` are kept when a stream covers them, and every rule that
+publishes one sets a `Nats-Msg-Id`. `heartbeat` and `cmd` are never kept. No
+subject carries a location: a widget that wants every probe subscribes to
+`temp-probe.*.telemetry.temperature`, and a dashboard that groups by site joins
+the inventory in. Access control and the kiosk keep the subjects their own
+applications publish.
 
 ## What you should see
 
@@ -77,15 +95,15 @@ Point a dashboard widget at any of these:
 
 | Widget | Subject | jsonPath |
 |---|---|---|
-| Chart | `telemetry.KC-DC1-FZ1.TP-001.temperature` | `$.celsius` |
-| Chart | `turbine.T-114.TC-114.generation` | `$.kw` |
-| Chart | `telemetry.PIT-B1.PM-001.power` | `$.kw` |
-| Stat | `telemetry.LINE-B.VS-002.vibration` | `$.rms_mm_s` |
-| Gauge | `telemetry.KC-DC1-FZ1.TP-005.battery` | `$.percent` |
-| Chart | `app.market.MARKET-01.dispatch` | `$.price_mwh` |
-| Console | `event.KC-DC1.DS-001.door` | — |
-| Console | `app.wms.WMS-CONN-01.shipment` | — |
-| Console | `telemetry.KC-DC1-FZ1.TP-001.heartbeat` | — |
+| Chart | `temp-probe.TP-001.telemetry.temperature` | `$.celsius` |
+| Chart | `turbine-ctl.TC-114.telemetry.generation` | `$.kw` |
+| Chart | `power-meter.PM-001.telemetry.power` | `$.kw` |
+| Stat | `vib-sensor.VS-002.telemetry.vibration` | `$.rms_mm_s` |
+| Gauge | `temp-probe.TP-005.telemetry.battery` | `$.percent` |
+| Chart | `market-feed.MARKET-01.evt.dispatch` | `$.price_mwh` |
+| Console | `door-sensor.DS-001.evt.door` | — |
+| Console | `wms-connector.WMS-CONN-01.evt.shipment` | — |
+| Console | `temp-probe.TP-001.heartbeat` | — |
 
 The top three publish every five seconds; nearly everything else moves on a
 ten- to forty-five-second cron.
@@ -93,19 +111,19 @@ ten- to forty-five-second cron.
 ## Diagnostics
 
 Six seeded thing types declare `reply_diagnostics`: the device subscribes to
-its own `<subject_prefix>.diag` and answers on the requester's inbox. Thirteen
+its own `<subject_prefix>.cmd.diag` and answers on the requester's inbox. Thirteen
 rules stand in for it, one per commissioned reefer, line controller, turbine and
 gateway:
 
 | Org | Subject | Answers for |
 |---|---|---|
-| northwind | `asset.TRL-1180.REEFER-1180.diag` | reefer: setpoint, supply/return, defrost, fuel |
-| northwind | `gateway.KC-DC1-MDF.GW-KC-01.diag` | gateway: leaf link, sync lag, disk, clients |
-| ironbridge | `line.LINE-A.LC-LINE-A.diag` | PLC: mode, scan time, I/O, faults |
-| galewind | `turbine.T-114.TC-114.diag` | turbine: curtail ceiling, rotor, gearbox temp |
+| northwind | `reefer-unit.REEFER-1180.cmd.diag` | reefer: setpoint, supply/return, defrost, fuel |
+| northwind | `edge-gateway.GW-KC-01.cmd.diag` | gateway: leaf link, sync lag, disk, clients |
+| ironbridge | `line-controller.LC-LINE-A.cmd.diag` | PLC: mode, scan time, I/O, faults |
+| galewind | `turbine-ctl.TC-114.cmd.diag` | turbine: curtail ceiling, rotor, gearbox temp |
 
 ```bash
-nats req --creds console-dana.creds asset.TRL-1180.REEFER-1180.diag ''
+nats req --creds console-dana.creds reefer-unit.REEFER-1180.cmd.diag ''
 ```
 
 Or from the console: a **Publisher** widget on the subject has a **Request**
@@ -113,9 +131,10 @@ button, and a **Button** widget set to `request` does it in one click.
 
 - **No `conditions`**, so an empty request still gets an answer rather than a
   timeout that looks like a dead device.
-- **Core transport**: `reply: true` implies it, and no stream is needed.
+- **Core transport**: `reply: true` implies it. No stream may capture a `cmd`
+  subject, or the stream's ack answers the request before the device does.
 - **Assertions stay fixed**: a reply's setpoint, mode and curtailment match the
-  `.echo` rules and `twin` keys.
+  `evt.setpoint`, `evt.mode` and `evt.curtail` rules and the `twin` keys.
 - **TC-211 does not answer**, because the seed marks that turbine inactive.
 
 The two `request` operations (`request_inventory`, `request_forecast`) are not

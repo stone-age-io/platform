@@ -30,6 +30,9 @@ dist-ssr
 
 stone-age
 stone-age-authz-test
+# demo/history: the history binary and the stores' data folders.
+/history
+/history-data/
 stone-age-sortcheck*
 *.exe
 
