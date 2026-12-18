@@ -190,5 +190,6 @@ The Telegraf config in `demo/telegraf` and the inventory feed in
 `demo/inventory` (ADR 0004). The history service reads streams instead of
 subjects, reads the inventory from the platform as its own Thing, and stores
 events in VictoriaLogs instead of as counters. The access-control repository's
-`demo/telegraf/northwind-access.conf` uses Telegraf until that repository moves
-(ADR 0010 step 5).
+Telegraf config went too: its demo adds `ACC_EVENTS` to this service's
+`STREAMS`
+([Demo Data](https://github.com/stone-age-io/access-control/blob/main/demo/README.md#5-history)).
