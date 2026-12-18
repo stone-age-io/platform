@@ -11,6 +11,13 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-18
+
+A minor. **An Image widget draws camera pictures sent over NATS**, so a
+camera dashboard works on a phone and in the installed PWA. Other widgets now
+show a binary message as its size instead of as garbled text. No schema change
+and no API change.
+
 ### Added
 
 - **An Image widget, for camera pictures over NATS.** It draws the newest
@@ -18,8 +25,8 @@ and this file starts where the versioned releases do.
   without a new one (configurable). The payload is the JPEG, PNG or WebP
   itself, not JSON. The browser never contacts the camera or its recorder, so
   it works on a phone and in the installed PWA. `demo/cameras` has rule-router
-  rules that fetch the pictures from a DVR, and a dashboard to import. These
-  are stills, not video.
+  rules that fetch the pictures from a DVR, from a file or from the KV rule
+  store, and a dashboard to import. These are stills, not video.
 
 ### Changed
 
@@ -3817,7 +3824,8 @@ repository public. Each of these was reproduced before being fixed.
 - `scripts/test-authz.sh` grew from 135 to 147 checks, covering the membership
   lifecycle, the code uniqueness constraint, and the frozen leaf-node code.
 
-[Unreleased]: https://github.com/stone-age-io/platform/compare/v0.25.0...HEAD
+[Unreleased]: https://github.com/stone-age-io/platform/compare/v0.26.0...HEAD
+[0.26.0]: https://github.com/stone-age-io/platform/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/stone-age-io/platform/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/stone-age-io/platform/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/stone-age-io/platform/compare/v0.22.0...v0.23.0
