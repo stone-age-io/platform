@@ -13,6 +13,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"github.com/stone-age-io/kit/subjects"
 )
 
 // Generated Thing and Location codes -- ADR 0003 in platform-docs.
@@ -47,6 +48,27 @@ const (
 // visibly separate from the random part.
 var TypePrefixPattern = regexp.MustCompile(`^[A-Z]{1,4}$`)
 
+// reservedCodes are ADR 0008 rule 2's channel names. ADR 0011 rule 4 refuses
+// them as the code of an organization, a Thing or a Location, ignoring case:
+// a managed application tells `{app}.{channel}.…` from `{app}.{org}.…` by
+// where the channel sits, and a code equal to a channel name reads both ways.
+// A generated code always mixes letters and digits, so only a typed code or
+// an organization code derived from a name can hit one.
+var reservedCodes = []string{subjects.Cmd, subjects.Evt, subjects.Heartbeat, subjects.Telemetry}
+
+// ReservedCodeError returns a readable refusal when code is a channel name,
+// and nil otherwise. what names the record, such as "Thing".
+func ReservedCodeError(what, code string) error {
+	for _, r := range reservedCodes {
+		if strings.EqualFold(strings.TrimSpace(code), r) {
+			return apis.NewBadRequestError(fmt.Sprintf(
+				"%q can't be a %s code: %s are channel names in NATS subjects (ADR 0011). Choose another code.",
+				code, what, strings.Join(reservedCodes, ", ")), nil)
+		}
+	}
+	return nil
+}
+
 // codeAttempts bounds the collision retry. A second attempt is already rare;
 // the bound makes a bug fail loudly instead of looping.
 const codeAttempts = 8
@@ -55,11 +77,12 @@ const codeAttempts = 8
 type codeKind struct {
 	collection     string
 	typeCollection string
+	label          string
 }
 
 var codeKinds = []codeKind{
-	{thingsCollection, thingTypesCollection},
-	{locationsCollection, locationTypesCollection},
+	{thingsCollection, thingTypesCollection, "Thing"},
+	{locationsCollection, locationTypesCollection, "Location"},
 }
 
 // GenerateCode returns a fresh code under prefix, or a bare `XXX-XXX` when
@@ -171,7 +194,10 @@ func typePrefix(app core.App, typeCollection, typeID, orgID string) (string, err
 func RegisterCodes(app *pocketbase.PocketBase) {
 	for _, kind := range codeKinds {
 		app.OnRecordCreate(kind.collection).BindFunc(func(e *core.RecordEvent) error {
-			if strings.TrimSpace(e.Record.GetString("code")) != "" {
+			if code := strings.TrimSpace(e.Record.GetString("code")); code != "" {
+				if err := ReservedCodeError(kind.label, code); err != nil {
+					return err
+				}
 				return e.Next()
 			}
 			orgID := e.Record.GetString("organization")

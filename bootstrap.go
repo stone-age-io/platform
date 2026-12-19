@@ -37,7 +37,9 @@ const (
 // (no alphanumerics, or a single character). It must stay the derivation the
 // backfill migration uses.
 func orgCodeFor(name, fallback string) string {
-	if code := hooks.Slugify(name); hooks.OrgCodePattern.MatchString(code) {
+	// A name that slugs to a channel name ("Telemetry") falls back too: the org
+	// hook refuses those (ADR 0011 rule 4), and bootstrap must not die on it.
+	if code := hooks.Slugify(name); hooks.OrgCodePattern.MatchString(code) && hooks.ReservedCodeError("organization", code) == nil {
 		return code
 	}
 	return fallback

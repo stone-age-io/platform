@@ -11,6 +11,19 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+### Changed
+
+- **`cmd`, `evt`, `heartbeat` and `telemetry` can't be codes** (ADR 0011
+  rule 4 in platform-docs). Creating an organization, Thing or Location with
+  one, in any case, is refused with a message saying why; an organization
+  whose name derives to one needs an explicit code, and `bootstrap` falls back
+  as it does for an unusable name. A managed application tells its relative
+  and imported subjects apart by where the channel sits, so a code equal to a
+  channel reads both ways. Generated codes never are one.
+- **Migration `2_reserved_codes` warns about codes already stored**, and
+  changes nothing: a code is frozen and an organization's can never change.
+  Recreate such a Thing or Location with another code.
+
 ### Fixed
 
 - **The demo's `device` and `gateway` roles run the edge agent.** Both now

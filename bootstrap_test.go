@@ -22,6 +22,7 @@ func TestOrgCodeFor(t *testing.T) {
 		{"a name with no alphanumerics falls back", "!!!", operatorOrgCode, "operator"},
 		{"a single-character name is below the minimum", "X", systemOrgCode, "system"},
 		{"an empty name falls back", "", operatorOrgCode, "operator"},
+		{"a name that slugs to a channel falls back (ADR 0011)", "Telemetry", operatorOrgCode, "operator"},
 	}
 
 	for _, tc := range cases {

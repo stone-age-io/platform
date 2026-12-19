@@ -177,6 +177,9 @@ func RegisterThingRoutes(app *pocketbase.PocketBase, opts ThingRoutesOptions) {
 				}
 			}
 
+			if err := ReservedCodeError("Thing", body.Code); err != nil {
+				return err
+			}
 			if err := assertThingCodeFree(re, opts, orgID, body.Code); err != nil {
 				return err
 			}
