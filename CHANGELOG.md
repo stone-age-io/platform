@@ -11,6 +11,16 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-18
+
+A minor, for ADR 0010 in platform-docs. **`GET /api/me/inventory`** gives
+the history service its organization's inventory, and `things.reads_inventory`
+grants it per Thing. The demo's subjects follow ADR 0008, and its history moves
+to the history service and Grafana, so seed a new demo database. One security
+fix: a member could create a Thing already linked to a NATS user or Nebula
+host. Migration `1_things_reads_inventory` adds the field and the new create
+rule.
+
 ### Added
 
 - **`GET /api/me/inventory`, the organization's inventory for the history
@@ -3889,7 +3899,8 @@ repository public. Each of these was reproduced before being fixed.
 - `scripts/test-authz.sh` grew from 135 to 147 checks, covering the membership
   lifecycle, the code uniqueness constraint, and the frozen leaf-node code.
 
-[Unreleased]: https://github.com/stone-age-io/platform/compare/v0.26.0...HEAD
+[Unreleased]: https://github.com/stone-age-io/platform/compare/v0.27.0...HEAD
+[0.27.0]: https://github.com/stone-age-io/platform/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/stone-age-io/platform/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/stone-age-io/platform/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/stone-age-io/platform/compare/v0.23.0...v0.24.0
