@@ -229,8 +229,8 @@ Anything whose NATS role allows it asks the service the same questions over
 NATS, such as a script, a rule or a wall screen:
 
 ```bash
-nats req --creds console-dana.creds history.cmd.metrics.query '{"query": "thing_celsius{thing=\"TP-001\"}"}'
-nats req --creds console-dana.creds history.cmd.events.query \
+nats req --creds console-dana.creds history.HIST-01.cmd.metrics.query '{"query": "thing_celsius{thing=\"TP-001\"}"}'
+nats req --creds console-dana.creds history.HIST-01.cmd.events.query \
   "{\"query\": \"kind:door-sensor\", \"start\": \"$(date -u -d '-1 hour' +%FT%TZ)\", \"limit\": 20}"
 ```
 
@@ -254,7 +254,7 @@ to some of its users. So for more people:
 
 - **Everyone who may see readings:** a Grafana organization with the
   `Northwind metrics` data source and the `Northwind readings` dashboard.
-- **Only the people you would give `history.cmd.events.>`:** a second
+- **Only the people you would give `history.*.cmd.events.>`:** a second
   organization with the `Northwind events` data source, its own copy of
   `Northwind metrics` (the events dashboard lists its codes from it), and the
   `Northwind events` dashboard.

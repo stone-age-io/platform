@@ -4,7 +4,7 @@
 # Grafana reads the stores over HTTP, not through the history service, so no
 # NATS role limits it (ADR 0010 rule 6). Who sees what is Grafana's job here:
 # give the events data source only to the people you would give
-# `history.cmd.events.>`. Here both sit in one Grafana organization, for one
+# `history.*.cmd.events.>`. Here both sit in one Grafana organization, for one
 # person on a laptop. ../../README.md, "More than one person", says how to
 # split them.
 #

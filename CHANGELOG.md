@@ -18,6 +18,9 @@ and this file starts where the versioned releases do.
   and `device` allows `$JS.API.INFO` for the agent's `jetstream` check. An
   agent on either role was refused its heartbeat, telemetry and commands.
   Re-running the seed updates existing roles.
+- **The history demo asks `history.HIST-01.cmd.…`**, the history service's
+  subjects from services after v0.6.0, which put its Thing code in them. The
+  Grafana notes name `history.*.cmd.events.>`.
 
 ## [0.27.0] - 2026-12-18
 

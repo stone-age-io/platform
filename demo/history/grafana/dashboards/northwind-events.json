@@ -1,7 +1,7 @@
 {
   "uid": "northwind-events",
   "title": "Northwind events",
-  "description": "Events from Northwind's VictoriaLogs, filtered by location. VictoriaLogs cannot join, so hidden variables list the codes under the location from the inventory in VictoriaMetrics: Things for their events, locations for events keyed by a site. Events name people by reference: give this dashboard only to the people you would give history.cmd.events.> (ADR 0010 rule 6).",
+  "description": "Events from Northwind's VictoriaLogs, filtered by location. VictoriaLogs cannot join, so hidden variables list the codes under the location from the inventory in VictoriaMetrics: Things for their events, locations for events keyed by a site. Events name people by reference: give this dashboard only to the people you would give history.*.cmd.events.> (ADR 0010 rule 6).",
   "tags": [
     "northwind",
     "history"
