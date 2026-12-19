@@ -11,8 +11,18 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-19
+
+Codes can no longer be channel names, and the demo seed follows ADR 0011 in
+platform-docs: its kiosk controller's type is `kiosk-server`, and its
+`application` role can't file a helpdesk ticket as another organization.
+Re-run `demo-seed` to update the seeded roles. Nothing to change in a
+deployment's config.
+
 ### Changed
 
+- **Built on kit v0.3.0** (from v0.2.0). Nothing changes in behaviour or
+  config.
 - **`cmd`, `evt`, `heartbeat` and `telemetry` can't be codes** (ADR 0011
   rule 4 in platform-docs). Creating an organization, Thing or Location with
   one, in any case, is refused with a message saying why; an organization
@@ -43,7 +53,7 @@ and this file starts where the versioned releases do.
   agent on either role was refused its heartbeat, telemetry and commands.
   Re-running the seed updates existing roles.
 - **The history demo asks `history.HIST-01.cmd.…`**, the history service's
-  subjects from services after v0.6.0, which put its Thing code in them. The
+  subjects from services v0.7.0, which put its Thing code in them. The
   Grafana notes name `history.*.cmd.events.>`.
 
 ## [0.27.0] - 2026-12-18
@@ -3934,7 +3944,8 @@ repository public. Each of these was reproduced before being fixed.
 - `scripts/test-authz.sh` grew from 135 to 147 checks, covering the membership
   lifecycle, the code uniqueness constraint, and the frozen leaf-node code.
 
-[Unreleased]: https://github.com/stone-age-io/platform/compare/v0.27.0...HEAD
+[Unreleased]: https://github.com/stone-age-io/platform/compare/v0.28.0...HEAD
+[0.28.0]: https://github.com/stone-age-io/platform/compare/v0.27.0...v0.28.0
 [0.27.0]: https://github.com/stone-age-io/platform/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/stone-age-io/platform/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/stone-age-io/platform/compare/v0.24.0...v0.25.0
