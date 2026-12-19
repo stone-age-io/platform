@@ -593,6 +593,14 @@ var roleTemplates = []roleFixture{
 	// `_INBOX.>` is on publish because a `reply` operation answers to the
 	// requester's inbox.
 	//
+	// `agents.>` is the edge agent's own subtree under its default
+	// `subject_prefix: agents`: it publishes `agents.<code>.heartbeat` and
+	// `agents.<code>.telemetry.>` and subscribes to `agents.<code>.cmd.>`.
+	// Without it an agent on either role connects and is refused all three.
+	// Kind-coarse like the rest: any agent may publish or listen as any other.
+	// `device` also gets `$JS.API.INFO`, the one JetStream call the agent's
+	// `jetstream` check makes; `gateway` has it under `$JS.API.>`.
+	//
 	// `$SRV.>` is on subscribe for the edge agent, a NATS micro service named
 	// stone-agent, so $SRV.PING.stone-agent discovers it. Both roles an agent
 	// runs under carry it. Behind a leaf the gateway credential is also the
@@ -615,8 +623,8 @@ var roleTemplates = []roleFixture{
 	// owner/admin-only because writing them grants NATS permissions.
 	{Name: "device", IsDefault: true,
 		Description:      "A field device: publishes its own telemetry and status, listens for commands addressed to it.",
-		Publish:          with(deviceKinds, "acc.>", "_INBOX.>"),
-		Subscribe:        with(deviceKinds, "acc.>", "_INBOX.>", "$SRV.>"),
+		Publish:          with(deviceKinds, "acc.>", "agents.>", "_INBOX.>", "$JS.API.INFO"),
+		Subscribe:        with(deviceKinds, "acc.>", "agents.>", "_INBOX.>", "$SRV.>"),
 		MaxSubscriptions: 64, MaxPayload: 1048576},
 
 	{Name: "gateway",
@@ -628,7 +636,7 @@ var roleTemplates = []roleFixture{
 		// Not on `device`: a gateway runs the edge services that own buckets, and
 		// `device` has no JetStream access, so `$KV.>` alone would be half a
 		// permission.
-		Publish: with(append(append([]string{}, deviceKinds...), gatewayKinds...), "acc.>", "kiosk.>", "_INBOX.>", "$JS.API.>", "$KV.>"),
+		Publish: with(append(append([]string{}, deviceKinds...), gatewayKinds...), "acc.>", "kiosk.>", "agents.>", "_INBOX.>", "$JS.API.>", "$KV.>"),
 		// `$JS.*.API.>` lets the hub reach the leaf's own JetStream, whose
 		// domain is the Thing's code, as `stone js pull --domain <code>` does
 		// through `$JS.<code>.API.>`. The gateway credential is the
@@ -649,7 +657,7 @@ var roleTemplates = []roleFixture{
 		// The same filter is why the device kinds are here: a command sent at
 		// the hub to a reefer behind the leaf crosses only if the uplink may
 		// subscribe to `reefer-unit.>`.
-		Subscribe:        with(append(append([]string{}, deviceKinds...), gatewayKinds...), "acc.>", "kiosk.>", "_INBOX.>", "$SRV.>", "$JS.*.API.>"),
+		Subscribe:        with(append(append([]string{}, deviceKinds...), gatewayKinds...), "acc.>", "kiosk.>", "agents.>", "_INBOX.>", "$SRV.>", "$JS.*.API.>"),
 		MaxSubscriptions: 512, MaxPayload: 4194304},
 
 	{Name: "application",

@@ -11,6 +11,14 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The demo's `device` and `gateway` roles run the edge agent.** Both now
+  allow `agents.>`, the agent's subtree under its default `subject_prefix`,
+  and `device` allows `$JS.API.INFO` for the agent's `jetstream` check. An
+  agent on either role was refused its heartbeat, telemetry and commands.
+  Re-running the seed updates existing roles.
+
 ## [0.27.0] - 2026-12-18
 
 A minor, for ADR 0010 in platform-docs. **`GET /api/me/inventory`** gives

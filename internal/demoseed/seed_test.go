@@ -861,6 +861,49 @@ func subjectMatches(pattern, subject string) bool {
 	return len(p) == len(s)
 }
 
+// The edge agent on its default `subject_prefix: agents`, under either role an
+// agent runs as. No Thing Type in the seed declares the agent's subjects, so
+// TestEveryThingTypeCanSpeakItsOwnContract cannot derive them and this is the
+// only check. Missing, the agent connects and every heartbeat, telemetry
+// publish and command subscription is refused (the `nats_permissions` check).
+func TestDeviceAndGatewayRolesCanRunTheAgent(t *testing.T) {
+	app := sharedApp(t)
+
+	for _, name := range []string{"device", "gateway"} {
+		roles, err := app.FindAllRecords("nats_roles", dbx.NewExp("name = {:n}", dbx.Params{"n": name}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(roles) == 0 {
+			t.Fatalf("%s role was not seeded", name)
+		}
+		for _, r := range roles {
+			var pub, sub []string
+			if err := r.UnmarshalJSONField("publish_permissions", &pub); err != nil {
+				t.Fatalf("publish_permissions: %v", err)
+			}
+			if err := r.UnmarshalJSONField("subscribe_permissions", &sub); err != nil {
+				t.Fatalf("subscribe_permissions: %v", err)
+			}
+			for _, subject := range []string{
+				"agents.EG-7KQ-2MX.heartbeat",        // liveness
+				"agents.EG-7KQ-2MX.telemetry.system", // metrics
+				"$JS.API.INFO",                       // the jetstream check
+				"_INBOX.abc123",                      // answer a command
+			} {
+				requirePermission(t, name+" role", "agent", "publish", subject, pub)
+			}
+			for _, subject := range []string{
+				"agents.EG-7KQ-2MX.cmd.health", // commands
+				"$SRV.PING.stone-agent",        // discovery
+				"_INBOX.abc123",                // JetStream acks
+			} {
+				requirePermission(t, name+" role", "agent", "subscribe", subject, sub)
+			}
+		}
+	}
+}
+
 // The three permissions an edge service needs that no operation list mentions,
 // so TestEveryThingTypeCanSpeakItsOwnContract cannot derive them:
 //
