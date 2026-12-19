@@ -1,0 +1,33 @@
+# Every download the demo makes, pinned. up.sh refuses a file whose sum does
+# not match. Updating a line is a commit, like a go.mod bump.
+#
+# Columns: name  kind  version  where  sum
+#
+#   release  a tarball. `sum` is algorithm:hex, from the publisher's own
+#            checksums file. sha1 only where the publisher gives nothing else.
+#   source   a git checkout at a tag, for the files a release does not carry
+#            (contracts, demo rules). `sum` is the tag's commit, and a re-tag
+#            is refused.
+#   go       `go install where@version`. Go's checksum database verifies it.
+#
+# linux/amd64 only.
+#
+# A <REPO>_SRC variable replaces a repository's release with a checkout:
+# PLATFORM_SRC, STONE_CLI_SRC, RULE_ROUTER_SRC, ACCESS_CONTROL_SRC,
+# SERVICES_SRC. See README.md.
+
+stone-age          release  v0.28.0   https://github.com/stone-age-io/platform/releases/download/v0.28.0/stone-age_0.28.0_linux_amd64.tar.gz                          sha256:c114a319642085c0190e30bcabb44a12db2ca861e5679ca4aec9f05af44e9dac
+stone              release  v0.14.0   https://github.com/stone-age-io/stone-cli/releases/download/v0.14.0/stone_0.14.0_linux_amd64.tar.gz                           sha256:21ee5ed5bf3add15129cb0f21b124a5299af19ed923bc8679a4349cc41e04b70
+rule-router        release  v0.26.0   https://github.com/skeeeon/rule-router/releases/download/v0.26.0/rule-router_0.26.0_linux_amd64.tar.gz                        sha256:8f9d66388b57e75b6b9bf298c5c32a0cccdc173fcab60735d9f7581d84ad30de
+accessd            release  v0.6.0    https://github.com/stone-age-io/access-control/releases/download/v0.6.0/accessd_0.6.0_linux_amd64.tar.gz                      sha256:b1e23780d3e51835b779c0cea1ca08a3abeab48ebb9c4e4b185c5cf02a5ae414
+access-controller  release  v0.6.0    https://github.com/stone-age-io/access-control/releases/download/v0.6.0/access-controller_0.6.0_linux_amd64.tar.gz            sha256:f2465df9929f87d10dd43400b87882bad73ad97ad1877e737e7c995515561e92
+history            release  v0.7.0    https://github.com/stone-age-io/services/releases/download/v0.7.0/history_0.7.0_linux_amd64.tar.gz                            sha256:3061d96035a89677823e7a6a591cc60c8b95c869525b66c57a714a21b2f602fb
+victoria-metrics   release  v1.151.0  https://github.com/VictoriaMetrics/VictoriaMetrics/releases/download/v1.151.0/victoria-metrics-linux-amd64-v1.151.0.tar.gz   sha256:629bd538bdccaae6cb6c33fd6d387387abf5b6c00f2a99667407ad6085db1c91
+victoria-logs      release  v1.56.0   https://github.com/VictoriaMetrics/VictoriaLogs/releases/download/v1.56.0/victoria-logs-linux-amd64-v1.56.0.tar.gz              sha256:6b6dd5d6a19ea0402d1919a5326061b17203612b6d393574c4458920d179a69f
+grafana            release  13.4.0    https://dl.grafana.com/oss/release/grafana-13.4.0.linux-amd64.tar.gz                                                            sha256:536489fe267a1679697abd4b389223e0ed3a58a94837590ca4cf422ffe8c8d23
+vl-datasource      release  v0.36.1   https://github.com/VictoriaMetrics/victorialogs-datasource/releases/download/v0.36.1/victoriametrics-logs-datasource-v0.36.1.tar.gz  sha1:0c67940694e6570571bdf7d263d61b04bffe96cc
+
+access-control     source   v0.6.0    https://github.com/stone-age-io/access-control.git    commit:0b62582d3ac0fec06fcf4a51b69d636d1148a14a
+services           source   v0.7.0    https://github.com/stone-age-io/services.git          commit:63a4ebc81aadfb10d2df631c9590d7a132017ded
+
+goreman            go       v0.3.19   github.com/mattn/goreman                              -

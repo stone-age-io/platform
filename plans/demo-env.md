@@ -1,0 +1,367 @@
+# Plan: the whole demo, end to end, from one script
+
+Status: **Phase 1 done** (`demo/env/`). On a fresh Ubuntu 24.04 box (2 CPUs,
+3 GB), from an empty `demo-env` with downloads cached, `up.sh` takes 1m34s
+and `run.sh --check` passes all nine checks in 1m25s. Phase 0 is half done:
+stone-cli v0.14.0 has `stone thing update <code> --reads-inventory`.
+`thing provision` still has no JSON output, and helpdesk needs one change (see
+Phase 0).
+
+**Changed in implementation:**
+- **`proc.sh` replaced `Procfile.tmpl`.** It is one `case` per process, holding
+  all of that process's settings. The Procfile `run.sh` writes is only
+  `exec proc.sh <name>` lines. Each process waits for the platform and NATS
+  before it starts, so starting everything at once cannot stop the runner on
+  a refused connection.
+- **The rules are linked, not copied**, from `orgs/northwind/rules/` to their
+  repositories. An edit is what runs on the next start.
+- **goreman comes from `go install`**, because its releases publish no
+  checksums. Go's checksum database verifies it instead.
+- **The platform comes from its release by default.** A checkout build without
+  Node has only the placeholder console page, so `PLATFORM_SRC` also builds
+  the console.
+- **Everything listens on 127.0.0.1**, because the demo's passwords are public.
+  Reach it from another machine with `ssh -L` (`demo/env/README.md`).
+- **The check looks for controller heartbeats, not a badge tap.** The access
+  rules tap only in business hours, Chicago time, and a nightly run falls
+  outside them.
+
+## The problem
+
+The demo works, but bringing it up is a runbook spread across four READMEs
+in three repositories: `demo/rules`, `demo/history`, and access-control's
+`demo/` and `demo/rules`. For Northwind alone it is about fifteen steps:
+
+init, seed, `serve --nats`, sign in as Dana, download a creds file from the
+console, create the `twin` bucket, create COLDCHAIN, provision HIST-01, tick
+**Can read the inventory**, start two Victoria stores, start history, unpack a
+Grafana plugin, start Grafana, seed accessd, start accessd and four
+controllers (each with its own Thing's creds), start two rule-routers.
+
+Nobody does that twice, so in practice only part of the demo ever runs. And a
+cross-repo break goes unnoticed until someone runs it by hand. The 19 December
+releases are an example: helpdesk and accessd renamed their Thing Types to
+`*-server`, history moved its endpoints under its Thing code, and the
+platform's demo README had to follow. No single repository's tests run the
+pieces together.
+
+## The shape
+
+Two scripts and a lockfile in `demo/env/`. They are bash, for Linux (WSL or a
+VM on a Windows machine), and use only `curl`, `tar`, `sha256sum` and `stone`.
+
+```
+demo/env/
+  up.sh            one-shot: fetch, lay out, seed, credentials, streams, buckets
+  run.sh           writes the Procfile and starts it under a process runner
+  proc.sh          how each process is configured, one case per process
+  lib.sh           paths, ports and helpers the three share
+  versions.lock    tag, asset and sum for every download
+```
+
+**`up.sh` is safe to re-run and never wipes anything.** It checks before each
+step and skips what is done. Everything it makes is under one directory,
+`demo-env/` at the repository root (gitignored), so tearing the demo down is
+`rm -rf demo-env`. It never deletes anything itself.
+
+**`run.sh` starts processes and nothing else.** It writes `demo-env/Procfile`
+from the template and execs a Procfile runner (`goreman`, which is one Go
+binary, pinned in `versions.lock` like everything else). Process supervision
+in bash (restarts, log prefixes, killing a process tree on Ctrl-C) is where
+scripts like this go wrong, and a runner already does it.
+
+### The layout follows the account boundary
+
+```
+demo-env/
+  bin/                      every binary, pinned, checksummed
+  .config/                  XDG_CONFIG_HOME for stone and nats-cli contexts
+  platform/                 pb_data, nats.conf
+  orgs/
+    northwind/
+      console-dana.creds    the two rule-routers only
+      rules/                demo/rules/northwind + access-control's demo/rules
+      access/               accessd data and creds, four controller creds
+      history/              creds, session, vm/, vl/, grafana/
+    ironbridge/
+      console-marcus.creds
+      rules/
+    galewind/
+      console-sofia.creds
+      rules/
+    msp/                    the operator org (init --operator-org "MSP")
+      helpdesk/             helpdesk data, creds, session
+  Procfile
+  logs/
+```
+
+An organization is a NATS account, so it is also a directory. A process that
+starts under `orgs/northwind/` holds a Northwind credential and nothing else.
+The rule that `demo/rules/README.md` states in bold (point `--rules` at one
+organization's directory, never at the parent) holds automatically here.
+
+The operator org is named `MSP`, so its code is `msp` (`orgCodeFor` in
+`bootstrap.go` slugs the name). That matches the helpdesk's staff and Casey,
+who are all `@msp.example`.
+
+### Configs read the environment; the script never edits them
+
+Every component already takes its settings from the environment:
+rule-router `RR_*`, accessd and the controllers `SA_*`, helpdesk
+`HELPDESK_*`, and history plain variables (`services/docs/history.md`). The
+configs stay as the files already committed in each repository. `run.sh` only
+sets variables on each Procfile line. If the script rewrote YAML with `sed`,
+the README and the config that actually runs would drift apart, and the next
+person would debug the wrong one.
+
+`demo/history/northwind.env` becomes the defaults for the history line, with
+`NATS_CREDS` moved under `demo-env/`.
+
+### Who holds which credential
+
+There are three kinds of process, and each gets its credential a different
+way:
+
+| Process | Identity | How |
+|---|---|---|
+| history, accessd, helpdesk | **its own Thing**, which keeps its creds current from the platform (ADR 0009) | `stone apply --template <repo>/contract/`, `stone thing provision`, then the first start with the password |
+| the four access controllers | **their seeded Things** (`ctrl-kc-dc1-1` and the others) | as Dana, read `creds_file` of the `nats_users` row named after the Thing's code, into a file |
+| the rule-routers | **the owner's console identity** (`console-dana` and the others) | `stone auth login`, `stone org switch`, `stone nats sync-context`, then copy from `$XDG_CONFIG_HOME/stone/creds/` |
+
+- **Server processes are Things.** accessd used to borrow `console-dana`, and
+  access-control's README called that a gap. Its contract now has
+  `access-server` and the `accessd` role, and accessd syncs as its own Thing
+  (`SA_PLATFORM_*`, access-control `docs/configuration.md` §2.1). The demo
+  uses that. `demo-seed` seeds neither the `access-server` type nor the
+  `accessd` role, so the contract is applied first.
+- **Controllers use a static file.** `demo-seed` gives each controller Thing a
+  random password that nobody knows. Reading the creds is enough for a demo,
+  and no password reset is needed.
+- **rule-router stands in for many devices.** No device role covers all the
+  subjects, so it uses the broad `console-operator` identity, which is still
+  bounded by the account (`demo/rules/README.md`).
+
+The Things it provisions are `HIST-01` and `ACCESS-01` in Northwind and
+`HD-01` in MSP. HIST-01 also gets `stone thing update hist-01
+--reads-inventory`.
+
+`XDG_CONFIG_HOME=demo-env/.config` for every `stone` call. On Linux both
+`stone`'s own context and the nats-cli context it writes go there
+(stone-cli `internal/natsx/paths.go`), so the demo never touches the user's
+real `~/.config`.
+
+Each provisioned Thing's password is shown once. `up.sh` writes it to a 0600
+file beside the Thing's creds, `run.sh` passes it on the first start only, and
+`up.sh` deletes it once the process has saved its session. Only an owner or
+admin ever knows a Thing's password (root `CLAUDE.md`), and here the owner is
+the script.
+
+### Releases are pinned, and a sibling checkout can stand in
+
+Every component now publishes a Linux tarball with a goreleaser
+`checksums.txt`. As of 19 December 2026:
+
+| Component | Repository | Tag | Asset |
+|---|---|---|---|
+| stone-age | stone-age-io/platform | v0.28.0 | `stone-age_0.28.0_linux_amd64.tar.gz` |
+| stone | stone-age-io/stone-cli | v0.14.0 | `stone_0.14.0_linux_amd64.tar.gz` |
+| rule-router | skeeeon/rule-router | v0.26.0 | `rule-router_0.26.0_linux_amd64.tar.gz` |
+| accessd, access-controller | stone-age-io/access-control | v0.6.0 | `accessd_…`, `access-controller_0.6.0_linux_amd64.tar.gz` |
+| helpdesk | stone-age-io/helpdesk | v0.4.0 | `helpdesk_0.4.0_linux_amd64.tar.gz` |
+| history | stone-age-io/services | v0.7.0 | `history_0.7.0_linux_amd64.tar.gz` |
+| VictoriaMetrics, VictoriaLogs | VictoriaMetrics | v1.151.0, v1.56.0 | the versions services' CI tests against |
+| Grafana OSS | grafana | 13.4.0 | tried in `demo/history/README.md` |
+| VictoriaLogs data source | VictoriaMetrics/victorialogs-datasource | v0.36.1 | as above |
+| goreman | mattn/goreman | latest at Phase 1 | |
+
+`versions.lock` records the sha256 of each asset, not only the tag, so a
+re-tagged release is refused. Updating the lock is a commit, like a `go.mod`
+bump.
+
+**The platform is built from this checkout by default**, not downloaded.
+The fixtures in `demo/` and the `demo-seed` in the binary have to come from
+the same commit, and the script lives beside the fixtures.
+
+For development, an environment variable per component builds it from a
+sibling checkout instead:
+
+```bash
+RULE_ROUTER_SRC=../rule-router HISTORY_SRC=../services ./demo/env/up.sh
+```
+
+`go build -C "$SRC" -o demo-env/bin/<name> ./cmd/<name>`. Without this the
+script can only test released code, and testing an unreleased change across
+repositories is most of its value.
+
+### Ports
+
+Every PocketBase app listens on 8090 by default. Each takes
+`serve --http=<addr>`, so the Procfile sets it:
+
+| | |
+|---|---|
+| platform | 8090, NATS 4222 / WS 9222 / leaf 7422 |
+| accessd | 8091 (its `/metrics` is on the same listener) |
+| helpdesk | 8092 |
+| history | 8080 (`HTTP_ADDR`) |
+| VictoriaMetrics, VictoriaLogs | 8428, 9428 |
+| Grafana | 3000 |
+| controllers | `SA_METRICS_ENABLED=false`. The example config puts all four on `:2114` |
+| rule-routers | metrics off, as `demo/rules/rule-router.yaml` already has it |
+
+## `up.sh`, in order
+
+1. **Fetch.** Download into `demo-env/bin/` and verify each against the
+   lockfile. Refuse on a mismatch. Build the platform and anything with a
+   `*_SRC` override.
+2. **Platform.** `stone-age init --email admin@demo.local --operator-org MSP`
+   (password from `STONE_AGE_BOOTSTRAP_PASSWORD`, default `demo1234`). The
+   `init` admin is an owner of both System and MSP (`bootstrap.go`,
+   `ensureOwnerMembership`). Then `demo-seed --confirm`. Start
+   `serve --nats` in the background for the rest of the script.
+3. **Wait for the accounts, by polling, never by sleeping.** For up to 30s
+   after `serve --nats` starts, pb-nats is in bootstrap mode and no account
+   reaches NATS (`plans/e2e-suite.md`, "Found in Phase 0"). Poll a
+   `stone nats pub` as Dana until it succeeds, with a 60s limit.
+4. **Per organization.** Sign in as its owner, write the rule-router creds,
+   copy its rules, create `twin` (`stone kv bucket create twin`).
+5. **Northwind's extras.**
+   - COLDCHAIN: `stone js stream create COLDCHAIN --config demo/history/coldchain.json`.
+   - The services and access-control contracts, then HIST-01 and ACCESS-01,
+     and `--reads-inventory` on HIST-01.
+   - The four controller creds files.
+   - `accessd migrate up`, `accessd demo-seed --confirm`.
+   - The store directories and the Grafana plugin.
+6. **MSP.** Sign in as the `init` admin. The helpdesk contract, HD-01,
+   `helpdesk seed-demo --confirm`, and the `msp` customer (Phase 0).
+7. **Stop `serve`**, write the Procfile, and print what `run.sh` will start
+   and the logins.
+
+Nothing here needs the `nats` CLI: `stone js stream create --config` takes
+the same JSON, and `stone kv bucket create` makes the bucket.
+
+## `run.sh` and the check
+
+`run.sh` starts: platform, the telemetry and access rule-routers, accessd,
+four controllers, VictoriaMetrics, VictoriaLogs, history and Grafana. That is
+twelve processes in Phase 1. Phase 2 adds two rule-routers and helpdesk.
+
+The access rule-router uses `demo/rules/rule-router.yaml` from this
+repository. Access-control's `demo/rules/README.md` names a
+`config/rule-scheduler.yaml` that no longer exists in that repository. That is
+a doc fix there.
+
+`run.sh --check` starts them, then waits for each of these, and exits non-zero
+on any miss:
+
+- `/api/ready` on the platform and accessd
+- a message on `temp-probe.TP-001.telemetry.temperature`
+- heartbeats from all four controllers
+- history's `/api/ready`: every check `ok`, and an inventory with as many
+  Things as `stone thing ls` shows Dana. That is 61, not the 60 in
+  `demo/history/README.md`, because up.sh also provisions ACCESS-01. It is
+  counted rather than written down, because the seed's count moves.
+- `thing_celsius` in VictoriaMetrics, and events in VictoriaLogs
+- an answer on `history.HIST-01.cmd.metrics.query` (the subject moved under
+  the Thing code in services v0.7.0)
+- Grafana's `/api/health`
+
+Not a badge tap: the access rules tap only in business hours, Chicago time.
+
+### Found in Phase 1
+
+- **`stone js bucket` is not a command, and stone exited 0 for it.** The
+  bucket commands are `stone kv bucket`. Cobra prints a group's help and
+  returns nil for an unknown word below the root, so `up.sh` took
+  `js bucket info twin` for "the bucket exists" and never made it. Fixed in
+  stone-cli `86cdfc9` (unreleased): an unknown word under a group exits 1.
+- **rule-router finds no rules through a link.** It walks `--rules` without
+  following a symbolic link at its root. `proc.sh` passes the link resolved.
+- **history's credential keeper does not create its directory**, and retries
+  every 30s with `no such file or directory`. accessd creates its own.
+  `up.sh` makes `history/creds/` with mode 700. Fixed in services (unreleased):
+  history and the watchdog make their own directories, as accessd does.
+  creds-keeper still makes none, on purpose, because it writes credentials for
+  another program. `up.sh` keeps its line until the lock pins that release.
+- **goreman keeps running when one process exits.** A rule-router that died at
+  start left the other ten running, and only the check noticed.
+
+That is the cross-repo test. It is what keeps the script from rotting: if it
+does not run on a schedule, it will be broken by the next ADR and nobody will
+know. A nightly job is enough. It does not belong in the per-push CI, which
+already takes 11 minutes.
+
+## Deliberately not built
+
+- **Ansible.** It is for many hosts. This is one laptop or one VM.
+- **A Go program.** A binary to version and release, for what is a sequence
+  of commands. Reconsider only if `up.sh` grows real logic: retries, JSON
+  parsing, branching on versions.
+- **Docker Compose.** Every process here is already a single static binary
+  with a release, so containers add an image per component and nothing else.
+- **Cameras.** They need a real DVR. They stay a README.
+- **Ironbridge and Galewind history.** `demo/history/README.md` keeps it to
+  Northwind, and so does this. Add it when someone asks.
+- **Platform sync for the controllers.** Their seeded passwords are random,
+  and a static creds file is enough for a demo.
+- **A reset command.** `rm -rf demo-env` is the reset, and it should stay
+  something you type on purpose.
+- **Windows parity.** No PowerShell version.
+
+## The READMEs
+
+Each README keeps its manual steps, under a first line that says `up.sh`
+does them. The manual steps explain what happens. The script is what you run.
+Where the two disagree, the script is right, because it is the one that runs
+every night.
+
+## Phases
+
+0. **Prerequisites in the sibling repositories**, each its own commit there:
+   - ~~stone-cli: `reads_inventory` as a `things` field.~~ Done in v0.14.0.
+   - stone-cli: `-o json` on `stone thing provision`, so the script reads the
+     password without parsing the human output. Until then, `up.sh` reads the
+     `password:` line.
+   - helpdesk: a `customers` row for the operator org. With NATS configured,
+     helpdesk v0.4.0 requires `nats.org_code` and files relative tickets
+     under a `customers.code` that matches it. `seed-demo` seeds eight
+     customers and none for the operator org. The simplest fix is a
+     `seed-demo --operator-code msp` flag. The alternative is that `up.sh`
+     creates the row through the helpdesk API as a staff admin.
+   - access-control: the `config/rule-scheduler.yaml` reference in
+     `demo/rules/README.md`.
+1. **Northwind end to end.** Platform, rules, `twin`, COLDCHAIN, history,
+   Victoria, Grafana, accessd and its controllers. This is the hardest
+   organization, and the other two are a subset of it.
+2. **Ironbridge, Galewind, MSP and the helpdesk.** The first two are only
+   creds plus rules.
+3. **`--check` and the nightly job.** Then point the READMEs at the script.
+
+## Answered
+
+Checked against the code on 19 December 2026, after pulling every repository.
+
+- **Does history have a release?** Yes. services v0.7.0 publishes `history`
+  (and `watchdog`, `creds-keeper`) for linux amd64 and arm64, with
+  `checksums.txt`. `HISTORY_SRC` is optional.
+- **Who owns the operator org after `init`?** The `init` admin, as `owner`.
+  `bootstrap.go` calls `ensureOwnerMembership` for System and for the operator
+  org, and sets the operator org as the admin's current organization. Casey is
+  `is_operator` and a member of the three tenant orgs, not of the operator org.
+- **Can Dana read the controllers' `creds_file`?** Yes. Branch 1 of the
+  `nats_users` list and view rules gives an owner or admin every row in the
+  active organization, and `creds_file` is not hidden. A Thing's NATS
+  username is its code (`internal/demoseed/seed.go`, `natsUser`).
+- **Ports.** accessd and helpdesk are PocketBase apps and take
+  `serve --http`. Two collisions the note did not foresee: the controllers'
+  metrics port, and the missing access rule-router config (both above).
+
+- **The order of first starts.** None is needed. history tries a missing
+  stream again every `RetryDelay` and reports it in its `streams` check
+  (services `history/ingest.go`, `consume`). So history may start before
+  accessd has created `ACC_EVENTS`, and `--check` only waits.
+- **Does access-control's contract agree with what `demo-seed` wrote?** Yes.
+  The dry run on a fresh seed: "would create 3, would update 0, unchanged
+  15". The three are the `access-server` type and the `accessd` and
+  `access-controller` roles, which the seed does not carry. `up.sh` keeps the
+  dry run in `logs/up-apply.log`, so a future drift shows there.

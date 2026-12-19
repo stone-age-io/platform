@@ -34,6 +34,8 @@ stone-age-authz-test
 # and its plugin.
 /history
 /history-data/
+# demo/env: everything up.sh downloads and makes, secrets included.
+/demo-env/
 stone-age-sortcheck*
 *.exe
 
