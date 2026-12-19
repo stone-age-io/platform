@@ -377,10 +377,15 @@ var thingTypes = []thingTypeFixture{
 
 	// The controller declares no operations on purpose: every subject it touches
 	// belongs to a kiosk, and an operation composes under its own type's prefix
-	// (`kiosk-controller.<code>.…`, which nothing uses). Cross-subtree
+	// (`kiosk-server.<code>.…`, which nothing uses). Cross-subtree
 	// participation lives in the role, as for the access-controller;
 	// TestApplicationRoleCanRunTheKioskController is the only check on it.
-	{Org: "northwind", Code: "kiosk-controller", Name: "Kiosk Controller", Kind: kindApp,
+	//
+	// `kiosk-server`, not `kiosk-controller` (ADR 0011 rule 2): the central
+	// process of an application with other Thing Types is `{app}-server`, and
+	// "controller" is door hardware in access control. The binary is still
+	// kiosk-controller.
+	{Org: "northwind", Code: "kiosk-server", Name: "Kiosk Server", Kind: kindApp,
 		Description:   "Central aggregator for the kiosk fleet. Projects every node's ledger, publishes the catalogue into KV, and drives admin commands at remote nodes. Single instance.",
 		SubjectPrefix: "{thing_type_code}.{thing}",
 		Role:          "application",
@@ -572,7 +577,7 @@ type roleFixture struct {
 var (
 	deviceKinds  = []string{"temp-probe.>", "door-sensor.>", "reefer-unit.>", "power-meter.>", "vib-sensor.>", "line-controller.>", "turbine-ctl.>", "feeder-relay.>", "met-mast.>"}
 	gatewayKinds = []string{"edge-gateway.>"}
-	appKinds     = []string{"wms-connector.>", "coldchain-rules.>", "kiosk-controller.>", "oee-analytics.>", "mes-connector.>", "scada-bridge.>", "market-feed.>"}
+	appKinds     = []string{"wms-connector.>", "coldchain-rules.>", "kiosk-server.>", "oee-analytics.>", "mes-connector.>", "scada-bridge.>", "market-feed.>"}
 )
 
 // with returns a new list: the kinds, then the rest.
@@ -669,8 +674,17 @@ var roleTemplates = []roleFixture{
 		// its own subtree: it requests on `kiosk.<code>.cmd.<name>` and writes
 		// the catalogue and fleet state into KV (`$KV.catalog_items.<kiosk>.<sku>`
 		// is a plain publish, as on `gateway`).
-		Publish:   with(appKinds, "*.*.cmd.>", "helpdesk.>", "kiosk.>", "$JS.API.>", "$KV.>"),
-		Subscribe: []string{">"},
+		//
+		// `helpdesk.cmd.tickets.>` files a ticket with the helpdesk, as this
+		// organization: relative, no org in the subject (ADR 0011 rule 3). The
+		// deny keeps `*.*.cmd.>` off `helpdesk.{org}.cmd.>`, the imported
+		// shape. In the operator organization that shape is trusted because
+		// only the managed-org import delivers it, so a local publisher must
+		// not be able to write it. Deny wins, and it does not match the
+		// relative subject, whose token 2 is `tickets`.
+		Publish:     with(appKinds, "*.*.cmd.>", "helpdesk.cmd.tickets.>", "kiosk.>", "$JS.API.>", "$KV.>"),
+		PublishDeny: []string{"helpdesk.*.cmd.>"},
+		Subscribe:   []string{">"},
 		// No $SYS deny, deliberately; see console-readonly below. The operator's
 		// endpoints live in the $SYS account, so `$SYS.REQ.SERVER.>` from this
 		// account reaches no responder whatever this role permits.

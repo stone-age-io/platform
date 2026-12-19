@@ -23,6 +23,17 @@ and this file starts where the versioned releases do.
 - **Migration `2_reserved_codes` warns about codes already stored**, and
   changes nothing: a code is frozen and an organization's can never change.
   Recreate such a Thing or Location with another code.
+- **The demo's kiosk controller type is `kiosk-server`** (ADR 0011 rule 2),
+  matching the kiosk contract; `application` grants `kiosk-server.>`. A
+  Thing's type can't change, so a re-seed leaves an existing database's
+  `KIOSK-CTRL-01` on the old type: seed a new demo database to see it.
+- **The demo's `application` role files tickets only as its own
+  organization** (ADR 0011 rule 3). It publishes `helpdesk.cmd.tickets.>`
+  instead of `helpdesk.>`, and denies `helpdesk.*.cmd.>`, which `*.*.cmd.>`
+  would otherwise match. In the operator organization that shape is trusted
+  because only the managed-org import delivers it, so any application could
+  file a ticket as any managed organization. Re-running the seed updates
+  existing roles.
 
 ### Fixed
 

@@ -158,7 +158,7 @@ var things = []thingFixture{
 		Metadata: map[string]any{"port": 8092, "auth": "both", "installed": "2026-05-20"}},
 	// No kiosk_code: the controller is not a node, so it sits in the application
 	// overlay range beside the WMS connector.
-	{Org: "northwind", Code: "KIOSK-CTRL-01", Name: "Kiosk Controller", Type: "kiosk-controller", Location: "KC-DC1-MDF",
+	{Org: "northwind", Code: "KIOSK-CTRL-01", Name: "Kiosk Controller", Type: "kiosk-server", Location: "KC-DC1-MDF",
 		Description: "Single instance. Aggregates all three nodes' ledgers and publishes their catalogue.",
 		NebulaIP:    "10.20.20.3", NebulaGroups: []string{"application"},
 		Metadata: map[string]any{"version": "1.0.0", "kiosks": 3, "deployed": "2026-04-08"}},

@@ -427,7 +427,7 @@ func TestThingsSpanDevicesGatewaysAndApplications(t *testing.T) {
 	kinds := map[string]bool{}
 	for _, thing := range all {
 		switch byID[thing.GetString("type")] {
-		case "wms-connector", "coldchain-rules", "kiosk-controller", "oee-analytics", "mes-connector", "scada-bridge", "market-feed":
+		case "wms-connector", "coldchain-rules", "kiosk-server", "oee-analytics", "mes-connector", "scada-bridge", "market-feed":
 			kinds["application"] = true
 		case "edge-gateway", "access-controller", "tool-kiosk":
 			kinds["gateway"] = true
@@ -598,7 +598,7 @@ func TestTheKioskEstateIsPresentAndJoinable(t *testing.T) {
 		{"KC-DC1-DOCK", "tool-kiosk", 8102},
 		{"SGF-XD2-CRIB", "tool-kiosk", 8103},
 		{"KC-OFFICE-TC", "timeclock-terminal", 8092},
-		{"KIOSK-CTRL-01", "kiosk-controller", 0},
+		{"KIOSK-CTRL-01", "kiosk-server", 0},
 	}
 
 	seenPort := map[float64]string{}
@@ -932,6 +932,47 @@ func TestGatewayRoleCanRunAnEdgeService(t *testing.T) {
 			"_INBOX.abc123",                     // answer a request
 		} {
 			requirePermission(t, "gateway role", "edge service", "publish", subject, pub)
+		}
+	}
+}
+
+// ADR 0011 rule 3: an application files a ticket as its own organization,
+// on the relative `helpdesk.cmd.tickets.create`, and can never write the
+// imported `helpdesk.{org}.cmd.…`. In the operator organization that shape is
+// trusted because only the managed-org import delivers it, and `*.*.cmd.>`
+// would otherwise match it, so the role denies it.
+func TestApplicationRoleFilesTicketsOnlyAsItsOwnOrganization(t *testing.T) {
+	app := sharedApp(t)
+
+	roles, err := app.FindAllRecords("nats_roles", dbx.NewExp("name = 'application'"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(roles) == 0 {
+		t.Fatal("application role was not seeded")
+	}
+	for _, r := range roles {
+		var pub, deny []string
+		if err := r.UnmarshalJSONField("publish_permissions", &pub); err != nil {
+			t.Fatal(err)
+		}
+		if err := r.UnmarshalJSONField("publish_deny_permissions", &deny); err != nil {
+			t.Fatal(err)
+		}
+		requirePermission(t, "application role", "file a ticket", "publish", "helpdesk.cmd.tickets.create", pub)
+		for _, d := range deny {
+			if subjectMatches(d, "helpdesk.cmd.tickets.create") {
+				t.Errorf("deny %q blocks the relative ticket subject", d)
+			}
+		}
+		denied := false
+		for _, d := range deny {
+			if subjectMatches(d, "helpdesk.acme.cmd.tickets.create") {
+				denied = true
+			}
+		}
+		if !denied {
+			t.Errorf("application role can publish helpdesk.acme.cmd.tickets.create, a ticket as another organization (deny: %v)", deny)
 		}
 	}
 }
