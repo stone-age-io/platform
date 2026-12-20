@@ -5,7 +5,8 @@
 #
 #   demo/env/run.sh            start everything, in the foreground
 #   demo/env/run.sh --check    start everything, check it end to end, stop,
-#                              and exit non-zero on any miss (the nightly job)
+#                              and exit non-zero on any miss (the demo-env
+#                              workflow runs this on every push to main)
 
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 

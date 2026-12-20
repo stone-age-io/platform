@@ -2,7 +2,7 @@
 
 [`demo/env/up.sh`](../env/README.md) and `run.sh` do every step on this page,
 for all three organizations, on one Linux box. This page says what those steps
-are and why. Where the two disagree, the script is right: it runs every night.
+are and why. Where the two disagree, the script is right: it runs on every push.
 
 `stone-age demo-seed` fills the console with inventory, but a dashboard needs a
 stream of readings. These [rule-router](https://github.com/skeeeon/rule-router)

@@ -1,34 +1,42 @@
-# The whole demo, end to end, every night (plans/demo-env.md, Phase 3).
+# The whole demo, end to end, on every push to main (plans/demo-env.md,
+# Phase 3).
 #
 # No repository's own tests run the pieces together, so this is the test that
-# notices when a release elsewhere, or a change to demo/ here, breaks the demo.
-# Nightly, not on every push: per-push CI already takes 11 minutes, and a
-# break found the next morning is soon enough.
+# notices when a change here breaks the demo: a change to demo/, demo-seed,
+# the schema or the hooks, or a versions.lock bump that brings in another
+# repository's release. A separate workflow, so it runs beside ci.yml and adds
+# nothing to its 11 minutes.
 #
-# The platform is built from this commit (PLATFORM_SRC), because demo-seed in
-# the binary and the fixtures in demo/ must come from the same commit, and
-# catching a break before it is released is the point. Every other component
-# is the release demo/env/versions.lock pins, so a sibling's change is tested
-# from the commit that bumps the lock.
+# On push, not on a schedule: every input is pinned, so between pushes
+# nothing that matters changes, and a nightly run would only test the same
+# commits later. A schedule would earn its place only by building the other
+# repositories from their main branches (the *_SRC variables).
+#
+# The platform is built from the commit under test (PLATFORM_SRC), because
+# demo-seed in the binary and the fixtures in demo/ must come from the same
+# commit. Every other component is the release demo/env/versions.lock pins.
 #
 # A failure is the scripts' own output in this run, and demo-env/logs/ as an
 # artifact: each process's output and what up.sh applied.
 name: Demo environment
 
 on:
-  schedule:
-    # Off the hour, which GitHub asks for. 07:17 UTC is overnight in the
-    # demo's time zones, so business-hours rules are quiet: the checks do not
-    # depend on them.
-    - cron: '17 7 * * *'
+  push:
+    branches: [main]
+    # Pages and notes change nothing the demo runs. A release commit touches
+    # only CHANGELOG.md, and its commit was already tested.
+    paths-ignore:
+      - '**/*.md'
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# A newer push tests everything an older one would have, so the older run
+# stops.
 concurrency:
   group: demo-env
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   demo:

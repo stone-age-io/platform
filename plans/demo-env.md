@@ -1,7 +1,7 @@
 # Plan: the whole demo, end to end, from one script
 
-Status: **Phases 1 and 2 done** (`demo/env/`), and Phase 3 is in: the
-nightly job (`.github/workflows/demo-env.yml`) and the README pointers.
+Status: **Phases 1 to 3 done** (`demo/env/`): Phase 3 is the demo-env
+workflow, on every push to main, and the README pointers.
 Phases 1 and 2 cover the platform, all three
 tenant organizations, and the helpdesk in MSP. On a fresh Ubuntu 24.04 box
 (2 CPUs, 3 GB), from an empty `demo-env` with downloads cached, `up.sh`
@@ -27,8 +27,8 @@ customer is made by `up.sh` instead (Phase 0).
 - **Everything listens on 127.0.0.1**, because the demo's passwords are public.
   Reach it from another machine with `ssh -L` (`demo/env/README.md`).
 - **The check looks for controller heartbeats, not a badge tap.** The access
-  rules tap only in business hours, Chicago time, and a nightly run falls
-  outside them.
+  rules tap only in business hours, Chicago time, and a run at any other
+  time falls outside them.
 
 ## The problem
 
@@ -183,10 +183,11 @@ re-tagged release is refused. Updating the lock is a commit, like a `go.mod`
 bump.
 
 **The platform comes from its release by default, and from this checkout in
-the nightly job.** The fixtures in `demo/` and the `demo-seed` in the binary
+the workflow.** The fixtures in `demo/` and the `demo-seed` in the binary
 should come from the same commit, but a checkout build needs Node for the
 console. So by hand the pinned release is the default and `PLATFORM_SRC=.`
-builds this commit, and the nightly job always sets it, so it tests `main`.
+builds this commit, and the workflow always sets it, so it tests the pushed
+commit.
 
 For development, an environment variable per component builds it from a
 sibling checkout instead:
@@ -341,9 +342,15 @@ Not a badge tap: the access rules tap only in business hours, Chicago time.
   stone-cli `86cdfc9`, unreleased). `up.sh` reads `org ls -o json`.
 
 That is the cross-repo test. It is what keeps the script from rotting: if it
-does not run on a schedule, it will be broken by the next ADR and nobody will
-know. A nightly job is enough. It does not belong in the per-push CI, which
-already takes 11 minutes. It is `.github/workflows/demo-env.yml` (Phase 3).
+does not run on its own, it will be broken by the next ADR and nobody will
+know. It is `.github/workflows/demo-env.yml` (Phase 3), on every push to
+main, beside CI rather than inside its 11 minutes.
+
+**Not nightly.** Phase 3 first ran it on a schedule. But every input is
+pinned, so the only thing that changes between runs is a commit here, and a
+nightly run only tested those commits hours later. A schedule earns its place
+only by building the other repositories from their `main` branches, which a
+push here cannot see. Add that if cross-repo breaks keep reaching releases.
 
 ## Deliberately not built
 
@@ -367,7 +374,7 @@ already takes 11 minutes. It is `.github/workflows/demo-env.yml` (Phase 3).
 Each README keeps its manual steps, under a first line that says `up.sh`
 does them. The manual steps explain what happens. The script is what you run.
 Where the two disagree, the script is right, because it is the one that runs
-every night.
+on every push.
 
 ## Phases
 
@@ -388,10 +395,10 @@ every night.
    organization, and the other two are a subset of it.
 2. **Ironbridge, Galewind, MSP and the helpdesk.** Done. The first two are
    only creds plus rules.
-3. **`--check` and the nightly job.** Done. `.github/workflows/demo-env.yml`
-   runs `up.sh` and `run.sh --check` at 07:17 UTC on a fresh runner, with the
-   platform built from `main` and the download cache keyed on
-   `versions.lock`. The four demo READMEs, here and in access-control, open
+3. **`--check` and the workflow.** Done. `.github/workflows/demo-env.yml`
+   runs `up.sh` and `run.sh --check` on a fresh runner for every push to
+   main, with the platform built from the pushed commit and the download
+   cache keyed on `versions.lock`. The four demo READMEs, here and in access-control, open
    by saying the script does their steps.
 
 ## Answered
