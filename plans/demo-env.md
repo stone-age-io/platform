@@ -310,9 +310,9 @@ Not a badge tap: the access rules tap only in business hours, Chicago time.
   available`. The helpdesk saw `no responders`. `lib.sh` sets
   `STONE_AGE_NATS_DEFAULT_LIMITS_MAX_JETSTREAM_DISK_STORAGE` to 2 GiB, which
   applies when an account is made. For the platform itself: a host with
-  little disk and many organizations hits this silently. A readiness check
-  that compares the sum of account ceilings with the server's would have
-  named it (follow-up, not done).
+  little disk and many organizations hits this silently. The readiness
+  check `nats_jetstream_reservations` (unreleased) now warns when the
+  accounts' ceilings add up to more than the server's.
 - **The helpdesk set up its streams once and never again**, and reported
   `nats_ingest` `ok` while no ticket could arrive. Fixed in the helpdesk
   (unreleased): it retries each setup until it succeeds, and `nats_ingest`

@@ -221,6 +221,11 @@ func startOperatorNATS(t *testing.T, opJWT, sysPub, sysJWT string) *natsserver.S
 	if err := os.WriteFile(path, []byte(conf), 0o644); err != nil {
 		t.Fatalf("write conf: %v", err)
 	}
+	return startOperatorNATSFromConf(t, path)
+}
+
+func startOperatorNATSFromConf(t *testing.T, path string) *natsserver.Server {
+	t.Helper()
 	opts, err := natsserver.ProcessConfigFile(path)
 	if err != nil {
 		t.Fatalf("nats-server rejected the test config: %v", err)

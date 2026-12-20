@@ -152,6 +152,9 @@ func registerPlatformChecks(app core.App, reg *health.Registry, opts Observabili
 		return health.OK("the NATS server trusts this platform's operator")
 	})
 
+	// An organization the NATS server refused JetStream: hooks/jetstream_reservation.go.
+	reg.Register("nats_jetstream_reservations", jetStreamReservationCheck(app, opts))
+
 	// Nebula certificates this process signed and stores. See hooks/cert_expiry.go
 	// for why the Control Plane may check these when it may not check a tenant's
 	// KV, and why an expiry warns rather than fails.

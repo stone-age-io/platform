@@ -11,6 +11,19 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+### Added
+
+- **Readiness check `nats_jetstream_reservations`.** A standalone nats-server
+  reserves each account's whole JetStream limit out of its own maximum (75% of
+  free disk when `nats.conf` sets none), and refuses JetStream to an account
+  that does not fit. Only the server log said so; the organization's clients
+  got "no responders" for every KV and stream request. The check adds up the
+  limits in every active account's JWT and asks the server for its maximum
+  over `$SYS`. It warns when they do not fit, before the server loads the
+  account that does not fit. With the 5 GiB default per organization, that
+  is the fourth organization on a disk with 22 GB free. Skipped on a cluster,
+  which reserves nothing up front.
+
 ## [0.28.0] - 2026-12-19
 
 Codes can no longer be channel names, and the demo seed follows ADR 0011 in
