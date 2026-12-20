@@ -1,0 +1,8 @@
+name: msp-console
+description: "The init admin's console identity in the operator org, made by demo/env/up.sh. Watches every helpdesk subject, imported ones included, and files tickets only as the operator itself. No publish on helpdesk.*.cmd.>: in the operator org that would file a ticket as any managed organization (helpdesk contract/README.md)."
+publish_permissions:
+  - "helpdesk.cmd.tickets.>"
+  - "_INBOX.>"
+subscribe_permissions:
+  - "helpdesk.>"
+  - "_INBOX.>"

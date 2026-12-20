@@ -7,7 +7,8 @@
 #
 #   demo/env/up.sh            then   demo/env/run.sh
 #
-# Phase 1 of plans/demo-env.md: the platform and Northwind.
+# Phases 1 and 2 of plans/demo-env.md: the platform, its three tenant
+# organizations, and the operator org MSP with the helpdesk.
 
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
@@ -21,7 +22,9 @@ install -d -m 700 "$SECRETS"
 
 # ---------------------------------------------------------------- fetch ----
 
-lock_line() { awk -v n="$1" '$1 == n { print; exit }' "$ENV_DIR/versions.lock"; }
+# lock_line <name> [<kind>]: a repository can have a release line and a
+# source line under one name (helpdesk does).
+lock_line() { awk -v n="$1" -v k="${2:-}" '$1 == n && (k == "" || $2 == k) { print; exit }' "$ENV_DIR/versions.lock"; }
 
 # verify <file> <algorithm:hex>
 verify() {
@@ -40,7 +43,7 @@ stamp() {
 # Prints the unpacked directory.
 fetch_release() {
 	local name=$1 kind version url sum
-	read -r _ kind version url sum <<<"$(lock_line "$name")"
+	read -r _ kind version url sum <<<"$(lock_line "$name" release)"
 	[[ $kind == release ]] || die "versions.lock has no release named $name"
 	local file=$DEMO/dl/${url##*/} out=$DEMO/dl/$name
 	if [[ ! -f $file ]]; then
@@ -60,7 +63,7 @@ fetch_release() {
 install_bin() {
 	local name=$1 file=$2 var=${3:-} pkg=${4:-}
 	local version
-	version=$(lock_line "$name" | awk '{ print $3 }')
+	version=$(lock_line "$name" release | awk '{ print $3 }')
 	if [[ -n $var && -n ${!var:-} ]]; then
 		log "$name: building from ${!var}"
 		go build -C "${!var}" -o "$BIN/$name" "$pkg"
@@ -96,7 +99,8 @@ fetch_source() {
 	local name=$1 var kind version url sum
 	var=$(printf '%s_SRC' "$name" | tr 'a-z-' 'A-Z_')
 	[[ -n ${!var:-} ]] && return
-	read -r _ kind version url sum <<<"$(lock_line "$name")"
+	read -r _ kind version url sum <<<"$(lock_line "$name" source)"
+	[[ $kind == source ]] || die "versions.lock has no source named $name"
 	local dir=$DEMO/src/$name want=${sum#commit:}
 	if [[ $(git -C "$dir" rev-parse HEAD 2>/dev/null) == "$want" ]]; then return; fi
 	log "$name $version (source)"
@@ -128,11 +132,13 @@ install_bin rule-router rule-router RULE_ROUTER_SRC ./cmd/rule-router
 install_bin accessd accessd ACCESS_CONTROL_SRC ./cmd/accessd
 install_bin access-controller access-controller ACCESS_CONTROL_SRC ./cmd/access-controller
 install_bin history history SERVICES_SRC ./cmd/history
+install_bin helpdesk helpdesk HELPDESK_SRC ./cmd/helpdesk
 install_bin victoria-metrics victoria-metrics-prod
 install_bin victoria-logs victoria-logs-prod
 install_grafana
 fetch_source access-control
 fetch_source services
+fetch_source helpdesk
 goreman_version=$(lock_line goreman | awk '{ print $3 }')
 if [[ $(stamp goreman) != "$goreman_version" ]]; then
 	log "goreman $goreman_version"
@@ -142,6 +148,7 @@ fi
 
 ACCESS_DIR=$(src_dir access-control)
 SERVICES_DIR=$(src_dir services)
+HELPDESK_DIR=$(src_dir helpdesk)
 
 # ------------------------------------------------------------- platform ----
 
@@ -173,22 +180,35 @@ wait_for "the platform on $PLATFORM_HTTP" 60 curl -fs "http://$PLATFORM_HTTP/api
 
 # ---------------------------------------------------------- organizations ----
 
-# owner_context <org> <owner email> <console user>: a stone context signed in
-# as the org's owner, and the owner's console credential for the
-# rule-routers.
-owner_context() {
-	local org=$1 email=$2 user=$3 ctx=demo-$1
+# owner_login <org> <owner email>: a stone context, demo-<org>, signed in as
+# the org's owner.
+owner_login() {
+	local org=$1 email=$2 ctx=demo-$1
 	stone context create "$ctx" --url "http://$PLATFORM_HTTP" --nats-url "$NATS_SERVER" >/dev/null 2>&1 || true
 	printf '%s' "$DEMO_PASSWORD" | stone --context "$ctx" auth login --email "$email" --password-stdin >/dev/null
 	stone --context "$ctx" org switch "$org" >/dev/null
+}
+
+# owner_creds <org> <console user>: the console credential linked to the
+# owner's membership, as a file for the rule-routers, once the account is live.
+owner_creds() {
+	local org=$1 user=$2 ctx=demo-$1 creds
+	# Sync first: login sets up the NATS context only for a membership that
+	# already has an identity, and the init admin's in msp gets one after.
+	creds=$(stone --context "$ctx" nats sync-context | awk '$1 == "creds:" { print $2 }')
+	[[ -f $creds ]] || die "stone wrote no creds file for $org"
 	# For up to 30s after serve starts, pb-nats holds every account back
 	# (plans/e2e-suite.md, "Found in Phase 0"). Poll until this one is live.
-	wait_for "${org}'s NATS account" 90 stone --context "$ctx" nats pub demo.up.ping up
-	local creds
-	creds=$(stone --context "$ctx" nats sync-context | awk '$1 == "creds:" { print $2 }')
-	[[ -f $creds ]] || die "stone wrote no creds file for $email"
+	# A core publish returns before NATS could refuse it for permissions, so
+	# this proves the connection, and _INBOX is a subject every role here has.
+	wait_for "${org}'s NATS account" 90 stone --context "$ctx" nats pub _INBOX.demo.up.ping up
 	mkdir -p "$DEMO/orgs/$org"
 	install -m 600 "$creds" "$DEMO/orgs/$org/$user.creds"
+}
+
+owner_context() {
+	owner_login "$1" "$2"
+	owner_creds "$1" "$3"
 }
 
 # twin <org>: the bucket the rules write reported state into.
@@ -269,14 +289,96 @@ install -d -m 700 "$NW/history/creds"
 ln -sfn "$REPO/demo/rules/northwind" "$NW/rules/telemetry"
 ln -sfn "$ACCESS_DIR/demo/rules" "$NW/rules/access"
 
+# --------------------------------------------- ironbridge and galewind ----
+
+# Only a credential, twin and their rules: neither has a service of its own.
+for t in $TENANTS; do
+	IFS=: read -r org email user <<<"$t"
+	[[ $org == northwind ]] && continue
+	log "$org: ${email%%@*}'s credential, twin, rules"
+	owner_context "$org" "$email" "$user"
+	twin "$org"
+	mkdir -p "$DEMO/orgs/$org/rules"
+	ln -sfn "$REPO/demo/rules/$org" "$DEMO/orgs/$org/rules/telemetry"
+done
+
+# ------------------------------------------------------ msp and helpdesk ----
+
+# The operator org. Its owner is the init admin, and its account is where the
+# managed orgs' helpdesk.> export arrives, as helpdesk.<org>.> (feature 11).
+log "msp: the admin's console identity, the helpdesk contract and Thing"
+owner_login msp "$ADMIN_EMAIL"
+{
+	echo "--- $(date -u +%FT%TZ) helpdesk contract and msp-console, in msp"
+	stone --context demo-msp apply --template "$HELPDESK_DIR/contract/"
+	stone --context demo-msp apply --template "$ENV_DIR/msp/"
+} >>"$LOGS/up-apply.log"
+# demo-seed gives each tenant owner a console identity, and the platform gives
+# the init admin none. This one may watch helpdesk.> and file tickets only as
+# the operator (demo/env/msp/nats_roles/msp-console.yaml says why).
+if ! stone --context demo-msp nats-user get console-admin >/dev/null 2>&1; then
+	stone --context demo-msp nats-user create --nats-username console-admin \
+		--email console-admin@msp.nats.local --password "$(head -c 24 /dev/urandom | base64)" \
+		--account-id MSP --role-id msp-console --active=true >/dev/null
+fi
+msp_id=$(stone --context demo-msp org ls -o json | jq -er '.[] | select(.code == "msp") | .id')
+membership=$(stone --context demo-msp membership ls -o json |
+	jq -er --arg o "$msp_id" '.[] | select(.organization == $o and .nats_user == "") | .id' || true)
+[[ -n $membership ]] && stone --context demo-msp membership update "$membership" --nats-user console-admin >/dev/null
+owner_creds msp console-admin
+provision msp HD-01 Helpdesk helpdesk-server helpdesk
+
+hd() { (cd "$MSP/helpdesk" && HELPDESK_DATA_DIR=$MSP/helpdesk/pb_data exec "$BIN/helpdesk" "$@"); }
+mkdir -p "$MSP/helpdesk"
+if [[ ! -f $MSP/helpdesk/.seeded ]]; then
+	log "msp: helpdesk seed-demo"
+	hd seed-demo --confirm >>"$LOGS/up-helpdesk.log" 2>&1 || die "helpdesk seed failed: see $LOGS/up-helpdesk.log"
+	touch "$MSP/helpdesk/.seeded"
+fi
+
+# A ticket on helpdesk.cmd.tickets.create, with no org in the subject, is the
+# operator's own, and is filed under the customer whose code is msp. The seed
+# has eight customers and none for the operator, and a ticket with no customer
+# is logged and dropped. The record goes through the API as a staff admin,
+# from a helpdesk started without NATS for the purpose.
+hd_api() {
+	local method=$1 path=$2
+	shift 2
+	curl -fsS -X "$method" -H "Authorization: $hd_token" -H 'Content-Type: application/json' \
+		"http://$HELPDESK_HTTP$path" "$@"
+}
+if [[ ! -f $MSP/helpdesk/.customer ]]; then
+	log "msp: the helpdesk's customer for msp"
+	tcp_open "$HELPDESK_HTTP" && die "something already answers on $HELPDESK_HTTP. Stop run.sh before running up.sh."
+	# Not through hd: a function run in the background is a subshell of its
+	# own, and $! would name it rather than the helpdesk.
+	(cd "$MSP/helpdesk" && HELPDESK_DATA_DIR=$MSP/helpdesk/pb_data exec "$BIN/helpdesk" serve --http "$HELPDESK_HTTP") \
+		>>"$LOGS/up-helpdesk.log" 2>&1 &
+	hd_pid=$!
+	trap 'kill $hd_pid $platform_pid 2>/dev/null; wait 2>/dev/null || true' EXIT
+	wait_for "the helpdesk on $HELPDESK_HTTP" 60 curl -fs "http://$HELPDESK_HTTP/api/health"
+	hd_token=$(jq -n --arg e "$HD_ADMIN" --arg p "$HD_PASSWORD" '{identity: $e, password: $p}' |
+		curl -fsS -H 'Content-Type: application/json' -d @- \
+			"http://$HELPDESK_HTTP/api/collections/staff/auth-with-password" | jq -er .token)
+	if [[ $(hd_api GET "/api/collections/customers/records?filter=(code='msp')" | jq .totalItems) == 0 ]]; then
+		hd_api POST /api/collections/customers/records -d '{"name": "MSP", "code": "msp", "active": true}' >/dev/null
+	fi
+	kill "$hd_pid"
+	wait "$hd_pid" 2>/dev/null || true
+	touch "$MSP/helpdesk/.customer"
+fi
+
 # A password is needed only until the service has saved a session.
 [[ -f $NW/history/creds/platform-session.json ]] && rm -f "$SECRETS/HIST-01.password"
 [[ -f $NW/access/creds/platform-session.json ]] && rm -f "$SECRETS/ACCESS-01.password"
+[[ -f $MSP/helpdesk/creds/platform-session.json ]] && rm -f "$SECRETS/HD-01.password"
 
 date -u +%FT%TZ >"$DEMO/.up"
 log "done. Start it with: demo/env/run.sh"
 cat >&2 <<EOF
-    console   http://$PLATFORM_HTTP   dana@northwind.example / $DEMO_PASSWORD
+    console   http://$PLATFORM_HTTP   dana@northwind.example, marcus@ironbridge.example,
+                                    sofia@galewind.example, $ADMIN_EMAIL / $DEMO_PASSWORD
     accessd   http://$ACCESSD_HTTP   admin@local.dev / $DEMO_PASSWORD
+    helpdesk  http://$HELPDESK_HTTP   $HD_ADMIN / $HD_PASSWORD
     grafana   http://127.0.0.1:$GRAFANA_PORT   admin / $DEMO_PASSWORD
 EOF

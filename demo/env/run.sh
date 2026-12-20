@@ -11,9 +11,10 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 [[ -f $DEMO/.up ]] || die "nothing to run yet: run demo/env/up.sh first"
 
-procs=(platform victoria-metrics victoria-logs history grafana accessd)
+procs=(platform victoria-metrics victoria-logs history grafana accessd helpdesk)
 for c in $CONTROLLERS; do procs+=("${c%%:*}"); done
-procs+=(rr-telemetry rr-access)
+for t in $TENANTS; do procs+=("rr-${t%%:*}"); done
+procs+=(rr-access)
 
 procfile=$DEMO/Procfile
 : >"$procfile"
@@ -24,8 +25,10 @@ done
 if [[ ${1:-} != --check ]]; then
 	cat >&2 <<EOF
 ==> starting ${#procs[@]} processes (Ctrl-C stops them all)
-    console   http://$PLATFORM_HTTP   dana@northwind.example / $DEMO_PASSWORD
+    console   http://$PLATFORM_HTTP   dana@northwind.example, marcus@ironbridge.example,
+                                    sofia@galewind.example, $ADMIN_EMAIL / $DEMO_PASSWORD
     accessd   http://$ACCESSD_HTTP   admin@local.dev / $DEMO_PASSWORD
+    helpdesk  http://$HELPDESK_HTTP   $HD_ADMIN / $HD_PASSWORD
     grafana   http://127.0.0.1:$GRAFANA_PORT   admin / $DEMO_PASSWORD
 EOF
 	cd "$DEMO"
@@ -36,8 +39,10 @@ fi
 #
 # Each check names what it proves. Together they cross every repository
 # boundary the demo has: the platform's seed and credentials, rule-router's
-# rules on the seeded subjects, accessd and its controllers on one account,
-# history's stream, inventory and stores, and Grafana's provisioning.
+# rules on the seeded subjects in all three accounts, accessd and its
+# controllers on one account, history's stream, inventory and stores,
+# Grafana's provisioning, and a ticket crossing from a managed org's account
+# into the operator's, to the helpdesk.
 
 log "starting ${#procs[@]} processes for the check (output in $LOGS/run-check.log)"
 (cd "$DEMO" && exec "$BIN/goreman" -f "$procfile" -set-ports=false start) >"$LOGS/run-check.log" 2>&1 &
@@ -63,11 +68,12 @@ check() {
 
 ready() { curl -fs "http://$1/api/ready" | jq -e "$2"; }
 
-# heard <subject> <seconds> <how many distinct subjects>
+# heard <org> <subject> <seconds> <how many distinct subjects>, in that org's
+# account.
 heard() {
 	local tmp=$DEMO/dl/heard.json
-	timeout "$2" "$BIN/stone" --context demo-northwind nats sub "$1" --json >"$tmp" 2>/dev/null || true
-	(($(grep -o '"subject":"[^"]*"' "$tmp" | sort -u | wc -l) >= $3))
+	timeout "$3" "$BIN/stone" --context "demo-$1" nats sub "$2" --json >"$tmp" 2>/dev/null || true
+	(($(grep -o '"subject":"[^"]*"' "$tmp" | sort -u | wc -l) >= $4))
 }
 export XDG_CONFIG_HOME=$DEMO/.config
 
@@ -91,19 +97,44 @@ history_has_inventory() {
 		'.state == "ok" and (.checks[] | select(.name == "inventory") | .detail | startswith($want))'
 }
 
+# ticket_filed <org> <customer code>: a ticket published in <org>'s account
+# on helpdesk.cmd.tickets.create is filed under that customer. From
+# northwind it crosses the managed-org export into msp's account as
+# helpdesk.northwind.cmd.tickets.create. From msp it is the operator's own,
+# filed under nats.org_code. Each try publishes again, and the dedupe_key
+# makes a repeat a count on the first ticket, not a second ticket.
+run_id=$(date +%s)
+ticket_filed() {
+	local title="demo check $run_id from $1" body token
+	body=$(jq -nc --arg t "$title" '{title: $t, dedupe_key: $t, body: "run.sh --check"}')
+	"$BIN/stone" --context "demo-$1" nats pub helpdesk.cmd.tickets.create "$body" >/dev/null
+	token=$(jq -n --arg e "$HD_ADMIN" --arg p "$HD_PASSWORD" '{identity: $e, password: $p}' |
+		curl -fsS -H 'Content-Type: application/json' -d @- \
+			"http://$HELPDESK_HTTP/api/collections/staff/auth-with-password" | jq -er .token)
+	curl -fsS -G -H "Authorization: $token" "http://$HELPDESK_HTTP/api/collections/tickets/records" \
+		--data-urlencode "filter=(title='$title')" --data-urlencode expand=customer |
+		jq -e --arg c "$2" '.items[0].expand.customer.code == $c'
+}
+
 vl_has_events() {
 	curl -fs "http://$VL_HTTP/select/logsql/query" -d 'query=*' -d limit=1 | grep -q .
 }
 
 check "platform ready" 120 ready "$PLATFORM_HTTP" .ready
-check "rule-router: TP-001 reads every 5s" 60 heard temp-probe.TP-001.telemetry.temperature 15 1
+check "northwind rule-router: TP-001 reads every 5s" 60 heard northwind temp-probe.TP-001.telemetry.temperature 15 1
+check "ironbridge rule-router: PM-001 reads every 5s" 60 heard ironbridge power-meter.PM-001.telemetry.power 15 1
+check "galewind rule-router: TC-114 reads every 5s" 60 heard galewind turbine-ctl.TC-114.telemetry.generation 15 1
 check "accessd ready" 120 ready "$ACCESSD_HTTP" .ready
-check "four controllers heartbeating" 90 heard 'acc.*.heartbeat.ctrl.*' 40 4
+check "four controllers heartbeating" 90 heard northwind 'acc.*.heartbeat.ctrl.*' 40 4
 check "history ready: every stream read, the platform's whole inventory" 180 history_has_inventory
 check "VictoriaMetrics holds thing_celsius" 180 vm_has thing_celsius
 check "VictoriaLogs holds events" 180 vl_has_events
 check "history answers on history.HIST-01.cmd.metrics.query" 60 history_answers
 check "grafana up" 120 curl -fs "http://127.0.0.1:$GRAFANA_PORT/api/health"
+check "helpdesk ready, taking tickets from NATS" 120 ready "$HELPDESK_HTTP" \
+	'.ready and (.checks[] | select(.name == "nats_ingest") | .state == "ok")'
+check "a northwind ticket crosses into msp, filed under northwind" 90 ticket_filed northwind northwind
+check "an msp ticket is filed under msp" 90 ticket_filed msp msp
 
 if ((failed)); then
 	log "$failed check(s) failed. The processes' output is in $LOGS/run-check.log"

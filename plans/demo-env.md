@@ -1,11 +1,13 @@
 # Plan: the whole demo, end to end, from one script
 
-Status: **Phase 1 done** (`demo/env/`). On a fresh Ubuntu 24.04 box (2 CPUs,
-3 GB), from an empty `demo-env` with downloads cached, `up.sh` takes 1m34s
-and `run.sh --check` passes all nine checks in 1m25s. Phase 0 is half done:
-stone-cli v0.14.0 has `stone thing update <code> --reads-inventory`.
-`thing provision` still has no JSON output, and helpdesk needs one change (see
-Phase 0).
+Status: **Phases 1 and 2 done** (`demo/env/`): the platform, all three
+tenant organizations, and the helpdesk in MSP. On a fresh Ubuntu 24.04 box
+(2 CPUs, 3 GB), from an empty `demo-env` with downloads cached, `up.sh`
+takes 1m44s, and `run.sh --check` starts fifteen processes and passes all
+fourteen checks in 1m56s. Phase 0 is half
+done: stone-cli v0.14.0 has `stone thing update <code> --reads-inventory`,
+and `thing provision` still has no JSON output. The helpdesk's operator
+customer is made by `up.sh` instead (Phase 0).
 
 **Changed in implementation:**
 - **`proc.sh` replaced `Procfile.tmpl`.** It is one `case` per process, holding
@@ -232,8 +234,11 @@ Every PocketBase app listens on 8090 by default. Each takes
    - The four controller creds files.
    - `accessd migrate up`, `accessd demo-seed --confirm`.
    - The store directories and the Grafana plugin.
-6. **MSP.** Sign in as the `init` admin. The helpdesk contract, HD-01,
-   `helpdesk seed-demo --confirm`, and the `msp` customer (Phase 0).
+6. **MSP.** Sign in as the `init` admin. The helpdesk contract and the
+   demo's own `msp-console` role (`demo/env/msp/`), a `console-admin`
+   identity linked to the admin's membership, HD-01,
+   `helpdesk seed-demo --confirm`, and the `msp` customer through the
+   helpdesk API as Maya, from a helpdesk started without NATS for it.
 7. **Stop `serve`**, write the Procfile, and print what `run.sh` will start
    and the logins.
 
@@ -242,9 +247,9 @@ the same JSON, and `stone kv bucket create` makes the bucket.
 
 ## `run.sh` and the check
 
-`run.sh` starts: platform, the telemetry and access rule-routers, accessd,
-four controllers, VictoriaMetrics, VictoriaLogs, history and Grafana. That is
-twelve processes in Phase 1. Phase 2 adds two rule-routers and helpdesk.
+`run.sh` starts: platform, one rule-router per tenant organization and the
+access rule-router, accessd, four controllers, VictoriaMetrics, VictoriaLogs,
+history, Grafana and the helpdesk. That is fifteen processes.
 
 The access rule-router uses `demo/rules/rule-router.yaml` from this
 repository. Access-control's `demo/rules/README.md` names a
@@ -255,7 +260,9 @@ a doc fix there.
 on any miss:
 
 - `/api/ready` on the platform and accessd
-- a message on `temp-probe.TP-001.telemetry.temperature`
+- each organization's readings, in its own account:
+  `temp-probe.TP-001.telemetry.temperature`, `power-meter.PM-001.telemetry.power`
+  and `turbine-ctl.TC-114.telemetry.generation`
 - heartbeats from all four controllers
 - history's `/api/ready`: every check `ok`, and an inventory with as many
   Things as `stone thing ls` shows Dana. That is 61, not the 60 in
@@ -265,6 +272,13 @@ on any miss:
 - an answer on `history.HIST-01.cmd.metrics.query` (the subject moved under
   the Thing code in services v0.7.0)
 - Grafana's `/api/health`
+- the helpdesk's `/api/ready`, with `nats_ingest` `ok`
+- a ticket Dana publishes on `helpdesk.cmd.tickets.create` in Northwind
+  crosses the managed-org export into MSP and is filed under `northwind`
+- a ticket the admin publishes in MSP is filed under `msp`
+
+Each ticket check publishes again on each try, with a `dedupe_key`, so a
+repeat counts on the first ticket rather than opening another.
 
 Not a badge tap: the access rules tap only in business hours, Chicago time.
 
@@ -285,6 +299,41 @@ Not a badge tap: the access rules tap only in business hours, Chicago time.
   another program. `up.sh` keeps its line until the lock pins that release.
 - **goreman keeps running when one process exits.** A rule-router that died at
   start left the other ten running, and only the check noticed.
+
+### Found in Phase 2
+
+- **The fourth account got no JetStream, and only the platform's log said
+  so.** The platform gives every account a 5 GiB JetStream ceiling, and
+  nats-server reserves each account's ceiling from its own, which is 75% of
+  the free disk. The box had 22 GB free, so 16.5 GB: three tenants took
+  15 GiB, and `msp` was refused with `insufficient storage resources
+  available`. The helpdesk saw `no responders`. `lib.sh` sets
+  `STONE_AGE_NATS_DEFAULT_LIMITS_MAX_JETSTREAM_DISK_STORAGE` to 2 GiB, which
+  applies when an account is made. For the platform itself: a host with
+  little disk and many organizations hits this silently. A readiness check
+  that compares the sum of account ceilings with the server's would have
+  named it (follow-up, not done).
+- **The helpdesk set up its streams once and never again**, and reported
+  `nats_ingest` `ok` while no ticket could arrive. Fixed in the helpdesk
+  (unreleased): it retries each setup until it succeeds, and `nats_ingest`
+  warns while connected with no ticket consumer. Tested against a
+  nats-server restarted with JetStream on: v0.4.0 never recovered, the fix
+  did in 6s. The demo's check asks for `nats_ingest` `ok`.
+- **The platform makes no NATS identity for the init admin** in the operator
+  org. demo-seed makes one for each tenant owner. `up.sh` makes
+  `console-admin` with `msp-console`: subscribe `helpdesk.>`, publish only
+  `helpdesk.cmd.tickets.>`, because in the operator org a publish on
+  `helpdesk.*.cmd.>` files a ticket as any managed organization (the
+  helpdesk contract's README). `stone nats-user create` makes an identity
+  inactive unless given `--active=true`.
+- **`stone auth login` sets up the NATS context only for a membership that
+  already has an identity.** The admin's is linked after it, so `up.sh` runs
+  `nats sync-context` before it waits on the account.
+- **A core publish refused for permissions still exits 0**, because NATS
+  reports the refusal asynchronously. The account wait proves a connection
+  and nothing more, so it publishes on `_INBOX.`, which every role here has.
+- **`stone org get` is not a command**, and v0.14.0 exits 0 for it (fixed in
+  stone-cli `86cdfc9`, unreleased). `up.sh` reads `org ls -o json`.
 
 That is the cross-repo test. It is what keeps the script from rotting: if it
 does not run on a schedule, it will be broken by the next ADR and nobody will
@@ -322,19 +371,17 @@ every night.
    - stone-cli: `-o json` on `stone thing provision`, so the script reads the
      password without parsing the human output. Until then, `up.sh` reads the
      `password:` line.
-   - helpdesk: a `customers` row for the operator org. With NATS configured,
-     helpdesk v0.4.0 requires `nats.org_code` and files relative tickets
-     under a `customers.code` that matches it. `seed-demo` seeds eight
-     customers and none for the operator org. The simplest fix is a
-     `seed-demo --operator-code msp` flag. The alternative is that `up.sh`
-     creates the row through the helpdesk API as a staff admin.
+   - ~~helpdesk: a `customers` row for the operator org.~~ `up.sh` makes it
+     through the helpdesk API as a staff admin, which needs no helpdesk
+     release. A `seed-demo --operator-code msp` flag would drop about fifteen
+     lines from `up.sh`, if wanted later.
    - access-control: the `config/rule-scheduler.yaml` reference in
      `demo/rules/README.md`.
 1. **Northwind end to end.** Platform, rules, `twin`, COLDCHAIN, history,
    Victoria, Grafana, accessd and its controllers. This is the hardest
    organization, and the other two are a subset of it.
-2. **Ironbridge, Galewind, MSP and the helpdesk.** The first two are only
-   creds plus rules.
+2. **Ironbridge, Galewind, MSP and the helpdesk.** Done. The first two are
+   only creds plus rules.
 3. **`--check` and the nightly job.** Then point the READMEs at the script.
 
 ## Answered

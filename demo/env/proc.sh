@@ -32,13 +32,23 @@ platform)
 	exec "$BIN/stone-age" --dir "$PLAT/pb_data" serve --nats --http "$PLATFORM_HTTP"
 	;;
 
-rr-telemetry | rr-access)
+rr-*)
+	# rr-<org> runs that org's telemetry rules, and rr-access access-control's
+	# rules in Northwind. Each as the org owner's console identity.
+	org=${name#rr-} rules=telemetry
+	[[ $org == access ]] && org=northwind rules=access
+	user=
+	for t in $TENANTS; do
+		IFS=: read -r o _ u <<<"$t"
+		[[ $o == "$org" ]] && user=$u
+	done
+	[[ -n $user ]] || die "no organization named $org"
 	after_platform
-	export RR_NATS_CREDSFILE=$NW/console-dana.creds
+	export RR_NATS_CREDSFILE=$DEMO/orgs/$org/$user.creds
 	# The link resolved: rule-router walks --rules without following a link at
 	# its root, and finds no rule files in one.
 	exec "$BIN/rule-router" --config "$REPO/demo/rules/rule-router.yaml" \
-		--rules "$(readlink -f "$NW/rules/${name#rr-}")"
+		--rules "$(readlink -f "$DEMO/orgs/$org/rules/$rules")"
 	;;
 
 accessd)
@@ -56,6 +66,25 @@ accessd)
 		SA_LOGGING_ENCODING=console
 	first_password SA_PLATFORM_PASSWORD ACCESS-01 "$SA_PLATFORM_SESSIONFILE"
 	exec "$BIN/accessd" serve --http "$ACCESSD_HTTP"
+	;;
+
+helpdesk)
+	after_platform
+	cd "$MSP/helpdesk"
+	identity=$(cat "$MSP/HD-01.identity")
+	# The creds stay outside the data directory: PocketBase backups archive all
+	# of it, and the helpdesk refuses a creds path inside it.
+	export HELPDESK_DATA_DIR=$MSP/helpdesk/pb_data \
+		HELPDESK_NATS_URLS=$NATS_SERVER \
+		HELPDESK_NATS_CREDS_FILE=$MSP/helpdesk/creds/helpdesk.creds \
+		HELPDESK_NATS_CODE=HD-01 \
+		HELPDESK_NATS_ORG_CODE=msp \
+		HELPDESK_PLATFORM_URL=http://$PLATFORM_HTTP \
+		HELPDESK_PLATFORM_IDENTITY="$identity" \
+		HELPDESK_PLATFORM_SESSION_FILE=$MSP/helpdesk/creds/platform-session.json \
+		HELPDESK_PLATFORM_ALLOW_INSECURE=true
+	first_password HELPDESK_PLATFORM_PASSWORD HD-01 "$HELPDESK_PLATFORM_SESSION_FILE"
+	exec "$BIN/helpdesk" serve --http "$HELPDESK_HTTP"
 	;;
 
 ctrl-*)
