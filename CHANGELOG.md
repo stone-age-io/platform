@@ -11,6 +11,13 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-20
+
+A new readiness check warns when the organizations' NATS accounts reserve
+more JetStream than the NATS server has, which until now only the server's
+log said. It warns, so `/api/ready` stays 200. Nothing to change in a
+deployment's config.
+
 ### Added
 
 - **Readiness check `nats_jetstream_reservations`.** A standalone nats-server
@@ -23,6 +30,12 @@ and this file starts where the versioned releases do.
   account that does not fit. With the 5 GiB default per organization, that
   is the fourth organization on a disk with 22 GB free. Skipped on a cluster,
   which reserves nothing up front.
+- **`demo/env/`: the whole demo on one Linux box.** `up.sh` fetches every
+  component at the release `versions.lock` pins, checks its sum, and sets up
+  the platform and all four organizations, the MSP helpdesk included.
+  `run.sh` starts the 15 processes, and `run.sh --check` checks them
+  working together, down to a Northwind ticket filed in MSP's helpdesk. It
+  is a development tool, not a deployment: `demo/env/README.md`.
 
 ## [0.28.0] - 2026-12-19
 
