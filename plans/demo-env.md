@@ -165,7 +165,7 @@ Every component now publishes a Linux tarball with a goreleaser
 
 | Component | Repository | Tag | Asset |
 |---|---|---|---|
-| stone-age | stone-age-io/platform | v0.28.0 | `stone-age_0.28.0_linux_amd64.tar.gz` |
+| stone-age | stone-age-io/platform | v0.29.0 | `stone-age_0.29.0_linux_amd64.tar.gz` |
 | stone | stone-age-io/stone-cli | v0.14.0 | `stone_0.14.0_linux_amd64.tar.gz` |
 | rule-router | skeeeon/rule-router | v0.26.0 | `rule-router_0.26.0_linux_amd64.tar.gz` |
 | accessd, access-controller | stone-age-io/access-control | v0.6.0 | `accessd_…`, `access-controller_0.6.0_linux_amd64.tar.gz` |
