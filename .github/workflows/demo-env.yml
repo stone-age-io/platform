@@ -1,0 +1,81 @@
+# The whole demo, end to end, every night (plans/demo-env.md, Phase 3).
+#
+# No repository's own tests run the pieces together, so this is the test that
+# notices when a release elsewhere, or a change to demo/ here, breaks the demo.
+# Nightly, not on every push: per-push CI already takes 11 minutes, and a
+# break found the next morning is soon enough.
+#
+# The platform is built from this commit (PLATFORM_SRC), because demo-seed in
+# the binary and the fixtures in demo/ must come from the same commit, and
+# catching a break before it is released is the point. Every other component
+# is the release demo/env/versions.lock pins, so a sibling's change is tested
+# from the commit that bumps the lock.
+#
+# A failure is the scripts' own output in this run, and demo-env/logs/ as an
+# artifact: each process's output and what up.sh applied.
+name: Demo environment
+
+on:
+  schedule:
+    # Off the hour, which GitHub asks for. 07:17 UTC is overnight in the
+    # demo's time zones, so business-hours rules are quiet: the checks do not
+    # depend on them.
+    - cron: '17 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-env
+  cancel-in-progress: false
+
+jobs:
+  demo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      # Only for the console, which up.sh builds because PLATFORM_SRC is set.
+      # The same pinned major as ci.yml.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+
+      # About 900 MB of release tarballs. up.sh checks every file against
+      # versions.lock whether or not it came from here, so a stale entry
+      # costs a download and nothing else.
+      - uses: actions/cache@v6
+        with:
+          path: demo-env/dl
+          key: demo-env-dl-${{ hashFiles('demo/env/versions.lock') }}
+          restore-keys: demo-env-dl-
+
+      - name: shellcheck
+        run: shellcheck -x demo/env/*.sh
+
+      - name: up.sh
+        env:
+          PLATFORM_SRC: ${{ github.workspace }}
+        run: demo/env/up.sh
+
+      - name: run.sh --check
+        run: demo/env/run.sh --check
+
+      # The logs only. demo-env/secrets and each organization's creds stay on
+      # the runner: they are throwaway, but nothing needs them to read a failure.
+      - name: Keep the logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: demo-env-logs
+          path: demo-env/logs/
+          retention-days: 14

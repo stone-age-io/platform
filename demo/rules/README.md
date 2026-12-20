@@ -1,5 +1,9 @@
 # Live demo telemetry (rule-router)
 
+[`demo/env/up.sh`](../env/README.md) and `run.sh` do every step on this page,
+for all three organizations, on one Linux box. This page says what those steps
+are and why. Where the two disagree, the script is right: it runs every night.
+
 `stone-age demo-seed` fills the console with inventory, but a dashboard needs a
 stream of readings. These [rule-router](https://github.com/skeeeon/rule-router)
 rules put that traffic on the bus, on the exact subjects the seeded things

@@ -1,6 +1,8 @@
 # Plan: the whole demo, end to end, from one script
 
-Status: **Phases 1 and 2 done** (`demo/env/`): the platform, all three
+Status: **Phases 1 and 2 done** (`demo/env/`), and Phase 3 is in: the
+nightly job (`.github/workflows/demo-env.yml`) and the README pointers.
+Phases 1 and 2 cover the platform, all three
 tenant organizations, and the helpdesk in MSP. On a fresh Ubuntu 24.04 box
 (2 CPUs, 3 GB), from an empty `demo-env` with downloads cached, `up.sh`
 takes 1m44s, and `run.sh --check` starts fifteen processes and passes all
@@ -180,9 +182,11 @@ Every component now publishes a Linux tarball with a goreleaser
 re-tagged release is refused. Updating the lock is a commit, like a `go.mod`
 bump.
 
-**The platform is built from this checkout by default**, not downloaded.
-The fixtures in `demo/` and the `demo-seed` in the binary have to come from
-the same commit, and the script lives beside the fixtures.
+**The platform comes from its release by default, and from this checkout in
+the nightly job.** The fixtures in `demo/` and the `demo-seed` in the binary
+should come from the same commit, but a checkout build needs Node for the
+console. So by hand the pinned release is the default and `PLATFORM_SRC=.`
+builds this commit, and the nightly job always sets it, so it tests `main`.
 
 For development, an environment variable per component builds it from a
 sibling checkout instead:
@@ -252,9 +256,9 @@ access rule-router, accessd, four controllers, VictoriaMetrics, VictoriaLogs,
 history, Grafana and the helpdesk. That is fifteen processes.
 
 The access rule-router uses `demo/rules/rule-router.yaml` from this
-repository. Access-control's `demo/rules/README.md` names a
-`config/rule-scheduler.yaml` that no longer exists in that repository. That is
-a doc fix there.
+repository. Access-control's demo pages name `config/rule-scheduler.yaml`,
+which is rule-router's own example config, in rule-router's repository. They
+now say so, with a path to a rule-router checkout beside access-control.
 
 `run.sh --check` starts them, then waits for each of these, and exits non-zero
 on any miss:
@@ -339,7 +343,7 @@ Not a badge tap: the access rules tap only in business hours, Chicago time.
 That is the cross-repo test. It is what keeps the script from rotting: if it
 does not run on a schedule, it will be broken by the next ADR and nobody will
 know. A nightly job is enough. It does not belong in the per-push CI, which
-already takes 11 minutes.
+already takes 11 minutes. It is `.github/workflows/demo-env.yml` (Phase 3).
 
 ## Deliberately not built
 
@@ -376,14 +380,19 @@ every night.
      through the helpdesk API as a staff admin, which needs no helpdesk
      release. A `seed-demo --operator-code msp` flag would drop about fifteen
      lines from `up.sh`, if wanted later.
-   - access-control: the `config/rule-scheduler.yaml` reference in
-     `demo/rules/README.md`.
+   - ~~access-control: the `config/rule-scheduler.yaml` reference in
+     `demo/rules/README.md`.~~ Not missing: it is rule-router's own config.
+     The demo pages now say whose file it is (Phase 3).
 1. **Northwind end to end.** Platform, rules, `twin`, COLDCHAIN, history,
    Victoria, Grafana, accessd and its controllers. This is the hardest
    organization, and the other two are a subset of it.
 2. **Ironbridge, Galewind, MSP and the helpdesk.** Done. The first two are
    only creds plus rules.
-3. **`--check` and the nightly job.** Then point the READMEs at the script.
+3. **`--check` and the nightly job.** Done. `.github/workflows/demo-env.yml`
+   runs `up.sh` and `run.sh --check` at 07:17 UTC on a fresh runner, with the
+   platform built from `main` and the download cache keyed on
+   `versions.lock`. The four demo READMEs, here and in access-control, open
+   by saying the script does their steps.
 
 ## Answered
 

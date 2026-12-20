@@ -1,5 +1,9 @@
 # History for the Northwind demo
 
+[`demo/env/up.sh`](../env/README.md) and `run.sh` do every step on this page,
+on one Linux box, with the rest of the demo. This page says what those steps
+are and why. Where the two disagree, the script is right: it runs every night.
+
 Keeps Northwind's readings, events and twin values, so a chart can reach back
 further than a stream holds and a report can group by location. It is one
 stream, one VictoriaMetrics, one VictoriaLogs and one history service, all for

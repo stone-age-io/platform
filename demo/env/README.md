@@ -137,3 +137,13 @@ release's own checksums file, and commit it.
 
 It does not wait for a badge tap: the access rules tap only in business hours,
 Chicago time.
+
+### Every night
+
+`.github/workflows/demo-env.yml` runs `up.sh` and `run.sh --check` on a
+fresh GitHub runner every night at 07:17 UTC, and on demand from the Actions
+tab. It builds the platform from `main` (`PLATFORM_SRC`), so a change to
+`demo/` or to `demo-seed` is tested before it is released, and takes every
+other component from `versions.lock`. A failed run keeps `demo-env/logs/` as
+an artifact for 14 days. GitHub emails a failed scheduled run to whoever last
+changed its schedule.
