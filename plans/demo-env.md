@@ -169,7 +169,7 @@ Every component now publishes a Linux tarball with a goreleaser
 | stone | stone-age-io/stone-cli | v0.14.0 | `stone_0.14.0_linux_amd64.tar.gz` |
 | rule-router | skeeeon/rule-router | v0.26.0 | `rule-router_0.26.0_linux_amd64.tar.gz` |
 | accessd, access-controller | stone-age-io/access-control | v0.6.0 | `accessd_…`, `access-controller_0.6.0_linux_amd64.tar.gz` |
-| helpdesk | stone-age-io/helpdesk | v0.4.0 | `helpdesk_0.4.0_linux_amd64.tar.gz` |
+| helpdesk | stone-age-io/helpdesk | v0.4.1 | `helpdesk_0.4.1_linux_amd64.tar.gz` |
 | history | stone-age-io/services | v0.7.0 | `history_0.7.0_linux_amd64.tar.gz` |
 | VictoriaMetrics, VictoriaLogs | VictoriaMetrics | v1.151.0, v1.56.0 | the versions services' CI tests against |
 | Grafana OSS | grafana | 13.4.0 | tried in `demo/history/README.md` |
@@ -260,9 +260,10 @@ a doc fix there.
 on any miss:
 
 - `/api/ready` on the platform and accessd
-- each organization's readings, in its own account:
-  `temp-probe.TP-001.telemetry.temperature`, `power-meter.PM-001.telemetry.power`
-  and `turbine-ctl.TC-114.telemetry.generation`
+- each organization's rule-router, in its own account:
+  `temp-probe.TP-001.telemetry.temperature`, `power-meter.PM-001.heartbeat`
+  and `turbine-ctl.TC-114.telemetry.generation`. PM-001's readings follow the
+  shift, so a weekend afternoon has none; its heartbeat runs at all hours
 - heartbeats from all four controllers
 - history's `/api/ready`: every check `ok`, and an inventory with as many
   Things as `stone thing ls` shows Dana. That is 61, not the 60 in
@@ -314,8 +315,8 @@ Not a badge tap: the access rules tap only in business hours, Chicago time.
   check `nats_jetstream_reservations` (unreleased) now warns when the
   accounts' ceilings add up to more than the server's.
 - **The helpdesk set up its streams once and never again**, and reported
-  `nats_ingest` `ok` while no ticket could arrive. Fixed in the helpdesk
-  (unreleased): it retries each setup until it succeeds, and `nats_ingest`
+  `nats_ingest` `ok` while no ticket could arrive. Fixed in helpdesk
+  v0.4.1, which the demo pins: it retries each setup until it succeeds, and `nats_ingest`
   warns while connected with no ticket consumer. Tested against a
   nats-server restarted with JetStream on: v0.4.0 never recovered, the fix
   did in 6s. The demo's check asks for `nats_ingest` `ok`.

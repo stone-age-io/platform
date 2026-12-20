@@ -122,7 +122,9 @@ vl_has_events() {
 
 check "platform ready" 120 ready "$PLATFORM_HTTP" .ready
 check "northwind rule-router: TP-001 reads every 5s" 60 heard northwind temp-probe.TP-001.telemetry.temperature 15 1
-check "ironbridge rule-router: PM-001 reads every 5s" 60 heard ironbridge power-meter.PM-001.telemetry.power 15 1
+# PM-001's readings follow the shift (weekdays 06-21 New York, and every 15s
+# overnight), so none arrive on a weekend afternoon. Its heartbeat never stops.
+check "ironbridge rule-router: PM-001 heartbeats every 30s" 90 heard ironbridge power-meter.PM-001.heartbeat 40 1
 check "galewind rule-router: TC-114 reads every 5s" 60 heard galewind turbine-ctl.TC-114.telemetry.generation 15 1
 check "accessd ready" 120 ready "$ACCESSD_HTTP" .ready
 check "four controllers heartbeating" 90 heard northwind 'acc.*.heartbeat.ctrl.*' 40 4

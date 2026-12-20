@@ -22,7 +22,7 @@ rule-router        release  v0.26.0   https://github.com/skeeeon/rule-router/rel
 accessd            release  v0.6.0    https://github.com/stone-age-io/access-control/releases/download/v0.6.0/accessd_0.6.0_linux_amd64.tar.gz                      sha256:b1e23780d3e51835b779c0cea1ca08a3abeab48ebb9c4e4b185c5cf02a5ae414
 access-controller  release  v0.6.0    https://github.com/stone-age-io/access-control/releases/download/v0.6.0/access-controller_0.6.0_linux_amd64.tar.gz            sha256:f2465df9929f87d10dd43400b87882bad73ad97ad1877e737e7c995515561e92
 history            release  v0.7.0    https://github.com/stone-age-io/services/releases/download/v0.7.0/history_0.7.0_linux_amd64.tar.gz                            sha256:3061d96035a89677823e7a6a591cc60c8b95c869525b66c57a714a21b2f602fb
-helpdesk           release  v0.4.0    https://github.com/stone-age-io/helpdesk/releases/download/v0.4.0/helpdesk_0.4.0_linux_amd64.tar.gz                           sha256:40120fd443d8d47b22daedf25acaaa9d203573b5a14c6779c1580aae621d9a6d
+helpdesk           release  v0.4.1    https://github.com/stone-age-io/helpdesk/releases/download/v0.4.1/helpdesk_0.4.1_linux_amd64.tar.gz                           sha256:17e90eb0c395b5ef7f9e3cd9487b344fe41bc53659de96edb403cd482ff0d4ce
 victoria-metrics   release  v1.151.0  https://github.com/VictoriaMetrics/VictoriaMetrics/releases/download/v1.151.0/victoria-metrics-linux-amd64-v1.151.0.tar.gz   sha256:629bd538bdccaae6cb6c33fd6d387387abf5b6c00f2a99667407ad6085db1c91
 victoria-logs      release  v1.56.0   https://github.com/VictoriaMetrics/VictoriaLogs/releases/download/v1.56.0/victoria-logs-linux-amd64-v1.56.0.tar.gz              sha256:6b6dd5d6a19ea0402d1919a5326061b17203612b6d393574c4458920d179a69f
 grafana            release  13.4.0    https://dl.grafana.com/oss/release/grafana-13.4.0.linux-amd64.tar.gz                                                            sha256:536489fe267a1679697abd4b389223e0ed3a58a94837590ca4cf422ffe8c8d23
@@ -30,6 +30,6 @@ vl-datasource      release  v0.36.1   https://github.com/VictoriaMetrics/victori
 
 access-control     source   v0.6.0    https://github.com/stone-age-io/access-control.git    commit:0b62582d3ac0fec06fcf4a51b69d636d1148a14a
 services           source   v0.7.0    https://github.com/stone-age-io/services.git          commit:63a4ebc81aadfb10d2df631c9590d7a132017ded
-helpdesk           source   v0.4.0    https://github.com/stone-age-io/helpdesk.git          commit:b7a1010f74ceffa7a415f9d29e0041a86466a41f
+helpdesk           source   v0.4.1    https://github.com/stone-age-io/helpdesk.git          commit:662b25d2c8ca713d76ed4d121fa1d3e0e59f3092
 
 goreman            go       v0.3.19   github.com/mattn/goreman                              -
