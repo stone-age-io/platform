@@ -163,12 +163,12 @@ the script.
 ### Releases are pinned, and a sibling checkout can stand in
 
 Every component now publishes a Linux tarball with a goreleaser
-`checksums.txt`. As of 19 December 2026:
+`checksums.txt`. As of 20 December 2026:
 
 | Component | Repository | Tag | Asset |
 |---|---|---|---|
 | stone-age | stone-age-io/platform | v0.29.0 | `stone-age_0.29.0_linux_amd64.tar.gz` |
-| stone | stone-age-io/stone-cli | v0.14.0 | `stone_0.14.0_linux_amd64.tar.gz` |
+| stone | stone-age-io/stone-cli | v0.14.1 | `stone_0.14.1_linux_amd64.tar.gz` |
 | rule-router | skeeeon/rule-router | v0.26.0 | `rule-router_0.26.0_linux_amd64.tar.gz` |
 | accessd, access-controller | stone-age-io/access-control | v0.6.0 | `accessd_…`, `access-controller_0.6.0_linux_amd64.tar.gz` |
 | helpdesk | stone-age-io/helpdesk | v0.4.1 | `helpdesk_0.4.1_linux_amd64.tar.gz` |
@@ -294,7 +294,7 @@ Not a badge tap: the access rules tap only in business hours, Chicago time.
   bucket commands are `stone kv bucket`. Cobra prints a group's help and
   returns nil for an unknown word below the root, so `up.sh` took
   `js bucket info twin` for "the bucket exists" and never made it. Fixed in
-  stone-cli `86cdfc9` (unreleased): an unknown word under a group exits 1.
+  stone-cli v0.14.1: an unknown word under a group exits 1.
 - **rule-router finds no rules through a link.** It walks `--rules` without
   following a symbolic link at its root. `proc.sh` passes the link resolved.
 - **history's credential keeper does not create its directory**, and retries
@@ -339,7 +339,7 @@ Not a badge tap: the access rules tap only in business hours, Chicago time.
   reports the refusal asynchronously. The account wait proves a connection
   and nothing more, so it publishes on `_INBOX.`, which every role here has.
 - **`stone org get` is not a command**, and v0.14.0 exits 0 for it (fixed in
-  stone-cli `86cdfc9`, unreleased). `up.sh` reads `org ls -o json`.
+  stone-cli v0.14.1). `up.sh` reads `org ls -o json`.
 
 That is the cross-repo test. It is what keeps the script from rotting: if it
 does not run on its own, it will be broken by the next ADR and nobody will
