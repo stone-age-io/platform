@@ -48,7 +48,9 @@ It holds `telemetry` and `evt` for the kinds the Northwind rules publish. It
 never holds `heartbeat` or `cmd`: a stream on a `cmd` subject answers every
 request with its own ack, ahead of the device. Its seven-day `max_age` is how
 long a store can be down before the history has a gap. The rules put about 55
-messages a minute in it, about 80 MB over seven days.
+messages a minute in it, about 80 MB over seven days. Its `max_bytes` is
+256 MiB, and NATS takes all of it from the organization's JetStream limit
+(1 GiB by default) when the stream is created.
 
 **2. The history Thing.** The services contract adds the `history` Thing Type
 and NATS role. Then provision the Thing:

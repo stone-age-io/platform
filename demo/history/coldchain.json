@@ -16,6 +16,6 @@
   "discard": "old",
   "num_replicas": 1,
   "max_age": 604800000000000,
-  "max_bytes": 1073741824,
+  "max_bytes": 268435456,
   "duplicate_window": 120000000000
 }

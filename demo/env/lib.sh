@@ -50,14 +50,6 @@ CONTROLLERS="ctrl-kc-dc1-1:KC-DC1 ctrl-kc-dc1-2:KC-DC1 ctrl-kc-office-1:KC-OFFIC
 # serve alike. --nats-config is serve's flag only.
 export STONE_AGE_NATS_EMBEDDED_CONFIG=$PLAT/nats-config/nats.conf
 
-# Each organization's JetStream disk ceiling, applied when its account is
-# made, so it matters from init on. The default is 5 GiB, and nats-server
-# reserves every account's ceiling from its own, which is 75% of the free
-# disk. On a disk with less than about 27 GB free the fourth account (msp)
-# is refused JetStream, which only the platform's log says, and the helpdesk
-# sees "no responders". The demo's streams hold far less than 2 GiB.
-export STONE_AGE_NATS_DEFAULT_LIMITS_MAX_JETSTREAM_DISK_STORAGE=2147483648
-
 log() { printf '==> %s\n' "$*" >&2; }
 note() { printf '    %s\n' "$*" >&2; }
 die() { printf 'demo: %s\n' "$*" >&2; exit 1; }

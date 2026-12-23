@@ -163,15 +163,15 @@ the script.
 ### Releases are pinned, and a sibling checkout can stand in
 
 Every component now publishes a Linux tarball with a goreleaser
-`checksums.txt`. As of 20 December 2026:
+`checksums.txt`. As of 23 December 2026:
 
 | Component | Repository | Tag | Asset |
 |---|---|---|---|
-| stone-age | stone-age-io/platform | v0.29.0 | `stone-age_0.29.0_linux_amd64.tar.gz` |
+| stone-age | stone-age-io/platform | v0.30.0 | `stone-age_0.30.0_linux_amd64.tar.gz` |
 | stone | stone-age-io/stone-cli | v0.14.1 | `stone_0.14.1_linux_amd64.tar.gz` |
 | rule-router | skeeeon/rule-router | v0.26.0 | `rule-router_0.26.0_linux_amd64.tar.gz` |
-| accessd, access-controller | stone-age-io/access-control | v0.6.0 | `accessd_…`, `access-controller_0.6.0_linux_amd64.tar.gz` |
-| helpdesk | stone-age-io/helpdesk | v0.4.1 | `helpdesk_0.4.1_linux_amd64.tar.gz` |
+| accessd, access-controller | stone-age-io/access-control | v0.6.1 | `accessd_…`, `access-controller_0.6.1_linux_amd64.tar.gz` |
+| helpdesk | stone-age-io/helpdesk | v0.4.2 | `helpdesk_0.4.2_linux_amd64.tar.gz` |
 | history | stone-age-io/services | v0.7.0 | `history_0.7.0_linux_amd64.tar.gz` |
 | VictoriaMetrics, VictoriaLogs | VictoriaMetrics | v1.151.0, v1.56.0 | the versions services' CI tests against |
 | Grafana OSS | grafana | 13.4.0 | tried in `demo/history/README.md` |
@@ -317,8 +317,12 @@ Not a badge tap: the access rules tap only in business hours, Chicago time.
   `STONE_AGE_NATS_DEFAULT_LIMITS_MAX_JETSTREAM_DISK_STORAGE` to 2 GiB, which
   applies when an account is made. For the platform itself: a host with
   little disk and many organizations hits this silently. The readiness
-  check `nats_jetstream_reservations` (unreleased) now warns when the
-  accounts' ceilings add up to more than the server's.
+  check `nats_jetstream_reservations` (v0.29.0) now warns when the
+  accounts' ceilings add up to more than the server's. Platform v0.30.0
+  lowers the default to 1 GiB, so `lib.sh` no longer sets it. `COLDCHAIN`
+  went from 1 GiB to 256 MiB with it: NATS takes a stream's whole
+  `max_bytes` from the account's limit, so at 1 GiB no other stream or
+  bucket fitted beside it.
 - **The helpdesk set up its streams once and never again**, and reported
   `nats_ingest` `ok` while no ticket could arrive. Fixed in helpdesk
   v0.4.1, which the demo pins: it retries each setup until it succeeds, and `nats_ingest`

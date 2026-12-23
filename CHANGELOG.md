@@ -11,6 +11,13 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The demo's `COLDCHAIN` stream is 256 MiB, not 1 GiB.** NATS takes a
+  stream's whole `max_bytes` from the organization's JetStream limit when it is
+  created. At v0.30.0's 1 GiB default the stream took all of it, and every
+  later stream or KV bucket in Northwind was refused.
+
 ## [0.30.0] - 2026-12-23
 
 PocketBase v0.43.3, which fixes a security issue in how files are handled:
@@ -3998,7 +4005,9 @@ repository public. Each of these was reproduced before being fixed.
 - `scripts/test-authz.sh` grew from 135 to 147 checks, covering the membership
   lifecycle, the code uniqueness constraint, and the frozen leaf-node code.
 
-[Unreleased]: https://github.com/stone-age-io/platform/compare/v0.28.0...HEAD
+[Unreleased]: https://github.com/stone-age-io/platform/compare/v0.30.0...HEAD
+[0.30.0]: https://github.com/stone-age-io/platform/compare/v0.29.0...v0.30.0
+[0.29.0]: https://github.com/stone-age-io/platform/compare/v0.28.0...v0.29.0
 [0.28.0]: https://github.com/stone-age-io/platform/compare/v0.27.0...v0.28.0
 [0.27.0]: https://github.com/stone-age-io/platform/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/stone-age-io/platform/compare/v0.25.0...v0.26.0

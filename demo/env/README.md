@@ -88,10 +88,6 @@ demo-env/
   which may watch `helpdesk.>` and file tickets only as MSP itself. The
   helpdesk's seed has no customer for MSP, so up.sh adds one, code `msp`,
   for the tickets MSP files.
-- **Every account's JetStream ceiling is 2 GiB, not the platform's 5 GiB.**
-  nats-server reserves each account's ceiling from its own, 75% of the free
-  disk, so with 5 GiB a disk with less than about 27 GB free refuses the
-  fourth account (`lib.sh`).
 - **The rules are links**, so an edit in `demo/rules/northwind` is what runs
   on the next start.
 
