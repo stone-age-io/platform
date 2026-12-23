@@ -18,6 +18,13 @@ and this file starts where the versioned releases do.
   created. At v0.30.0's 1 GiB default the stream took all of it, and every
   later stream or KV bucket in Northwind was refused.
 
+### Security
+
+- **`postcss-selector-parser` 7.1.8** (from 7.1.6) closes a CPU exhaustion
+  advisory. Only the console's build uses it, and the built console is
+  identical byte for byte, so a running deployment needs nothing. It stays
+  pinned exactly, because 7.2.0 breaks selectors under Tailwind 3.
+
 ## [0.30.0] - 2026-12-23
 
 PocketBase v0.43.3, which fixes a security issue in how files are handled:

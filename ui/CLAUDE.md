@@ -44,7 +44,7 @@ pass must not move these:
   `ui/tailwind.config.js`.
 - **TypeScript 6.** TS 7 no longer exposes the `./lib/tsc` subpath `vue-tsc`
   resolves, so `npm run build` dies before type checking.
-- **`postcss-selector-parser` exactly 7.1.6**, through `overrides` (a security
+- **`postcss-selector-parser` exactly 7.1.8**, through `overrides` (a security
   fix under Tailwind 3). 7.2.0 double-escapes selectors under Tailwind 3, so
   every `disabled:` and `focus:` utility stops matching while every check stays
   green. To move it, build before and after and compare the CSS files byte for
