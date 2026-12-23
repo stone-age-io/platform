@@ -85,7 +85,7 @@ The edge agent is a separate repo — [stone-age-io/agent](https://github.com/st
 ## Tech Stack
 
 ### Backend
-- **Go 1.27.4** with PocketBase 0.41.1, imported as `ganigeorgiev.com/pocketbase/pocketbase`
+- **Go 1.27.5** with PocketBase 0.43.3, imported as `ganigeorgiev.com/pocketbase/pocketbase`
   (so are `dbx` and `ozzo-validation`). The GitHub repository is archived and
   its last release there is v0.40.6. Never re-add a `github.com/pocketbase/...`
   import: Go treats it as an unrelated module, and a build with both has two
@@ -185,9 +185,10 @@ The browse row is the only one in this table that the API rules do **not**
 enforce — see the read-scope note below. Every other row is a rule.
 
 `owner` and `admin` are deliberately identical in the rules — the only difference
-is that an owner cannot leave their own organization. Every other role can: the
-`memberships` delete rule has a "my own row" branch that names every role but
-`owner`, and the console (`ui/src/stores/auth.ts`) offers no owner the button.
+is that the console (`ui/src/stores/auth.ts`) does not let an owner leave their own
+organization. That is a console guard, not a rule: the `memberships` delete rule's
+"my own row" branch leaves out `owner`, but its owner/admin branch lets an owner
+delete any membership in the organization, their own included.
 Editing the **organization record itself is a platform-operator action, not an
 owner one**: it carries the tenancy flags (`managed`, `is_operator_org`,
 `is_system_org`) and drives NATS account and Nebula CA provisioning, so no

@@ -64,6 +64,14 @@ config is written where --nats-config points, so 'serve --nats' with the same
 				return
 			}
 
+			// Before the prompts, while stopping still costs nothing: setting a
+			// key later does not encrypt what these steps are about to store.
+			for _, key := range []string{"nats.encryption_key", "nebula.encryption_key"} {
+				if viper.GetString(key) == "" {
+					log.Printf("⚠️  %s is not set: its private keys will be stored in plaintext, and setting it later does not encrypt them. For real data, stop and set it first (32 characters).", key)
+				}
+			}
+
 			email, _ := cmd.Flags().GetString("email")
 			orgName, _ := cmd.Flags().GetString("org")
 			operatorOrgName, _ := cmd.Flags().GetString("operator-org")

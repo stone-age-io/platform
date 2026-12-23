@@ -11,6 +11,18 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+### Security
+
+- **PocketBase v0.43.3** (from v0.41.1). v0.43.2 fixes a security issue in how
+  it handles files, and this platform stores photos, floor plans, avatars and
+  logos.
+
+### Added
+
+- **`init` warns when an encryption key is not set.** Setting one later does
+  not encrypt what `init` already stored, and until now only `/api/ready` said
+  the keys were missing. It warns and carries on.
+
 ### Changed
 
 - **A new organization gets 1 GiB of JetStream disk, not 5 GiB.** A standalone
