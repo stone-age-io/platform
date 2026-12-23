@@ -19,8 +19,8 @@ import (
 // account that does not fit. The refusal is in the server's log only. That account's clients get "no
 // responders" for every KV and stream request, so its twins and its helpdesk
 // stop with nothing in the console to say why. The maximum, when nats.conf sets
-// none, is 75% of the free disk, so a small disk and the 5 GiB default per
-// organization meet at the fourth organization.
+// none, is 75% of the free disk, so a small disk runs out after a few
+// organizations: at 5 GiB each, 22 GB free has room for three.
 //
 // First-hand: the limits are the account JWTs in this database, the ones this
 // platform signs and pushes, and the maximum is the server's own JSZ answer to

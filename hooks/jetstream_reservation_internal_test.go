@@ -7,7 +7,7 @@ import (
 	"platform/internal/health"
 )
 
-// The demo box's numbers: four organizations at the 5 GiB default on a server
+// The demo box's numbers: four organizations at 5 GiB each on a server
 // that has 16.5 GiB. Whether the server really refuses the fourth is pinned
 // against a real nats-server in internal/health (TestServerRefusesTheAccountThatDoesNotFit).
 func TestJetStreamReservationWarnsWhenAccountsDoNotFit(t *testing.T) {

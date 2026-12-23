@@ -104,7 +104,7 @@ func setDefaults() {
 	viper.SetDefault("nats.default_limits.max_connections", 100)
 	viper.SetDefault("nats.default_limits.max_subscriptions", 5000)
 	viper.SetDefault("nats.default_limits.max_payload", 1048576)
-	viper.SetDefault("nats.default_limits.max_jetstream_disk_storage", 5*1024*1024*1024)
+	viper.SetDefault("nats.default_limits.max_jetstream_disk_storage", 1024*1024*1024)
 	viper.SetDefault("nats.default_limits.max_jetstream_memory_storage", 64*1024*1024)
 	// Off by default: the normal topology is a separate nats-server. See --nats.
 	viper.SetDefault("nats.embedded", false)

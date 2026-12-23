@@ -138,7 +138,7 @@ func NewApp(dataDir string) (*pocketbase.PocketBase, error) {
 		NatsMaxConnections:            100,
 		NatsMaxSubscriptions:          5000,
 		NatsMaxPayload:                1048576,
-		NatsMaxJetStreamDiskStorage:   5 * 1024 * 1024 * 1024,
+		NatsMaxJetStreamDiskStorage:   1024 * 1024 * 1024,
 		NatsMaxJetStreamMemoryStorage: 64 * 1024 * 1024,
 		NebulaDefaultCAValidityYears:  5,
 	})

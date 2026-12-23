@@ -11,6 +11,15 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+### Changed
+
+- **A new organization gets 1 GiB of JetStream disk, not 5 GiB.** A standalone
+  nats-server reserves the whole limit for each account, so at 5 GiB a disk
+  with 22 GB free had room for three organizations. Existing organizations
+  keep the limit they have. A deployment that sets
+  `nats.default_limits.max_jetstream_disk_storage` is not affected; to keep
+  5 GiB for new organizations, set it to `5368709120`.
+
 ## [0.29.0] - 2026-12-20
 
 A new readiness check warns when the organizations' NATS accounts reserve
