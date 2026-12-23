@@ -11,6 +11,13 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-23
+
+PocketBase v0.43.3, which fixes a security issue in how files are handled:
+upgrade every deployment. A new organization now gets 1 GiB of JetStream
+disk instead of 5 GiB. Existing organizations keep their limit, and there is
+nothing to change in a deployment's config.
+
 ### Security
 
 - **PocketBase v0.43.3** (from v0.41.1). v0.43.2 fixes a security issue in how
