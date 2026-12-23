@@ -282,10 +282,6 @@ fi
 # The rules stay in their repositories, linked into the org's directory, so
 # an edit there is what runs.
 mkdir -p "$NW/rules" "$NW/history/vm" "$NW/history/vl" "$NW/history/grafana"
-# history v0.7.0's keeper writes its creds into this directory but does not
-# create it (accessd creates its own). Fixed in services after v0.7.0. Drop
-# this line once versions.lock pins a release with the fix.
-install -d -m 700 "$NW/history/creds"
 ln -sfn "$REPO/demo/rules/northwind" "$NW/rules/telemetry"
 ln -sfn "$ACCESS_DIR/demo/rules" "$NW/rules/access"
 
