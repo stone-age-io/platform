@@ -110,7 +110,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useWidgetDataStore } from '@/stores/widgetData'
 import { formatColumnValue } from '@/utils/format'
 import { missedSince, newestFirst } from '@/utils/bufferView'
-import { JSONPath } from 'jsonpath-plus'
+import { extractJsonPath } from '@/utils/jsonPath'
 import ResponsiveList, { type Column } from '@/components/ui/ResponsiveList.vue'
 import JsonViewer from '@/components/common/JsonViewer.vue'
 import type { WidgetConfigOf, TableColumn } from '@/types/dashboard'
@@ -163,11 +163,8 @@ function extractValue(msg: BufferedMessage, col: TableColumn): any {
   if (path === '__timestamp__') return msg.timestamp
   const m = SUBJECT_TOKEN_RE.exec(path)
   if (m) return msg.subject?.split('.')[Number(m[1])]
-  try {
-    return JSONPath({ path, json: msg.value, wrap: false })
-  } catch {
-    return null
-  }
+  // A column with no path yet is empty, not the whole payload.
+  return path ? extractJsonPath(msg.value, path) : undefined
 }
 
 // "x ago" cells go stale on a quiet stream: the rows only recompute when data

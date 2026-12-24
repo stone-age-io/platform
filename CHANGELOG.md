@@ -17,6 +17,9 @@ and this file starts where the versioned releases do.
   stream's whole `max_bytes` from the organization's JetStream limit when it is
   created. At v0.30.0's 1 GiB default the stream took all of it, and every
   later stream or KV bucket in Northwind was refused.
+- **Dashboard tables show 0 and false.** When the whole value was `0` or
+  `false`, as twin values often are, KV Table and Stream Table showed `-` and a
+  KV Value widget with the path `$` said the path was not found.
 
 ### Security
 

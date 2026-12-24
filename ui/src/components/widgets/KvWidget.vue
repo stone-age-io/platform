@@ -93,6 +93,7 @@ import { ref, computed, watch } from 'vue'
 import { useNatsStore } from '@/stores/nats'
 import { useDashboardStore } from '@/stores/dashboard'
 import { JSONPath } from 'jsonpath-plus'
+import { isWholePayload } from '@/utils/jsonPath'
 import JsonViewer from '@/components/common/JsonViewer.vue'
 import WidgetStateOverlay from '@/components/dashboard/WidgetStateOverlay.vue'
 import { useThresholds } from '@/composables/useThresholds'
@@ -166,10 +167,12 @@ const error = computed(() => {
 
 const processedValue = computed(() => {
   if (!hasValue.value) return null
-  if (resolvedConfig.value.jsonPath && wasJson.value) {
+  // Not extractJsonPath: it gives null for a path that throws, and here that
+  // must read as "path not found", not as a stored null.
+  if (!isWholePayload(resolvedConfig.value.jsonPath) && wasJson.value) {
     try {
       return JSONPath({
-        path: resolvedConfig.value.jsonPath,
+        path: resolvedConfig.value.jsonPath!,
         json: kvData.value,
         wrap: false
       })

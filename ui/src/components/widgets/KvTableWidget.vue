@@ -119,7 +119,7 @@ import { useDashboardStore } from '@/stores/dashboard'
 import { useNatsKvWatcher, type KvRow } from '@/composables/useNatsKvWatcher'
 import { resolveTemplate } from '@/utils/variables'
 import { formatColumnValue } from '@/utils/format'
-import { JSONPath } from 'jsonpath-plus'
+import { extractJsonPath } from '@/utils/jsonPath'
 import ResponsiveList, { type Column } from '@/components/ui/ResponsiveList.vue'
 import JsonViewer from '@/components/common/JsonViewer.vue'
 import WidgetStateOverlay from '@/components/dashboard/WidgetStateOverlay.vue'
@@ -178,11 +178,8 @@ function extractValue(row: KvRow, col: TableColumn): any {
   if (path === '__revision__') return row.revision
   if (path === '__timestamp__') return row.timestamp
 
-  try {
-    return JSONPath({ path, json: row.data, wrap: false })
-  } catch {
-    return null
-  }
+  // A column with no path yet is empty, not the whole value.
+  return path ? extractJsonPath(row.data, path) : undefined
 }
 
 // "x ago" cells only recompute when a key changes, so on a quiet bucket they
