@@ -172,6 +172,8 @@ if (import.meta.env.DEV) {
 const router = createRouter({
   history: createWebHistory(),
   routes,
+  // Without this a new page opens as far down as the last one was scrolled.
+  scrollBehavior: (_to, _from, savedPosition) => savedPosition ?? { top: 0 },
 })
 
 // Vue Router 5 deprecates next() (VUE_ROUTER_R0025): return a path to redirect,
