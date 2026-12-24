@@ -6,6 +6,7 @@ import { usePagination } from '@/composables/usePagination'
 import { useServerSearch } from '@/composables/useServerSearch'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
+import { copyToClipboard } from '@/utils/clipboard'
 import { useConfirm } from '@/composables/useConfirm'
 import { pb } from '@/utils/pb'
 import { formatRelativeTime } from '@/utils/format'
@@ -137,16 +138,6 @@ function isExpired(invite: Invitation): boolean {
 
 function toggleToken(id: string) {
   visibleTokens.value[id] = !visibleTokens.value[id]
-}
-
-async function copyToken(token?: string) {
-  if (!token) return
-  try {
-    await navigator.clipboard.writeText(token)
-    toast.success('Token copied to clipboard')
-  } catch (err) {
-    toast.error('Failed to copy token')
-  }
 }
 
 // The API rules scope the list to the current organization.
@@ -439,7 +430,7 @@ onMounted(() => {
                 <component :is="visibleTokens[item.id] ? EyeOff : Eye" :size="14" />
               </button>
               <button 
-                @click="copyToken(item.token)" 
+                @click="copyToClipboard(item.token!, 'Token')" 
                 class="btn btn-ghost btn-xs join-item"
                 title="Copy"
               >
@@ -457,7 +448,7 @@ onMounted(() => {
             <button @click="toggleToken(item.id)" class="btn btn-ghost btn-xs">
               <component :is="visibleTokens[item.id] ? EyeOff : Eye" :size="14" />
             </button>
-            <button @click="copyToken(item.token)" class="btn btn-ghost btn-xs">
+            <button @click="copyToClipboard(item.token!, 'Token')" class="btn btn-ghost btn-xs">
               <CopyIcon :size="16" class="inline-block shrink-0" />
             </button>
           </div>

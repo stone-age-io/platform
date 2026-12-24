@@ -5,7 +5,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { useNatsStore } from '@/stores/nats'
 import { useJetStreamManager, formatNanos, type StoredMessageView } from '@/composables/useJetStreamManager'
 import { useConfirm } from '@/composables/useConfirm'
-import { useToast } from '@/composables/useToast'
+import { copyToClipboard } from '@/utils/clipboard'
 import { formatBytes, formatDate } from '@/utils/format'
 import type { StreamInfo } from '@nats-io/jetstream'
 import type { ConsumerSummary } from '@/types/jetstream'
@@ -17,7 +17,6 @@ const router = useRouter()
 const route = useRoute()
 const natsStore = useNatsStore()
 const { confirm } = useConfirm()
-const toast = useToast()
 const {
   getStreamInfo, listConsumers, deleteStream, purgeStream, getRecentMessages,
   deleteConsumer, pauseConsumer, resumeConsumer,
@@ -68,15 +67,6 @@ async function loadMessages() {
 function getPayloadString(payload: any): string {
   if (payload !== null && typeof payload === 'object') return JSON.stringify(payload, null, 2)
   return String(payload)
-}
-
-async function copyText(text: string, label = 'Text') {
-  try {
-    await navigator.clipboard.writeText(text)
-    toast.success(`${label} copied`)
-  } catch {
-    toast.error('Failed to copy')
-  }
 }
 
 async function loadConsumers() {
@@ -513,7 +503,7 @@ useEscapeKey(() => !!selectedMessage.value, () => { selectedMessage.value = null
           <div class="form-control">
             <label class="label pb-1 flex justify-between">
               <span class="label-text text-xs uppercase font-bold text-base-content/50">Payload</span>
-              <button @click="copyText(getPayloadString(selectedMessage.payload), 'Payload')" class="btn btn-xs btn-ghost">Copy Data</button>
+              <button @click="copyToClipboard(getPayloadString(selectedMessage.payload), 'Payload')" class="btn btn-xs btn-ghost">Copy Data</button>
             </label>
             <div class="mockup-code bg-base-300 text-base-content text-sm min-h-[200px] max-h-[60vh] overflow-y-auto">
               <pre class="px-4 py-2 whitespace-pre-wrap break-all">{{ getPayloadString(selectedMessage.payload) }}</pre>

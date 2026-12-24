@@ -4,6 +4,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { pb } from '@/utils/pb'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
+import { copyToClipboard } from '@/utils/clipboard'
 import type { Thing, ThingType, Location, NatsUser, NatsAccount, NatsRole, NebulaHost, NebulaNetwork } from '@/types/pocketbase'
 import BaseCard from '@/components/ui/BaseCard.vue'
 import MetadataEditor from '@/components/common/MetadataEditor.vue'
@@ -404,8 +405,7 @@ async function handleUpdate() {
 
 function copyCredentials() {
   const text = `Email: ${successCredentials.value.email}\nPassword: ${successCredentials.value.password}`
-  navigator.clipboard.writeText(text)
-  toast.success('Credentials copied to clipboard')
+  copyToClipboard(text, 'Credentials')
 }
 
 function closeSuccessModal() {
@@ -910,7 +910,7 @@ useEscapeKey(showLocationModal, () => { showLocationModal.value = false })
 
           <div class="modal-action">
             <button class="btn btn-ghost" @click="closeSuccessModal">Close</button>
-            <button class="btn btn-primary" @click="copyCredentials">Copy & Close</button>
+            <button class="btn btn-primary" @click="copyCredentials">Copy</button>
           </div>
         </div>
         <!-- No click-to-close: this is the only time the password is shown. -->

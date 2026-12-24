@@ -3,6 +3,7 @@ import { CopyIcon, Pencil, Plus } from '@lucide/vue'
 import { ref, computed } from 'vue'
 import { pb } from '@/utils/pb'
 import { useToast } from '@/composables/useToast'
+import { copyToClipboard } from '@/utils/clipboard'
 import BaseCard from '@/components/ui/BaseCard.vue'
 import MetadataEditor from './MetadataEditor.vue'
 
@@ -79,14 +80,9 @@ async function save() {
   }
 }
 
-async function copyMetadata() {
+function copyMetadata() {
   if (isEmpty.value) return
-  try {
-    await navigator.clipboard.writeText(JSON.stringify(props.modelValue, null, 2))
-    toast.success('Metadata copied to clipboard')
-  } catch {
-    toast.error('Failed to copy')
-  }
+  copyToClipboard(JSON.stringify(props.modelValue, null, 2), 'Metadata')
 }
 </script>
 

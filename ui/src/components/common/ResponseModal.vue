@@ -16,17 +16,18 @@
       <JsonViewer :data="formattedData" />
     </div>
     <template #actions>
-      <button type="button" class="btn btn-ghost" @click="copyToClipboard">{{ copyLabel }}</button>
+      <button type="button" class="btn btn-ghost" @click="copyResponse">Copy</button>
       <button type="button" class="btn btn-primary" autofocus @click="close">Close</button>
     </template>
   </BaseDialog>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { Check, Timer, TriangleAlert } from '@lucide/vue'
 import BaseDialog from '@/components/ui/BaseDialog.vue'
 import JsonViewer from './JsonViewer.vue'
+import { copyToClipboard } from '@/utils/clipboard'
 
 const props = defineProps<{
   modelValue: boolean
@@ -42,8 +43,6 @@ const emit = defineEmits<{
   'update:modelValue': [value: boolean]
 }>()
 
-const copyLabel = ref('Copy')
-
 const statusIcon = computed(() => props.status === 'success' ? Check : TriangleAlert)
 
 const formattedData = computed(() => {
@@ -58,38 +57,9 @@ function close() {
   emit('update:modelValue', false)
 }
 
-async function copyToClipboard() {
-  try {
-    const text = typeof formattedData.value === 'object'
-      ? JSON.stringify(formattedData.value, null, 2)
-      : String(formattedData.value)
-
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(text)
-    } else {
-      const textArea = document.createElement("textarea")
-      textArea.value = text
-      textArea.style.position = "fixed"
-      textArea.style.left = "-9999px"
-      document.body.appendChild(textArea)
-      textArea.focus()
-      textArea.select()
-      document.execCommand('copy')
-      document.body.removeChild(textArea)
-    }
-
-    copyLabel.value = 'Copied!'
-    setTimeout(() => {
-      copyLabel.value = 'Copy'
-    }, 2000)
-
-  } catch (err) {
-    console.warn('Clipboard copy failed:', err)
-    copyLabel.value = 'Error'
-    setTimeout(() => {
-      copyLabel.value = 'Copy'
-    }, 2000)
-  }
+function copyResponse() {
+  const data = formattedData.value
+  copyToClipboard(typeof data === 'object' ? JSON.stringify(data, null, 2) : String(data), 'Response')
 }
 </script>
 

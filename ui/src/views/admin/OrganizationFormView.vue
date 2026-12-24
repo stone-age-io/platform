@@ -4,6 +4,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { pb } from '@/utils/pb'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
+import { copyToClipboard } from '@/utils/clipboard'
 import type { User } from '@/types/pocketbase'
 import BaseCard from '@/components/ui/BaseCard.vue'
 import ImageUploadField from '@/components/common/ImageUploadField.vue'
@@ -191,11 +192,6 @@ async function submit() {
   } finally {
     loading.value = false
   }
-}
-
-function copyPassword() {
-  navigator.clipboard.writeText(generatedPassword.value)
-  toast.success('Password copied to clipboard')
 }
 
 function closePasswordModal() {
@@ -455,7 +451,7 @@ onMounted(() => {
                 readonly
                 class="input input-bordered join-item flex-1 font-mono"
               />
-              <button type="button" class="btn btn-primary join-item" @click="copyPassword">
+              <button type="button" class="btn btn-primary join-item" @click="copyToClipboard(generatedPassword, 'Password')">
                 Copy
               </button>
             </div>

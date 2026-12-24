@@ -62,7 +62,7 @@
           <span 
             v-if="msg.subject" 
             class="log-subject" 
-            @click="copyText(msg.subject, 'Subject copied!')"
+            @click="copyToClipboard(msg.subject, 'Subject')"
             title="Click to copy subject"
           >
             {{ msg.subject }}
@@ -72,7 +72,7 @@
         <div class="log-content">
           <div 
             class="content-wrapper" 
-            @click="copyText(formatValue(msg.value), 'Payload copied!')" 
+            @click="copyToClipboard(formatValue(msg.value), 'Payload')" 
             title="Click to copy payload"
           >
             <JsonViewer 
@@ -88,12 +88,6 @@
     <div v-if="isPaused && missedCount > 0" class="new-msgs-toast" @click="togglePause">
       {{ missedLabel }} new messages ↓
     </div>
-
-    <Transition name="fade">
-      <div v-if="copyFeedback" class="copy-toast">
-        {{ copyFeedback }}
-      </div>
-    </Transition>
   </div>
 </template>
 
@@ -104,6 +98,7 @@ import { useWidgetDataStore } from '@/stores/widgetData'
 import JsonViewer from '@/components/common/JsonViewer.vue'
 import WidgetStateOverlay from '@/components/dashboard/WidgetStateOverlay.vue'
 import { missedSince } from '@/utils/bufferView'
+import { copyToClipboard } from '@/utils/clipboard'
 import type { WidgetConfigOf } from '@/types/dashboard'
 
 const props = withDefaults(defineProps<{
@@ -120,7 +115,6 @@ const isPaused = ref(false)
 const filterText = ref('')
 const expandAll = ref(false)
 const pausedMessages = ref<any[]>([]) // Snapshot when paused
-const copyFeedback = ref<string | null>(null)
 
 const showTimestamp = computed(() => props.config.consoleConfig?.showTimestamp ?? true)
 
@@ -162,46 +156,6 @@ function clear() {
 
 function toggleExpand() {
   expandAll.value = !expandAll.value
-}
-
-async function copyText(text: string, feedback: string) {
-  try {
-    // Clipboard API: secure contexts only (HTTPS or localhost)
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(text)
-    } 
-    // Fallback for plain HTTP
-    else {
-      const textArea = document.createElement("textarea")
-      textArea.value = text
-      
-      // Ensure it's not visible but part of DOM
-      textArea.style.position = "fixed"
-      textArea.style.left = "-9999px"
-      textArea.style.top = "0"
-      document.body.appendChild(textArea)
-      
-      textArea.focus()
-      textArea.select()
-      
-      const successful = document.execCommand('copy')
-      document.body.removeChild(textArea)
-      
-      if (!successful) throw new Error('Copy command failed')
-    }
-    
-    showFeedback(feedback)
-  } catch (err) {
-    console.error('Failed to copy:', err)
-    showFeedback('Failed to copy')
-  }
-}
-
-function showFeedback(msg: string) {
-  copyFeedback.value = msg
-  setTimeout(() => {
-    copyFeedback.value = null
-  }, 1500)
 }
 
 function formatTime(ts: number) {
@@ -398,14 +352,6 @@ onUnmounted(() => {
   color: var(--text);
 }
 
-.empty-state {
-  padding: 20px;
-  text-align: center;
-  color: var(--muted);
-  font-style: italic;
-  font-size: 12px;
-}
-
 .new-msgs-toast {
   position: absolute;
   bottom: 16px;
@@ -421,31 +367,6 @@ onUnmounted(() => {
   box-shadow: 0 2px 8px rgba(0,0,0,0.3);
   animation: slideUp 0.2s ease-out;
   z-index: 10;
-}
-
-.copy-toast {
-  position: absolute;
-  top: 40px;
-  right: 16px;
-  background: var(--color-success-bg);
-  color: var(--color-success);
-  border: 1px solid var(--color-success-border);
-  padding: 4px 8px;
-  border-radius: 4px;
-  font-size: 11px;
-  font-weight: 600;
-  pointer-events: none;
-  z-index: 20;
-}
-
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.2s ease;
-}
-
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
 }
 
 @keyframes slideUp {
