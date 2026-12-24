@@ -19,7 +19,7 @@ import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import DebugPanel from '@/components/common/DebugPanel.vue'
 import VariableBar from '@/components/dashboard/VariableBar.vue'
 import VariableEditorModal from '@/components/dashboard/VariableEditorModal.vue'
-import { Braces, Bug, EllipsisVertical, LayoutDashboard, Lock, LockOpen, RefreshCw, X } from '@lucide/vue'
+import { Braces, Bug, EllipsisVertical, LayoutDashboard, Lock, LockOpen, Minimize, RefreshCw, Tv, X } from '@lucide/vue'
 import type { WidgetType } from '@/types/dashboard'
 
 // The `dashboard` role is offered every widget type: each uses the caller's own
@@ -56,6 +56,8 @@ const configWidgetId = ref<string | null>(null)
 const fullScreenWidgetId = ref<string | null>(null)
 
 const hasVariables = computed(() => (dashboardStore.activeDashboard?.variables?.length || 0) > 0)
+// While locked with no variables there is nothing to pick and nothing to add.
+const canShowVariables = computed(() => hasVariables.value || !dashboardStore.isLocked)
 const isShared = computed(() => dashboardStore.activeDashboard?.storage === 'kv')
 
 // The ⋮ menu is daisyUI's focus dropdown, which stays open until focus leaves it.
@@ -65,12 +67,18 @@ function fromMenu(action: () => void) {
 }
 
 // --- Kiosk Mode (disabled for the dashboard role) ---
+// The variable bar stays if it was open. Entering locks the dashboard, and it
+// cannot be unlocked from inside, so nobody edits a wall display by accident.
 const isKioskMode = computed(() => !isRestrictedMode.value && uiStore.kioskMode)
+function toggleKiosk() {
+  if (!isRestrictedMode.value) uiStore.toggleKiosk()
+}
 const showKioskHint = ref(false)
 let kioskHintTimer: ReturnType<typeof setTimeout> | null = null
 
 watch(isKioskMode, (active) => {
   if (active) {
+    if (!dashboardStore.isLocked) dashboardStore.toggleLock()
     isSidebarOpen.value = false
     showConfigWidget.value = false
     showAddWidget.value = false
@@ -210,10 +218,10 @@ const { shortcuts } = useKeyboardShortcuts([
   { key: 'r', description: 'Refresh Dashboard Data', handler: handleRefreshDashboard },
   { key: 'b', description: 'Toggle Dashboard Sidebar', handler: toggleSidebar },
   { key: 'a', description: 'Toggle App Sidebar', handler: () => uiStore.toggleCompact() },
-  { key: 'v', description: 'Toggle Variables', handler: () => { if (hasVariables.value || !dashboardStore.isLocked) showVariableBar.value = !showVariableBar.value } },
+  { key: 'v', description: 'Toggle Variables', handler: () => { if (canShowVariables.value) showVariableBar.value = !showVariableBar.value } },
   { key: 'l', description: 'Lock Dashboard', handler: () => { if (!dashboardStore.isLocked) dashboardStore.toggleLock() } },
-  { key: 'u', description: 'Unlock Dashboard', handler: () => { if (dashboardStore.isLocked) dashboardStore.toggleLock() } },
-  { key: 'k', description: 'Toggle Kiosk Mode', handler: () => uiStore.toggleKiosk() },
+  { key: 'u', description: 'Unlock Dashboard', handler: () => { if (dashboardStore.isLocked && !isKioskMode.value) dashboardStore.toggleLock() } },
+  { key: 'k', description: 'Toggle Kiosk Mode', handler: toggleKiosk },
   { key: 'Escape', description: 'Close Modals / Exit Full Screen / Exit Kiosk', handler: () => {
       if (uiStore.kioskMode) { uiStore.kioskMode = false }
       else if (fullScreenWidgetId.value) exitFullScreen()
@@ -268,6 +276,12 @@ watch(() => dashboardStore.activeLoadId, async () => {
   await nextTick()
   if (natsStore.isConnected) subscribeAllWidgets()
 })
+
+// Open the bar on any dashboard that has variables: a view scoped to one site
+// must say which one.
+watch(() => dashboardStore.activeLoadId, () => {
+  showVariableBar.value = hasVariables.value
+}, { immediate: true })
 
 watch(() => dashboardStore.currentVariableValues, () => {
   if (natsStore.isConnected) {
@@ -339,9 +353,10 @@ watch(() => dashboardStore.currentVariableValues, () => {
               <option :value="20">20 Cols</option>
             </select>
           </div>
-          <button v-if="hasVariables || !dashboardStore.isLocked" class="btn btn-sm btn-square hidden sm:flex" :class="showVariableBar ? 'btn-active' : 'btn-ghost'" :aria-label="showVariableBar ? 'Hide dashboard variables' : 'Show dashboard variables'" :aria-pressed="showVariableBar" :title="showVariableBar ? 'Hide variables (V)' : 'Variables (V)'" @click="showVariableBar = !showVariableBar"><Braces :size="16" aria-hidden="true" /></button>
+          <button v-if="canShowVariables" class="btn btn-sm btn-square hidden sm:flex" :class="showVariableBar ? 'btn-active' : 'btn-ghost'" :aria-label="showVariableBar ? 'Hide dashboard variables' : 'Show dashboard variables'" :aria-pressed="showVariableBar" :title="showVariableBar ? 'Hide variables (V)' : 'Variables (V)'" @click="showVariableBar = !showVariableBar"><Braces :size="16" aria-hidden="true" /></button>
           <button class="btn btn-sm btn-square btn-ghost" :aria-label="dashboardStore.isLocked ? 'Unlock dashboard layout' : 'Lock dashboard layout'" :title="dashboardStore.isLocked ? 'Unlock layout (U)' : 'Lock layout (L)'" @click="dashboardStore.toggleLock()"><component :is="dashboardStore.isLocked ? Lock : LockOpen" :size="16" aria-hidden="true" /></button>
           <button v-if="!dashboardStore.isLocked" class="btn btn-sm btn-primary" aria-label="Add widget" @click="showAddWidget = true">+ <span class="hidden sm:inline ml-1">Widget</span></button>
+          <button v-if="!isRestrictedMode" class="btn btn-sm btn-square btn-ghost hidden sm:flex" aria-label="Enter kiosk mode" title="Kiosk mode (K)" @click="toggleKiosk"><Tv :size="16" aria-hidden="true" /></button>
           <button v-if="!isRestrictedMode" class="btn btn-sm btn-square btn-ghost hidden sm:flex" aria-label="Open debug panel" title="Debug panel" @click="showDebugPanel = true"><Bug :size="16" aria-hidden="true" /></button>
 
           <!-- Phone overflow. daisyUI's focus dropdown: it closes on blur, so each item blurs. -->
@@ -349,7 +364,8 @@ watch(() => dashboardStore.currentVariableValues, () => {
             <div tabindex="0" role="button" class="btn btn-sm btn-square btn-ghost" aria-label="More dashboard actions"><EllipsisVertical :size="16" aria-hidden="true" /></div>
             <ul tabindex="0" class="dropdown-content menu menu-sm z-[50] mt-2 w-52 rounded-box border border-base-300 bg-base-100 p-1 shadow-lg">
               <li><button :disabled="!natsStore.isConnected" @click="fromMenu(handleRefreshDashboard)"><RefreshCw :size="16" aria-hidden="true" />Refresh data</button></li>
-              <li v-if="hasVariables || !dashboardStore.isLocked"><button @click="fromMenu(() => { showVariableBar = !showVariableBar })"><Braces :size="16" aria-hidden="true" />{{ showVariableBar ? 'Hide variables' : 'Variables' }}</button></li>
+              <li v-if="canShowVariables"><button @click="fromMenu(() => { showVariableBar = !showVariableBar })"><Braces :size="16" aria-hidden="true" />{{ showVariableBar ? 'Hide variables' : 'Variables' }}</button></li>
+              <li v-if="!isRestrictedMode"><button @click="fromMenu(toggleKiosk)"><Tv :size="16" aria-hidden="true" />Kiosk mode</button></li>
               <li v-if="!isRestrictedMode"><button @click="fromMenu(() => { showDebugPanel = true })"><Bug :size="16" aria-hidden="true" />Debug panel</button></li>
               <li v-if="isShared" class="menu-title !px-3 !py-1.5 font-normal">Shared dashboard</li>
             </ul>
@@ -357,7 +373,7 @@ watch(() => dashboardStore.currentVariableValues, () => {
         </div>
       </div>
       
-      <div v-if="showVariableBar && !isKioskMode" class="border-b border-base-300 bg-base-100">
+      <div v-if="showVariableBar && canShowVariables" class="border-b border-base-300 bg-base-100">
         <VariableBar @edit="showVariableModal = true" @close="showVariableBar = false" />
       </div>
       
@@ -405,10 +421,13 @@ watch(() => dashboardStore.currentVariableValues, () => {
     
     <ConfirmDialog v-model="confirmState.show" :title="confirmState.title" :message="confirmState.message" :confirm-text="confirmState.confirmText" variant="warning" @confirm="handleGlobalConfirm" />
 
+    <!-- The only way out on a screen with no keyboard. -->
+    <button v-if="isKioskMode" class="btn btn-circle kiosk-exit" aria-label="Exit kiosk mode" title="Exit kiosk mode (K)" @click="toggleKiosk"><Minimize :size="20" aria-hidden="true" /></button>
+
     <!-- Kiosk mode hint -->
     <Transition name="kiosk-hint">
       <div v-if="showKioskHint" class="kiosk-hint">
-        Kiosk mode — press <kbd>K</kbd> or <kbd>Esc</kbd> to exit
+        Kiosk mode: to exit, press <kbd>K</kbd> or <kbd>Esc</kbd>, or use the corner button
       </div>
     </Transition>
   </div>
@@ -601,8 +620,23 @@ watch(() => dashboardStore.currentVariableValues, () => {
    so the negative-margin breakout is reset. */
 .visualizer-view.kiosk-active {
   height: 100vh;
+  height: 100dvh;
   margin: 0;
   width: 100%;
+}
+
+/* Under the full-screen widget (100), over the grid. Faint until used. */
+.kiosk-exit {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 50;
+  opacity: 0.4;
+}
+
+.kiosk-exit:hover,
+.kiosk-exit:focus-visible {
+  opacity: 1;
 }
 
 .kiosk-hint {
