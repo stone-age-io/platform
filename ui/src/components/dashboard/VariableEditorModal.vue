@@ -297,7 +297,7 @@ function formatUsage(name: string) {
 }
 
 .btn-add:hover {
-  background: oklch(var(--pf));
+  background: var(--color-primary-hover);
   color: white;
   border-style: solid;
 }

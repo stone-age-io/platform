@@ -76,15 +76,25 @@ function toggleKiosk() {
 const showKioskHint = ref(false)
 let kioskHintTimer: ReturnType<typeof setTimeout> | null = null
 
+// Closes every dialog and the sidebar. Returns false if nothing was open.
+function closePanels(): boolean {
+  const open = [showConfigWidget, showAddWidget, showShortcutsModal, showDebugPanel, showVariableModal, isSidebarOpen]
+    .filter(panel => panel.value)
+  open.forEach(panel => { panel.value = false })
+  return open.length > 0
+}
+
+// One layer per press, topmost first.
+function handleEscape() {
+  if (closePanels()) return
+  if (fullScreenWidgetId.value) exitFullScreen()
+  else uiStore.kioskMode = false
+}
+
 watch(isKioskMode, (active) => {
   if (active) {
     if (!dashboardStore.isLocked) dashboardStore.toggleLock()
-    isSidebarOpen.value = false
-    showConfigWidget.value = false
-    showAddWidget.value = false
-    showShortcutsModal.value = false
-    showDebugPanel.value = false
-    showVariableModal.value = false
+    closePanels()
 
     showKioskHint.value = true
     if (kioskHintTimer) clearTimeout(kioskHintTimer)
@@ -130,7 +140,6 @@ function handleCreateWidget(type: WidgetType) {
 
 function handleDeleteWidget(widgetId: string) {
   deleteWidget(widgetId)
-  if (fullScreenWidgetId.value === widgetId) exitFullScreen()
 }
 
 function handleDuplicateWidget(widgetId: string) {
@@ -222,19 +231,7 @@ const { shortcuts } = useKeyboardShortcuts([
   { key: 'l', description: 'Lock Dashboard', handler: () => { if (!dashboardStore.isLocked) dashboardStore.toggleLock() } },
   { key: 'u', description: 'Unlock Dashboard', handler: () => { if (dashboardStore.isLocked && !isKioskMode.value) dashboardStore.toggleLock() } },
   { key: 'k', description: 'Toggle Kiosk Mode', handler: toggleKiosk },
-  { key: 'Escape', description: 'Close Modals / Exit Full Screen / Exit Kiosk', handler: () => {
-      if (uiStore.kioskMode) { uiStore.kioskMode = false }
-      else if (fullScreenWidgetId.value) exitFullScreen()
-      else {
-        showConfigWidget.value = false
-        showAddWidget.value = false
-        showShortcutsModal.value = false
-        showDebugPanel.value = false
-        showVariableModal.value = false
-        isSidebarOpen.value = false
-      }
-    }
-  },
+  { key: 'Escape', description: 'Close Modals / Exit Full Screen / Exit Kiosk', handler: handleEscape },
   { key: '?', description: 'Show Shortcuts', handler: () => { showShortcutsModal.value = true } }
 ])
 
@@ -415,7 +412,7 @@ watch(() => dashboardStore.currentVariableValues, () => {
         <button class="btn btn-sm btn-circle btn-ghost touch-target" aria-label="Exit full screen" @click="exitFullScreen"><X :size="16" aria-hidden="true" /></button>
       </div>
       <div class="flex-1 p-6 overflow-hidden">
-        <WidgetContainer :config="fullScreenWidget" :is-mobile="false" :is-fullscreen="true" @delete="handleDeleteWidget(fullScreenWidget.id)" @configure="handleConfigureWidget(fullScreenWidget.id)" @duplicate="handleDuplicateWidget(fullScreenWidget.id)" @fullscreen="exitFullScreen" />
+        <WidgetContainer :config="fullScreenWidget" :is-mobile="false" :is-fullscreen="true" />
       </div>
     </div>
     

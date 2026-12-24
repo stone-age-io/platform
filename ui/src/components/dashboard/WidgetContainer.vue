@@ -94,6 +94,7 @@ const widget = computed(() => (props.config ? WIDGETS[props.config.type] ?? null
 const widgetComponent = computed(() => widget.value?.component ?? null)
 
 const shouldShowHeader = computed(() => {
+  if (props.isFullscreen) return false // the full-screen view has its own title bar
   if (!dashboardStore.isLocked) return true
   if (props.isMobile) return widget.value?.mobileTitled ?? false
   return true

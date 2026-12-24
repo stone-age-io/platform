@@ -1,6 +1,7 @@
 <template>
   <div class="variable-bar">
-    <div v-if="hasVariables" class="variables-list">
+    <!-- Shortcuts are off while an input has focus, so Esc leaves it first. -->
+    <div v-if="hasVariables" class="variables-list" @keydown.esc="($event.target as HTMLElement).blur()">
       <div 
         v-for="variable in variables" 
         :key="variable.id" 
@@ -69,13 +70,12 @@ function updateValue(name: string, value: string) {
   dashboardStore.setVariableValue(name, value)
 }
 
-// Debounce text input to avoid rapid re-subscriptions
-let debounceTimer: number | null = null
+// Debounce text input to avoid rapid re-subscriptions. One timer per variable:
+// with one for all, typing in a second box dropped the first box's edit.
+const debounceTimers: Record<string, ReturnType<typeof setTimeout>> = {}
 function handleTextInput(name: string, value: string) {
-  if (debounceTimer) clearTimeout(debounceTimer)
-  debounceTimer = setTimeout(() => {
-    updateValue(name, value)
-  }, 500) as unknown as number
+  clearTimeout(debounceTimers[name])
+  debounceTimers[name] = setTimeout(() => updateValue(name, value), 500)
 }
 </script>
 

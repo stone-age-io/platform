@@ -96,6 +96,9 @@ export function useNatsKv() {
 
 **Type Safety**: All types in `src/types/`, strict TypeScript enabled
 
+**Touch**: an icon or compact button on the dashboard takes `touch-target`
+(`assets/main.css`): 44px on a touch screen, unchanged with a mouse.
+
 `ui/CONTRIBUTING.md` is the short version for a newcomer: how to run it, the
 widget gallery, and how to add a widget. This file is the reference behind it.
 

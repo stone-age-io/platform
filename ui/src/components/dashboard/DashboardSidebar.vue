@@ -926,7 +926,7 @@ watch(() => dashboardStore.activeDashboard?.storage, (storage) => {
 }
 
 .btn-action.btn-new:hover:not(:disabled) {
-  background: oklch(var(--pf));
+  background: var(--color-primary-hover);
 }
 
 .btn-icon {

@@ -157,7 +157,7 @@ const { form, errors, widgetType, activeConfigComponent, showDataSourceConfig, i
 }
 
 .btn-primary:hover {
-  background: oklch(var(--pf));
+  background: var(--color-primary-hover);
 }
 
 .btn-secondary {

@@ -11,10 +11,12 @@ export interface ShortcutDefinition {
 export function useKeyboardShortcuts(shortcuts: ShortcutDefinition[]) {
   
   function handleKeyDown(event: KeyboardEvent) {
-    // Never fire while the user is typing.
+    // Never fire while the user is typing. A focused <select> takes letters too,
+    // to jump to an option.
     const target = event.target as HTMLElement
     if (target.tagName === 'INPUT' || 
         target.tagName === 'TEXTAREA' || 
+        target.tagName === 'SELECT' ||
         target.isContentEditable) {
       return
     }
