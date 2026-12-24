@@ -519,10 +519,6 @@ onUnmounted(() => {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-.text-error {
-  color: oklch(var(--er));
-}
-
 /* --- Idle --- */
 .scanner-idle {
   flex: 1;

@@ -535,11 +535,6 @@ function handleTypeChange(event: Event) {
   color: var(--color-error);
 }
 
-.help-text {
-  font-size: 11px;
-  color: var(--muted);
-}
-
 .checkbox-label {
   display: flex;
   align-items: center;

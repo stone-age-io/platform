@@ -148,39 +148,6 @@ defineProps<{
   letter-spacing: 0.5px;
 }
 
-.mappings-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.mapping-row {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 12px;
-}
-
-.row-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 8px;
-}
-
-.row-index {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.row-inputs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
 .input-group {
   display: flex;
   flex-direction: column;
@@ -193,51 +160,9 @@ defineProps<{
   color: var(--muted);
 }
 
-.input-group.checkbox {
-  grid-column: span 2;
-  flex-direction: row;
-  align-items: center;
-  margin-top: 4px;
-}
-
 .form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
-}
-
-.btn-icon {
-  background: transparent;
-  border: none;
-  color: var(--muted);
-  cursor: pointer;
-  padding: 4px;
-}
-
-.btn-icon.danger:hover {
-  color: var(--color-error);
-}
-
-.btn-add {
-  width: 100%;
-  padding: 8px;
-  background: transparent;
-  border: 1px dashed var(--border);
-  color: var(--color-primary);
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 13px;
-}
-
-.btn-add:hover {
-  background: var(--color-primary-hover);
-  color: white;
-  border-style: solid;
-}
-
-.mb-2 { margin-bottom: 8px; }
-
-.color-select {
-  font-weight: 600;
 }
 </style>

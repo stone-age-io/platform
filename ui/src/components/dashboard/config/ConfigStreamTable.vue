@@ -60,10 +60,4 @@ const streamMetaPaths = [
 .sort-row .form-input {
   flex: 1;
 }
-
-.help-text {
-  font-size: 11px;
-  color: oklch(var(--bc) / 0.5);
-  margin-top: 4px;
-}
 </style>

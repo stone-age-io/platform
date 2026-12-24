@@ -3,7 +3,6 @@ import { ref } from 'vue'
 
 export const useUIStore = defineStore('ui', () => {
   const theme = ref<'light' | 'dark'>('dark')
-  const sidebarOpen = ref(true) // For mobile drawer
   const sidebarCompact = ref(false) // For desktop compact mode
   const kioskMode = ref(false) // Kiosk: hides all chrome for presentation/wall displays
   
@@ -13,10 +12,6 @@ export const useUIStore = defineStore('ui', () => {
     localStorage.setItem('theme', theme.value)
   }
   
-  function toggleSidebar() {
-    sidebarOpen.value = !sidebarOpen.value
-  }
-
   function toggleCompact() {
     sidebarCompact.value = !sidebarCompact.value
     localStorage.setItem('sidebar_compact', String(sidebarCompact.value))
@@ -41,11 +36,9 @@ export const useUIStore = defineStore('ui', () => {
   
   return {
     theme,
-    sidebarOpen,
     sidebarCompact,
     kioskMode,
     toggleTheme,
-    toggleSidebar,
     toggleCompact,
     toggleKiosk,
     initializeTheme,

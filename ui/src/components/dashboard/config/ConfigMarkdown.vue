@@ -81,10 +81,4 @@ defineProps<{
   font-size: 13px;
   line-height: 1.5;
 }
-
-.error-text {
-  font-size: 12px;
-  color: var(--color-error);
-  margin-top: 4px;
-}
 </style>

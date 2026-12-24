@@ -297,21 +297,6 @@ const valueColor = computed(() => {
   align-items: center;
 }
 
-.kv-loading, .kv-error, .kv-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  text-align: center;
-  gap: 8px;
-}
-
-.kv-error { color: var(--color-error); }
-.kv-empty { color: var(--muted); }
-.error-icon, .empty-icon { font-size: 32px; }
-.error-text { font-size: 13px; line-height: 1.4; }
-
 .kv-content {
   display: flex;
   flex-direction: column;

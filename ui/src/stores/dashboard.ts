@@ -90,8 +90,6 @@ export const useDashboardStore = defineStore('dashboard', () => {
   const isLocked = computed(() => locked.value)
   
   const isAtLimit = computed(() => localDashboards.value.length >= MAX_DASHBOARDS)
-  const isApproachingLimit = computed(() => localDashboards.value.length >= Math.floor(MAX_DASHBOARDS * 0.8))
-  const dashboardCount = computed(() => localDashboards.value.length)
 
   const knownFolders = computed(() => {
     const folders = new Set<string>()
@@ -777,17 +775,6 @@ export const useDashboardStore = defineStore('dashboard', () => {
     return activeDashboard.value.widgets.find(w => w.id === widgetId) || null
   }
   
-  function updateWidgetLayout(widgetId: string, layout: { x: number; y: number; w: number; h: number }) {
-    if (!activeDashboard.value) return
-    const widget = activeDashboard.value.widgets.find(w => w.id === widgetId)
-    if (!widget) return
-    widget.x = layout.x
-    widget.y = layout.y
-    widget.w = layout.w
-    widget.h = layout.h
-    markAsModified()
-  }
-
   function batchUpdateLayout(updates: Array<{ id: string; x: number; y: number; w: number; h: number }>) {
     if (!activeDashboard.value) return
     let hasChanges = false
@@ -923,7 +910,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
   
   return {
     localDashboards, remoteKeys, remoteNames, activeLoadId, activeDashboardId, activeDashboard, activeWidgets, currentVariableValues,
-    storageError, dashboardCount, isAtLimit, isApproachingLimit, isLocked, isDirty, remoteChanged,
+    storageError, isAtLimit, isLocked, isDirty, remoteChanged,
     kvBucketName, enableSharedDashboards, startupDashboard, MAX_DASHBOARDS, knownFolders,
     loadFromStorage, saveToStorage, getStorageSize, clearStorageError, toggleLock, setLocked,
     setActiveDashboard, leaveRemoteDashboard, setStartupDashboard, clearStartupDashboard, setVariableValue, addVariable,
@@ -931,7 +918,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
     loadRemoteDashboard, saveRemoteDashboard, createRemoteDashboard, deleteRemoteDashboard,
     uploadLocalToRemote, duplicateRemoteDashboard, renameRemoteDashboard, fetchRemoteDashboardJson, updateDashboard,
     renameDashboard, duplicateDashboard, addWidget, updateWidget, removeWidget, getWidget,
-    updateWidgetLayout, batchUpdateLayout, exportDashboard, exportDashboards, exportAllDashboards,
+    batchUpdateLayout, exportDashboard, exportDashboards, exportAllDashboards,
     importDashboard, importDashboards
   }
 })

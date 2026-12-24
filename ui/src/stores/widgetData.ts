@@ -215,11 +215,6 @@ export const useWidgetDataStore = defineStore('widgetData', () => {
     return buffer.messages.value[buffer.messages.value.length - 1].value
   }
   
-  function getBufferSize(widgetId: string): number {
-    const buffer = buffers.value.get(widgetId)
-    return buffer ? buffer.messages.value.length : 0
-  }
-  
   function clearBuffer(widgetId: string) {
     const buffer = buffers.value.get(widgetId)
     if (buffer) {
@@ -255,14 +250,6 @@ export const useWidgetDataStore = defineStore('widgetData', () => {
     if (maxAge !== undefined) buffer.maxAge = maxAge
   }
   
-  function useLatestValue(widgetId: string) {
-    return computed(() => getLatest(widgetId))
-  }
-  
-  function useBuffer(widgetId: string) {
-    return computed(() => getBuffer(widgetId))
-  }
-  
   return {
     buffers,
     memoryWarning,
@@ -272,13 +259,10 @@ export const useWidgetDataStore = defineStore('widgetData', () => {
     batchAddMessages,
     getBuffer,
     getLatest,
-    getBufferSize,
     clearBuffer,
     removeBuffer,
     clearAllBuffers,
     updateBufferConfig,
-    useLatestValue,
-    useBuffer,
     activeBufferCount,
     totalBufferedCount,
     memoryEstimate,

@@ -262,21 +262,6 @@ function downloadCsv() {
   padding: 8px;
 }
 
-.loading-overlay, .error-state, .empty-state {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 16px;
-  gap: 8px;
-}
-
-.error-state { color: oklch(var(--er)); font-size: 13px; }
-.empty-state { color: oklch(var(--bc) / 0.4); }
-.empty-icon { font-size: 32px; }
-
 .search-bar {
   flex-shrink: 0;
   padding: 6px 8px;

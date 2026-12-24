@@ -124,44 +124,6 @@ export function useDesignTokens() {
     }
   })
 
-  const thresholdColors = computed(() => {
-    void theme.value
-    return {
-      normal: resolveColor('oklch(var(--su))'),
-      normalBg: resolveAlpha('oklch(var(--su))', 0.15),
-      
-      warning: resolveColor('oklch(var(--wa))'),
-      warningBg: resolveAlpha('oklch(var(--wa))', 0.15),
-      
-      critical: resolveColor('oklch(var(--er))'),
-      criticalBg: resolveAlpha('oklch(var(--er))', 0.15),
-      
-      severe: '#b91c1c',
-      severeBg: 'rgba(185, 28, 28, 0.15)',
-    }
-  })
-
-  const statusColors = computed(() => {
-    void theme.value
-    return {
-      active: resolveColor('oklch(var(--su))'),
-      inactive: resolveColor('oklch(var(--n))'),
-      pending: resolveColor('oklch(var(--wa))'),
-      error: resolveColor('oklch(var(--er))'),
-      unknown: resolveAlpha('oklch(var(--bc))', 0.5),
-    }
-  })
-
-  const connectionColors = computed(() => {
-    void theme.value
-    return {
-      connected: resolveColor('oklch(var(--su))'),
-      connecting: resolveColor('oklch(var(--wa))'),
-      reconnecting: resolveColor('oklch(var(--wa))'),
-      disconnected: resolveColor('oklch(var(--er))'),
-    }
-  })
-
   const chartStyling = computed(() => {
     void theme.value
     return {
@@ -185,55 +147,12 @@ export function useDesignTokens() {
     return ramp[(index - 1) % ramp.length]
   }
 
-
-  function getThresholdColor(
-    value: number,
-    thresholds: { warning?: number; critical?: number; severe?: number }
-  ): string {
-    const { warning, critical, severe } = thresholds
-    if (severe !== undefined && value >= severe) return thresholdColors.value.severe
-    if (critical !== undefined && value >= critical) return thresholdColors.value.critical
-    if (warning !== undefined && value >= warning) return thresholdColors.value.warning
-    return thresholdColors.value.normal
-  }
-
-  function getConnectionColor(status: string): string {
-    switch (status.toLowerCase()) {
-      case 'connected': return connectionColors.value.connected
-      case 'connecting': return connectionColors.value.connecting
-      case 'reconnecting': return connectionColors.value.reconnecting
-      case 'disconnected':
-      default: return connectionColors.value.disconnected
-    }
-  }
-
-  // Legacy aliases of resolveAlpha
-  function hexToRgba(hex: string, alpha: number): string {
-    return resolveAlpha(hex, alpha)
-  }
-
-  function getColorWithAlpha(color: string, alpha: number): string {
-    return resolveAlpha(color, alpha)
-  }
-
-  function getToken(tokenName: string): string {
-    return getComputedStyle(document.documentElement).getPropertyValue(tokenName).trim()
-  }
-
   return {
-    getToken,
     resolveColor,
     chartColors,
     semanticColors,
-    thresholdColors,
-    statusColors,
-    connectionColors,
     chartStyling,
     baseColors,
     getChartColor,
-    getThresholdColor,
-    getConnectionColor,
-    hexToRgba,
-    getColorWithAlpha,
   }
 }
