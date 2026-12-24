@@ -41,53 +41,22 @@
         <!-- flex-1 + min-width: 0 allows the name to truncate without pushing actions off-screen -->
         <span class="item-name flex-1 truncate">{{ item.name }}</span>
         
-        <div class="item-actions" @click.stop>
-          <button 
-            class="action-btn touch-target"
-            :class="{ 'is-open': activeMenuId === item.key }"
-            @click="toggleMenu(item.key)"
-            title="Actions"
-          >
-            ⋮
-          </button>
-          
-          <div v-if="activeMenuId === item.key" class="action-menu">
-            <button class="menu-item" @click="handleSetStartup(item.key)">
-              <House class="menu-icon" :size="16" aria-hidden="true" />
-              <span class="menu-text">Set as Startup</span>
-            </button>
-            
-            <div class="menu-divider"></div>
-
-            <button class="menu-item" @click="handleRename(item.key)">
-              <Pencil class="menu-icon" :size="16" aria-hidden="true" />
-              <span class="menu-text">Rename</span>
-            </button>
-            <button class="menu-item" @click="handleDuplicate(item.key)">
-              <Copy class="menu-icon" :size="16" aria-hidden="true" />
-              <span class="menu-text">Duplicate</span>
-            </button>
-            <button class="menu-item" @click="handleExport(item.key)">
-              <FileDown class="menu-icon" :size="16" aria-hidden="true" />
-              <span class="menu-text">Export</span>
-            </button>
-            
-            <div class="menu-divider"></div>
-            
-            <button class="menu-item danger" @click="handleDelete(item.key)">
-              <Trash2 class="menu-icon" :size="16" aria-hidden="true" />
-              <span class="menu-text">Delete</span>
-            </button>
-          </div>
-        </div>
+        <DashboardMenu
+          @startup="dashboardStore.setStartupDashboard(item.key, 'kv')"
+          @rename="$emit('rename', item.key)"
+          @duplicate="$emit('duplicate', item.key)"
+          @export="$emit('export', item.key)"
+          @delete="$emit('delete', item.key)"
+        />
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { Copy, FileDown, Folder, FolderOpen, House, LayoutDashboard, Pencil, Trash2 } from '@lucide/vue'
-import { computed, ref, onMounted, onUnmounted, watch } from 'vue'
+import { Folder, FolderOpen, House, LayoutDashboard } from '@lucide/vue'
+import { computed, ref, watch } from 'vue'
+import DashboardMenu from './DashboardMenu.vue'
 import { useDashboardStore } from '@/stores/dashboard'
 
 interface TreeStructure {
@@ -99,7 +68,7 @@ const props = defineProps<{
   activeId: string | null
 }>()
 
-const emit = defineEmits<{
+defineEmits<{
   select: [key: string]
   rename: [key: string]
   delete: [key: string]
@@ -109,7 +78,6 @@ const emit = defineEmits<{
 
 const dashboardStore = useDashboardStore()
 const openFolders = ref<Record<string, boolean>>({})
-const activeMenuId = ref<string | null>(null)
 
 const items = computed(() => {
   const result: { name: string; key: string }[] = []
@@ -145,44 +113,6 @@ function isStartup(key: string): boolean {
          dashboardStore.startupDashboard?.storage === 'kv'
 }
 
-function toggleMenu(key: string) {
-  activeMenuId.value = activeMenuId.value === key ? null : key
-}
-
-function handleSetStartup(key: string) {
-  dashboardStore.setStartupDashboard(key, 'kv')
-  activeMenuId.value = null
-}
-
-function handleRename(key: string) {
-  activeMenuId.value = null
-  emit('rename', key)
-}
-
-function handleDuplicate(key: string) {
-  activeMenuId.value = null
-  emit('duplicate', key)
-}
-
-function handleExport(key: string) {
-  activeMenuId.value = null
-  emit('export', key)
-}
-
-function handleDelete(key: string) {
-  activeMenuId.value = null
-  emit('delete', key)
-}
-
-function handleClickOutside(event: MouseEvent) {
-  if (activeMenuId.value) {
-    const target = event.target as HTMLElement
-    if (!target.closest('.item-actions')) {
-      activeMenuId.value = null
-    }
-  }
-}
-
 // --- Auto-Expand Logic ---
 function containsKey(item: TreeStructure | string, targetKey: string): boolean {
   if (typeof item === 'string') {
@@ -200,14 +130,6 @@ watch([() => props.activeId, folders], ([newId, currentFolders]) => {
     }
   }
 }, { immediate: true })
-
-onMounted(() => {
-  document.addEventListener('click', handleClickOutside)
-})
-
-onUnmounted(() => {
-  document.removeEventListener('click', handleClickOutside)
-})
 </script>
 
 <style scoped>
@@ -263,104 +185,6 @@ onUnmounted(() => {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.item-actions {
-  position: relative;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-}
-
-.action-btn {
-  /* Always visible, not hidden until hover: a hidden button is undiscoverable. */
-  opacity: 0.4; 
-  background: none;
-  border: none;
-  color: var(--muted);
-  cursor: pointer;
-  font-size: 18px;
-  width: 30px;
-  height: 30px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s;
-  border-radius: 4px;
-}
-
-/* More visible on hover or when open */
-.dashboard-item:hover .action-btn,
-.action-btn.is-open {
-  opacity: 1;
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.1);
-}
-
-/* Mobile: Default to higher visibility since there is no hover */
-@media (max-width: 1024px) {
-  .action-btn {
-    opacity: 0.6;
-  }
-}
-
-.action-menu {
-  position: absolute;
-  top: 100%;
-  right: 0;
-  margin-top: 4px;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-  min-width: 180px;
-  z-index: 100;
-  animation: slideDown 0.15s ease-out;
-}
-
-@keyframes slideDown {
-  from { opacity: 0; transform: translateY(-4px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.menu-item {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px; /* Big tap target */
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  color: var(--text);
-  font-size: 13px;
-  transition: all 0.15s;
-  text-align: left;
-}
-
-.menu-item:hover {
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.menu-item.danger {
-  color: var(--color-error);
-}
-
-.menu-item.danger:hover {
-  background: var(--color-error-bg);
-}
-
-.menu-icon {
-  font-size: 14px;
-  line-height: 1;
-  width: 16px;
-  text-align: center;
-}
-
-.menu-divider {
-  height: 1px;
-  background: var(--border);
-  margin: 4px 0;
 }
 
 .folder-content {
