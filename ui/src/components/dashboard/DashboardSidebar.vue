@@ -103,7 +103,7 @@
           <template v-if="activeTab === 'local'">
             <button 
               class="btn-action touch-target"
-              @click="showImport = true"
+              @click="openImport"
             >
               <FileUp class="btn-icon" :size="16" aria-hidden="true" />
               <span class="btn-text">Import</span>
@@ -133,179 +133,57 @@
       </div>
     </aside>
     
-    <!-- Rename Modal -->
-    <Teleport to="body">
-      <div v-if="showRename" class="sidebar-modal-overlay" @click.self="showRename = false">
-        <div class="nd-modal">
-          <div class="modal-header">
-            <h3>{{ renameId || renameKey ? 'Rename Dashboard' : 'New Dashboard' }}</h3>
-            <button class="close-btn touch-target" @click="showRename = false">✕</button>
-          </div>
-          <div class="modal-body">
-            <input 
-              ref="renameInput"
-              v-model="renameName"
-              type="text"
-              class="form-input"
-              placeholder="Dashboard name"
-              @keyup.enter="saveRename"
-              @keyup.escape="showRename = false"
-            />
-          </div>
-          <div class="modal-actions">
-            <button class="btn-secondary" @click="showRename = false">Cancel</button>
-            <button class="btn-primary" @click="saveRename">{{ renameId || renameKey ? 'Rename' : 'Create' }}</button>
-          </div>
-        </div>
-      </div>
-    </Teleport>
+    <!-- New, Rename and Duplicate for a local dashboard; Rename for a shared one -->
+    <SidebarDialog v-if="nameDialog" :title="nameDialog.title" :submit-text="nameDialog.submitText" @submit="submitName" @close="nameDialog = null">
+      <input v-model="nameDialog.name" type="text" required class="input input-bordered w-full" placeholder="Dashboard name" aria-label="Dashboard name" />
+    </SidebarDialog>
 
-    <!-- Duplicate Local Modal -->
-    <Teleport to="body">
-      <div v-if="showDuplicateLocal" class="sidebar-modal-overlay" @click.self="showDuplicateLocal = false">
-        <div class="nd-modal">
-          <div class="modal-header">
-            <h3>Duplicate Dashboard</h3>
-            <button class="close-btn touch-target" @click="showDuplicateLocal = false">✕</button>
-          </div>
-          <div class="modal-body">
-            <div class="form-group">
-              <label>New Name</label>
-              <input 
-                ref="duplicateLocalInput"
-                v-model="duplicateLocalName"
-                type="text"
-                class="form-input"
-                placeholder="Dashboard Name"
-                @keyup.enter="saveDuplicateLocal"
-                @keyup.escape="showDuplicateLocal = false"
-              />
-            </div>
-          </div>
-          <div class="modal-actions">
-            <button class="btn-secondary" @click="showDuplicateLocal = false">Cancel</button>
-            <button class="btn-primary" @click="saveDuplicateLocal">Duplicate</button>
-          </div>
+    <!-- Share, New and Duplicate for a shared dashboard -->
+    <SidebarDialog v-if="showShareModal" :title="SHARE_LABELS[modalMode].title" :submit-text="SHARE_LABELS[modalMode].submitText" @submit="handleModalSubmit" @close="showShareModal = false">
+      <label class="form-control">
+        <span class="label label-text">Dashboard name</span>
+        <input v-model="shareForm.name" type="text" required class="input input-bordered w-full" placeholder="My Dashboard" />
+      </label>
+
+      <div class="form-control mt-2">
+        <span class="label label-text">Folder</span>
+        <div class="flex gap-4 mb-2 text-sm">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input v-model="shareForm.mode" type="radio" class="radio radio-sm" value="existing" :disabled="knownFolders.length === 0" />
+            Existing
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input v-model="shareForm.mode" type="radio" class="radio radio-sm" value="new" />
+            New
+          </label>
+        </div>
+        <select v-if="shareForm.mode === 'existing'" v-model="shareForm.folder" class="select select-bordered w-full" aria-label="Folder">
+          <option value="">(Root)</option>
+          <option v-for="folder in knownFolders" :key="folder" :value="folder">{{ folder }}</option>
+        </select>
+        <input v-else v-model="shareForm.folder" type="text" class="input input-bordered w-full" placeholder="e.g. ops.prod" aria-label="Folder" />
+        <p class="text-xs text-base-content/60 mt-1">Use dots for subfolders (e.g. <code>ops.prod</code>)</p>
+      </div>
+    </SidebarDialog>
+
+    <SidebarDialog v-if="showImport" title="Import Dashboards" @close="showImport = false">
+      <input type="file" accept=".json" class="file-input file-input-bordered w-full" aria-label="Dashboard file" @change="handleImportFile" />
+      <p class="text-xs text-base-content/60 mt-1">Select a JSON file exported from NATS Dashboard</p>
+
+      <div v-if="importResults" class="mt-4 p-3 rounded-lg bg-base-200 text-sm space-y-1" role="status">
+        <div v-if="importResults.success > 0" class="text-success">
+          ✓ Imported {{ importResults.success }} dashboard{{ importResults.success !== 1 ? 's' : '' }}
+        </div>
+        <div v-if="importResults.skipped > 0" class="text-warning">
+          <TriangleAlert class="inline align-[-2px]" :size="14" aria-hidden="true" /> Skipped {{ importResults.skipped }} dashboard{{ importResults.skipped !== 1 ? 's' : '' }}
+        </div>
+        <div v-if="importResults.errors.length > 0" class="text-error">
+          <div class="font-bold">Errors:</div>
+          <div v-for="(error, i) in importResults.errors" :key="i" class="font-mono text-xs">{{ error }}</div>
         </div>
       </div>
-    </Teleport>
-    
-    <!-- Share / Create / Duplicate Remote Modal -->
-    <Teleport to="body">
-      <div v-if="showShareModal" class="sidebar-modal-overlay" @click.self="showShareModal = false">
-        <div class="nd-modal">
-          <div class="modal-header">
-            <h3>
-              {{ 
-                modalMode === 'create' ? 'Create Shared Dashboard' : 
-                modalMode === 'duplicate' ? 'Duplicate Shared Dashboard' : 'Share to KV' 
-              }}
-            </h3>
-            <button class="close-btn touch-target" @click="showShareModal = false">✕</button>
-          </div>
-          <div class="modal-body">
-            <div class="form-group">
-              <label>Dashboard Name</label>
-              <input 
-                v-model="shareForm.name"
-                type="text"
-                class="form-input"
-                placeholder="My Dashboard"
-                @keyup.enter="handleModalSubmit"
-              />
-            </div>
-            
-            <div class="form-group">
-              <label>Folder</label>
-              <div class="folder-selection-mode">
-                <label class="radio-label">
-                  <input type="radio" v-model="shareForm.mode" value="existing" :disabled="knownFolders.length === 0">
-                  Existing
-                </label>
-                <label class="radio-label">
-                  <input type="radio" v-model="shareForm.mode" value="new">
-                  New
-                </label>
-              </div>
-              
-              <select 
-                v-if="shareForm.mode === 'existing'" 
-                v-model="shareForm.folder" 
-                class="form-input"
-              >
-                <option value="">(Root)</option>
-                <option v-for="folder in knownFolders" :key="folder" :value="folder">
-                  {{ folder }}
-                </option>
-              </select>
-              
-              <input 
-                v-else
-                v-model="shareForm.folder"
-                type="text"
-                class="form-input"
-                placeholder="e.g. ops.prod"
-                @keyup.enter="handleModalSubmit"
-              />
-              <div class="help-text">
-                Use dots for subfolders (e.g. <code>ops.prod</code>)
-              </div>
-            </div>
-          </div>
-          <div class="modal-actions">
-            <button class="btn-secondary" @click="showShareModal = false">Cancel</button>
-            <button class="btn-primary" @click="handleModalSubmit">
-              {{ 
-                modalMode === 'create' ? 'Create' : 
-                modalMode === 'duplicate' ? 'Duplicate' : 'Share' 
-              }}
-            </button>
-          </div>
-        </div>
-      </div>
-    </Teleport>
-    
-    <!-- Import Modal -->
-    <Teleport to="body">
-      <div v-if="showImport" class="sidebar-modal-overlay" @click.self="showImport = false">
-        <div class="nd-modal">
-          <div class="modal-header">
-            <h3>Import Dashboards</h3>
-            <button class="close-btn touch-target" @click="showImport = false">✕</button>
-          </div>
-          <div class="modal-body">
-            <input 
-              type="file"
-              accept=".json"
-              @change="handleImportFile"
-              class="file-input"
-            />
-            <div class="help-text">
-              Select a JSON file exported from NATS Dashboard
-            </div>
-            
-            <div v-if="importResults" class="import-results">
-              <div v-if="importResults.success > 0" class="result-success">
-                ✓ Imported {{ importResults.success }} dashboard{{ importResults.success !== 1 ? 's' : '' }}
-              </div>
-              <div v-if="importResults.skipped > 0" class="result-warning">
-                <TriangleAlert class="inline align-[-2px]" :size="14" aria-hidden="true" /> Skipped {{ importResults.skipped }} dashboard{{ importResults.skipped !== 1 ? 's' : '' }}
-              </div>
-              <div v-if="importResults.errors.length > 0" class="result-errors">
-                <div class="error-title">Errors:</div>
-                <div v-for="(error, i) in importResults.errors" :key="i" class="error-item">
-                  {{ error }}
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="modal-actions">
-            <button class="btn-primary" @click="showImport = false">Close</button>
-          </div>
-        </div>
-      </div>
-    </Teleport>
-    
+    </SidebarDialog>
+
     <!-- Confirm Delete Dialog -->
     <ConfirmDialog
       v-model="showConfirmDelete"
@@ -321,11 +199,12 @@
 
 <script setup lang="ts">
 import { Cloud, FileDown, FileUp, LayoutDashboard, Plug, RefreshCw, TriangleAlert } from '@lucide/vue'
-import { ref, computed, watch, nextTick, onMounted, inject } from 'vue'
+import { ref, computed, watch, onMounted, inject } from 'vue'
 import { useDashboardStore } from '@/stores/dashboard'
 import { useNatsStore } from '@/stores/nats'
 import DashboardListItem from './DashboardListItem.vue'
 import DashboardTree from './DashboardTree.vue'
+import SidebarDialog from './SidebarDialog.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import type { Dashboard } from '@/types/dashboard'
 
@@ -355,20 +234,15 @@ function unlessUnsaved(action: () => void) {
   )
 }
 
-const showRename = ref(false)
-const renameId = ref<string | null>(null)
-// A shared dashboard being renamed (its KV key). renameId is a local one.
-const renameKey = ref<string | null>(null)
-const renameName = ref('')
-const renameInput = ref<HTMLInputElement | null>(null)
-
-const showDuplicateLocal = ref(false)
-const duplicateLocalId = ref<string | null>(null)
-const duplicateLocalName = ref('')
-const duplicateLocalInput = ref<HTMLInputElement | null>(null)
+const nameDialog = ref<{ title: string; submitText: string; name: string; save: (name: string) => void } | null>(null)
 
 const showShareModal = ref(false)
-const modalMode = ref<'share' | 'create' | 'duplicate'>('share')
+const SHARE_LABELS = {
+  share: { title: 'Share to KV', submitText: 'Share' },
+  create: { title: 'Create Shared Dashboard', submitText: 'Create' },
+  duplicate: { title: 'Duplicate Shared Dashboard', submitText: 'Duplicate' },
+}
+const modalMode = ref<keyof typeof SHARE_LABELS>('share')
 const shareForm = ref({
   id: '',
   name: '',
@@ -453,9 +327,11 @@ function selectRemoteDashboard(key: string) {
 
 function createNewDashboard() {
   if (activeTab.value === 'local') {
-    // With no id, the rename modal doubles as the create modal.
-    renameKey.value = null
-    openNameModal(null, 'New Dashboard')
+    nameDialog.value = {
+      title: 'New Dashboard', submitText: 'Create', name: 'New Dashboard',
+      // Creating opens the new dashboard.
+      save: name => unlessUnsaved(() => { dashboardStore.createDashboard(name) }),
+    }
   } else {
     shareForm.value = {
       id: '',
@@ -471,8 +347,10 @@ function createNewDashboard() {
 function startRename(id: string) {
   const dashboard = dashboards.value.find(d => d.id === id)
   if (!dashboard) return
-  renameKey.value = null
-  openNameModal(id, dashboard.name)
+  nameDialog.value = {
+    title: 'Rename Dashboard', submitText: 'Rename', name: dashboard.name,
+    save: name => { dashboardStore.renameDashboard(id, name) },
+  }
 }
 
 function startRemoteRename(key: string) {
@@ -480,60 +358,27 @@ function startRemoteRename(key: string) {
   const current = active?.storage === 'kv' && active.kvKey === key
     ? active.name
     : dashboardStore.remoteNames[key] || key.split('.').pop() || key
-  renameKey.value = key
-  openNameModal(null, current)
-}
-
-function openNameModal(id: string | null, name: string) {
-  renameId.value = id
-  renameName.value = name
-  showRename.value = true
-  nextTick(() => {
-    renameInput.value?.focus()
-    renameInput.value?.select()
-  })
-}
-
-function saveRename() {
-  const name = renameName.value.trim()
-  if (!name) return
-  const close = () => {
-    showRename.value = false
-    renameId.value = null
-    renameKey.value = null
-    renameName.value = ''
-  }
-  if (renameKey.value) {
-    dashboardStore.renameRemoteDashboard(renameKey.value, name)
-    close()
-  } else if (renameId.value) {
-    dashboardStore.renameDashboard(renameId.value, name)
-    close()
-  } else {
-    // Creating opens the new dashboard.
-    close()
-    unlessUnsaved(() => { dashboardStore.createDashboard(name) })
+  nameDialog.value = {
+    title: 'Rename Dashboard', submitText: 'Rename', name: current,
+    save: name => { dashboardStore.renameRemoteDashboard(key, name) },
   }
 }
 
 function startDuplicateLocal(id: string) {
   const dashboard = dashboards.value.find(d => d.id === id)
   if (!dashboard) return
-  duplicateLocalId.value = id
-  duplicateLocalName.value = `${dashboard.name} (Copy)`
-  showDuplicateLocal.value = true
-  nextTick(() => {
-    duplicateLocalInput.value?.focus()
-    duplicateLocalInput.value?.select()
-  })
+  nameDialog.value = {
+    title: 'Duplicate Dashboard', submitText: 'Duplicate', name: `${dashboard.name} (Copy)`,
+    save: name => { dashboardStore.duplicateDashboard(id, name) },
+  }
 }
 
-function saveDuplicateLocal() {
-  if (!duplicateLocalId.value || !duplicateLocalName.value.trim()) return
-  dashboardStore.duplicateDashboard(duplicateLocalId.value, duplicateLocalName.value.trim())
-  showDuplicateLocal.value = false
-  duplicateLocalId.value = null
-  duplicateLocalName.value = ''
+function submitName() {
+  const dialog = nameDialog.value
+  const name = dialog?.name.trim()
+  if (!dialog || !name) return
+  nameDialog.value = null
+  dialog.save(name)
 }
 
 function exportDashboard(id: string) {
@@ -558,6 +403,11 @@ function downloadJSON(json: string, filename: string) {
   a.download = filename
   a.click()
   URL.revokeObjectURL(url)
+}
+
+function openImport() {
+  importResults.value = null // not the last import's
+  showImport.value = true
 }
 
 async function handleImportFile(event: Event) {
@@ -701,35 +551,6 @@ watch(() => dashboardStore.activeDashboard?.storage, (storage) => {
   width: 100%;
   display: flex;
   flex-direction: column;
-}
-
-/* Fixed with a high z-index so the modal escapes any stacking context. */
-.sidebar-modal-overlay {
-  position: fixed !important;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.7);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 100000 !important;
-  backdrop-filter: blur(2px);
-  isolation: isolate;
-  pointer-events: auto;
-}
-
-.nd-modal {
-  background: oklch(var(--b1));
-  border: 1px solid oklch(var(--b3));
-  border-radius: 8px;
-  width: 90%;
-  max-width: 400px;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-  display: flex;
-  flex-direction: column;
-  max-height: 80vh;
 }
 
 .sidebar {
@@ -937,121 +758,4 @@ watch(() => dashboardStore.activeDashboard?.storage, (storage) => {
 .btn-text {
   flex: 1;
 }
-
-.modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16px 20px;
-  border-bottom: 1px solid oklch(var(--b3));
-}
-
-.modal-header h3 { margin: 0; font-size: 18px; }
-
-.modal-body {
-  padding: 20px;
-  overflow-y: auto;
-  flex: 1;
-}
-
-.modal-actions {
-  display: flex;
-  gap: 12px;
-  justify-content: flex-end;
-  padding: 16px 24px;
-  border-top: 1px solid oklch(var(--b3));
-}
-
-.btn-secondary,
-.btn-primary {
-  padding: 10px 20px;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s;
-  border: none;
-}
-
-.btn-secondary {
-  background: rgba(255, 255, 255, 0.1);
-  color: oklch(var(--bc));
-}
-
-.btn-primary {
-  background: oklch(var(--p));
-  color: white;
-}
-
-.form-group {
-  margin-bottom: 1.25rem;
-}
-
-.form-group label {
-  display: block;
-  margin-bottom: 0.5rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: oklch(var(--bc));
-  opacity: 0.8;
-}
-
-.form-input {
-  display: block;
-  width: 100%;
-  padding: 0.625rem 0.75rem;
-  background-color: oklch(var(--b2));
-  border: 1px solid oklch(var(--b3));
-  color: oklch(var(--bc));
-  border-radius: 0.375rem;
-  font-size: 0.875rem;
-  line-height: 1.5;
-}
-
-.form-input:focus {
-  border-color: oklch(var(--a));
-  outline: none;
-}
-
-.folder-selection-mode {
-  display: flex;
-  gap: 16px;
-  margin-bottom: 8px;
-}
-
-.radio-label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.help-text {
-  font-size: 12px;
-  color: oklch(var(--bc) / 0.5);
-  margin-top: 4px;
-}
-
-.file-input {
-  width: 100%;
-  padding: 8px;
-  background: oklch(var(--b2));
-  border: 1px solid oklch(var(--b3));
-  border-radius: 4px;
-}
-
-.import-results {
-  margin-top: 16px;
-  padding: 12px;
-  background: rgba(0,0,0,0.1);
-  border-radius: 6px;
-  font-size: 13px;
-}
-
-.result-success { color: oklch(var(--su)); margin-bottom: 4px; }
-.result-warning { color: oklch(var(--wa)); margin-bottom: 4px; }
-.result-errors { color: oklch(var(--er)); }
-.error-title { font-weight: bold; margin-bottom: 4px; }
-.error-item { font-family: monospace; font-size: 11px; margin-bottom: 2px; }
 </style>
