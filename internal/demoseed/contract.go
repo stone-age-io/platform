@@ -123,8 +123,6 @@ var operations = []operationFixture{
 	// the leaves here would be a second registry that drifts from the kiosk's.
 	{Org: "northwind", Name: "reply_kiosk_command", Capability: "reply", SubjectSuffix: "cmd.>",
 		Description: "Answer any command the controller sends: inventory, instances, checkouts, timeclock, RFID. Single attempt, 5s budget — a handler that cannot do the work must still reply, or the controller renders the kiosk as offline."},
-	{Org: "northwind", Name: "subscribe_kiosk_sighting", Capability: "subscribe", SubjectSuffix: "sighting.raw",
-		Description: "Advisory tag sightings from an off-platform gateway. Raw: it carries a tag id, never a resolved unit, and the subscriber resolves it."},
 
 	// Ironbridge.
 	{Org: "ironbridge", Name: "publish_power", Capability: "publish", SubjectSuffix: "telemetry.power",
@@ -347,7 +345,6 @@ var thingTypes = []thingTypeFixture{
 			"publish_kiosk_instance", "publish_kiosk_punch", "publish_kiosk_receipt",
 			"publish_kiosk_lowstock", "publish_kiosk_maintenance", "publish_kiosk_integrity",
 			"publish_kiosk_rfid_read", "publish_kiosk_heartbeat", "reply_kiosk_command",
-			"subscribe_kiosk_sighting",
 		},
 		// A kiosk mirrors its catalogue out of JetStream KV, and `device` has no
 		// JetStream access.

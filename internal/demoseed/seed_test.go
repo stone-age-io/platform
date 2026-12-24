@@ -1013,7 +1013,7 @@ func TestApplicationRoleCanRunTheKioskController(t *testing.T) {
 }
 
 // The kiosk's own side of that pair: a node publishes on its subtree and
-// subscribes its commands and sightings, all under `kiosk.>`. Without it the
+// subscribes its commands, all under `kiosk.>`. Without it the
 // ledger commits locally, the publish fails, and the controller stays empty.
 func TestGatewayRoleCanRunAKioskNode(t *testing.T) {
 	app := sharedApp(t)
@@ -1039,8 +1039,6 @@ func TestGatewayRoleCanRunAKioskNode(t *testing.T) {
 			"kiosk.KC-DC1-CRIB.heartbeat", pub)
 		requirePermission(t, "gateway role", "kiosk node", "subscribe",
 			"kiosk.KC-DC1-CRIB.cmd.inventory.adjust", sub)
-		requirePermission(t, "gateway role", "kiosk node", "subscribe",
-			"kiosk.KC-DC1-CRIB.sighting.raw", sub)
 	}
 }
 
