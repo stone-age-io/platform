@@ -1,4 +1,5 @@
 import { ref, computed } from 'vue'
+import { useToast } from '@/composables/useToast'
 import { pb } from '@/utils/pb'
 import type { BaseRecord } from '@/types/pocketbase'
 
@@ -17,6 +18,10 @@ export function usePagination<T extends BaseRecord>(
   const loading = ref(false)
   const error = ref<string | null>(null)
 
+  const toast = useToast()
+  let latestRequest = 0 // replies can arrive out of order
+  let loadedPage = 1 // the page `items` came from
+
   const hasMore = computed(() => page.value < totalPages.value)
   const hasPrev = computed(() => page.value > 1)
 
@@ -25,6 +30,7 @@ export function usePagination<T extends BaseRecord>(
     sort?: string
     expand?: string
   }) {
+    const request = ++latestRequest
     loading.value = true
     error.value = null
     
@@ -49,14 +55,22 @@ export function usePagination<T extends BaseRecord>(
         queryOptions
       )
       
+      if (request !== latestRequest) return
+
       items.value = result.items
+      loadedPage = result.page
       totalPages.value = result.totalPages
       totalItems.value = result.totalItems
     } catch (err: any) {
+      if (request !== latestRequest) return
+
       error.value = err.message
       console.error('Pagination error:', err)
+      // The old rows stay on screen, so say so, and number them correctly.
+      page.value = loadedPage
+      toast.error(`Could not load the list: ${err.message}`)
     } finally {
-      loading.value = false
+      if (request === latestRequest) loading.value = false
     }
   }
 
