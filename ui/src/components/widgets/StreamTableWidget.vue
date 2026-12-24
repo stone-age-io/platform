@@ -84,23 +84,13 @@
       </div>
     </template>
 
-    <Teleport to="body">
-      <div v-if="selectedRow" class="modal-overlay" @click.self="selectedRow = null">
-        <div class="detail-modal">
-          <div class="detail-header">
-            <h4>{{ selectedRow.__raw__.subject || '(no subject)' }}</h4>
-            <button class="close-btn touch-target" @click="selectedRow = null">✕</button>
-          </div>
-          <div class="detail-body">
-            <div class="detail-meta">
-              <span class="meta-item">Subject: <code>{{ selectedRow.__raw__.subject }}</code></span>
-              <span class="meta-item">Time: {{ new Date(selectedRow.__raw__.timestamp).toLocaleString() }}</span>
-            </div>
-            <JsonViewer :data="selectedRow.__raw__.value" />
-          </div>
-        </div>
+    <BaseDialog v-if="selectedRow" :title="selectedRow.__raw__.subject || '(no subject)'" width="max-w-2xl" @close="selectedRow = null">
+      <div class="detail-meta">
+        <span class="meta-item">Subject: <code>{{ selectedRow.__raw__.subject }}</code></span>
+        <span class="meta-item">Time: {{ new Date(selectedRow.__raw__.timestamp).toLocaleString() }}</span>
       </div>
-    </Teleport>
+      <JsonViewer :data="selectedRow.__raw__.value" />
+    </BaseDialog>
   </div>
 </template>
 
@@ -113,6 +103,7 @@ import { missedSince, newestFirst } from '@/utils/bufferView'
 import { extractJsonPath } from '@/utils/jsonPath'
 import ResponsiveList, { type Column } from '@/components/ui/ResponsiveList.vue'
 import JsonViewer from '@/components/common/JsonViewer.vue'
+import BaseDialog from '@/components/ui/BaseDialog.vue'
 import type { WidgetConfigOf, TableColumn } from '@/types/dashboard'
 import type { BufferedMessage } from '@/stores/widgetData'
 import {
@@ -385,62 +376,6 @@ onUnmounted(() => {
 .cell-style-warning { color: oklch(var(--wa)); font-weight: 600; }
 .cell-style-error   { color: oklch(var(--er)); font-weight: 600; }
 .cell-style-info    { color: oklch(var(--in)); font-weight: 600; }
-
-.modal-overlay {
-  position: fixed;
-  top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(0, 0, 0, 0.7);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 9999;
-  backdrop-filter: blur(2px);
-}
-
-.detail-modal {
-  background: oklch(var(--b1));
-  border: 1px solid oklch(var(--b3));
-  border-radius: 8px;
-  width: 90%;
-  max-width: 600px;
-  max-height: 80vh;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-.detail-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px 16px;
-  border-bottom: 1px solid oklch(var(--b3));
-}
-
-.detail-header h4 {
-  margin: 0;
-  font-size: 14px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.close-btn {
-  background: none;
-  border: none;
-  color: oklch(var(--bc) / 0.5);
-  font-size: 20px;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.close-btn:hover { color: oklch(var(--bc)); }
-
-.detail-body {
-  padding: 16px;
-  overflow-y: auto;
-}
 
 .detail-meta {
   display: flex;

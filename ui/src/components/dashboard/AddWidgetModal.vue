@@ -1,35 +1,26 @@
 <template>
-  <Teleport to="body">
-    <div v-if="modelValue" class="modal-overlay" @click.self="close">
-      <div class="nd-modal">
-        <div class="modal-header">
-          <h3>Add Widget</h3>
-          <button class="close-btn touch-target" @click="close">✕</button>
-        </div>
-        <div class="modal-body">
-          <div v-for="category in categories" :key="category.name" class="widget-category">
-            <div class="category-label">{{ category.name }}</div>
-            <div class="widget-type-buttons">
-              <button
-                v-for="w in category.widgets"
-                :key="w.type"
-                class="widget-type-btn"
-                @click="selectType(w.type)"
-              >
-                <component :is="w.icon" class="widget-type-icon" :size="28" :stroke-width="1.5" aria-hidden="true" />
-                <div class="widget-type-name">{{ w.label }}</div>
-                <div class="widget-type-desc">{{ w.description }}</div>
-              </button>
-            </div>
-          </div>
-        </div>
+  <BaseDialog v-if="modelValue" title="Add Widget" width="max-w-2xl" @close="close">
+    <div v-for="category in categories" :key="category.name" class="widget-category">
+      <div class="category-label">{{ category.name }}</div>
+      <div class="widget-type-buttons">
+        <button
+          v-for="w in category.widgets"
+          :key="w.type"
+          class="widget-type-btn"
+          @click="selectType(w.type)"
+        >
+          <component :is="w.icon" class="widget-type-icon" :size="28" :stroke-width="1.5" aria-hidden="true" />
+          <div class="widget-type-name">{{ w.label }}</div>
+          <div class="widget-type-desc">{{ w.description }}</div>
+        </button>
       </div>
     </div>
-  </Teleport>
+  </BaseDialog>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import BaseDialog from '@/components/ui/BaseDialog.vue'
 import { WIDGETS, WIDGET_CATEGORIES, type WidgetDefinition } from './widgets'
 import type { WidgetType } from '@/types/dashboard'
 
@@ -65,64 +56,6 @@ function selectType(type: WidgetType) {
 </script>
 
 <style scoped>
-.modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.7);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 9999;
-  backdrop-filter: blur(2px);
-}
-
-.nd-modal {
-  background: oklch(var(--b1));
-  border: 1px solid oklch(var(--b3));
-  border-radius: 8px;
-  width: 90%;
-  max-width: 600px;
-  max-height: 80vh;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-}
-
-.modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16px 20px;
-  border-bottom: 1px solid oklch(var(--b3));
-}
-
-.modal-header h3 {
-  margin: 0;
-  font-size: 18px;
-}
-
-.close-btn {
-  background: none;
-  border: none;
-  color: oklch(var(--bc) / 0.5);
-  font-size: 24px;
-  cursor: pointer;
-  transition: color 0.2s;
-}
-
-.close-btn:hover {
-  color: oklch(var(--bc));
-}
-
-.modal-body {
-  padding: 20px;
-  overflow-y: auto;
-}
-
 .widget-category {
   margin-bottom: 16px;
 }

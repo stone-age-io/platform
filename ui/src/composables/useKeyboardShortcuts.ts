@@ -11,6 +11,10 @@ export interface ShortcutDefinition {
 export function useKeyboardShortcuts(shortcuts: ShortcutDefinition[]) {
   
   function handleKeyDown(event: KeyboardEvent) {
+    // Already handled closer in: Esc on a confirm must not also close what is
+    // behind it.
+    if (event.defaultPrevented) return
+
     // Never fire while the user is typing. A focused <select> takes letters too,
     // to jump to an option.
     const target = event.target as HTMLElement

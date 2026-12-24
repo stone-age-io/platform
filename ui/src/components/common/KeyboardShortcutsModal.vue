@@ -1,37 +1,24 @@
 <template>
-  <Teleport to="body">
-    <div v-if="modelValue" class="modal-overlay" @click.self="close">
-      <div class="nd-modal">
-        <div class="modal-header">
-          <h3>Keyboard Shortcuts</h3>
-          <button class="close-btn touch-target" @click="close">✕</button>
+  <BaseDialog v-if="modelValue" title="Keyboard Shortcuts" @close="close">
+    <div class="shortcuts-list">
+      <div v-for="(s, i) in shortcuts" :key="i" class="shortcut-row">
+        <div class="keys">
+          <kbd>{{ formatKey(s.key) }}</kbd>
         </div>
-        <div class="modal-body">
-          <div class="shortcuts-list">
-            <div v-for="(s, i) in shortcuts" :key="i" class="shortcut-row">
-              <div class="keys">
-                <kbd>{{ formatKey(s.key) }}</kbd>
-              </div>
-              <div class="desc">{{ s.description }}</div>
-            </div>
-            
-            <div class="shortcut-row">
-              <div class="keys"><kbd>?</kbd></div>
-              <div class="desc">Show this help menu</div>
-            </div>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <div class="hint">
-            Shortcuts are disabled while typing in text fields.
-          </div>
-        </div>
+        <div class="desc">{{ s.description }}</div>
+      </div>
+
+      <div class="shortcut-row">
+        <div class="keys"><kbd>?</kbd></div>
+        <div class="desc">Show this help menu</div>
       </div>
     </div>
-  </Teleport>
+    <p class="mt-4 text-xs text-base-content/60">Shortcuts are disabled while typing in text fields.</p>
+  </BaseDialog>
 </template>
 
 <script setup lang="ts">
+import BaseDialog from '@/components/ui/BaseDialog.vue'
 import type { ShortcutDefinition } from '@/composables/useKeyboardShortcuts'
 
 defineProps<{
@@ -54,60 +41,6 @@ function formatKey(key: string): string {
 </script>
 
 <style scoped>
-.modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.7);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 9999;
-  backdrop-filter: blur(2px);
-}
-
-/* Not .modal: DaisyUI owns that class. */
-.nd-modal {
-  background: oklch(var(--b1));
-  border: 1px solid oklch(var(--b3));
-  border-radius: 8px;
-  width: 90%;
-  max-width: 400px;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-  display: flex;
-  flex-direction: column;
-  max-height: 80vh;
-}
-
-.modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16px 20px;
-  border-bottom: 1px solid oklch(var(--b3));
-}
-
-.modal-header h3 { margin: 0; font-size: 18px; }
-
-.close-btn {
-  background: none;
-  border: none;
-  color: oklch(var(--bc) / 0.5);
-  font-size: 24px;
-  cursor: pointer;
-}
-
-.modal-body { 
-  padding: 0; 
-  overflow-y: auto;
-}
-
-.shortcuts-list {
-  padding: 20px;
-}
-
 .shortcut-row {
   display: flex;
   align-items: center;
@@ -146,18 +79,5 @@ kbd {
 .desc {
   font-size: 14px;
   color: oklch(var(--bc));
-}
-
-.modal-footer {
-  padding: 12px 20px;
-  background: rgba(0,0,0,0.1);
-  border-top: 1px solid oklch(var(--b3));
-}
-
-.hint {
-  font-size: 12px;
-  color: oklch(var(--bc) / 0.5);
-  text-align: center;
-  font-style: italic;
 }
 </style>

@@ -135,14 +135,14 @@
     
     <!-- New, Rename and Duplicate for a local dashboard; Rename for a shared one -->
     <SidebarDialog v-if="nameDialog" :title="nameDialog.title" :submit-text="nameDialog.submitText" @submit="submitName" @close="nameDialog = null">
-      <input v-model="nameDialog.name" type="text" required class="input input-bordered w-full" placeholder="Dashboard name" aria-label="Dashboard name" />
+      <input v-model="nameDialog.name" type="text" required autofocus class="input input-bordered w-full" placeholder="Dashboard name" aria-label="Dashboard name" />
     </SidebarDialog>
 
     <!-- Share, New and Duplicate for a shared dashboard -->
     <SidebarDialog v-if="showShareModal" :title="SHARE_LABELS[modalMode].title" :submit-text="SHARE_LABELS[modalMode].submitText" @submit="handleModalSubmit" @close="showShareModal = false">
       <label class="form-control">
         <span class="label label-text">Dashboard name</span>
-        <input v-model="shareForm.name" type="text" required class="input input-bordered w-full" placeholder="My Dashboard" />
+        <input v-model="shareForm.name" type="text" required autofocus class="input input-bordered w-full" placeholder="My Dashboard" />
       </label>
 
       <div class="form-control mt-2">
@@ -166,8 +166,8 @@
       </div>
     </SidebarDialog>
 
-    <SidebarDialog v-if="showImport" title="Import Dashboards" @close="showImport = false">
-      <input type="file" accept=".json" class="file-input file-input-bordered w-full" aria-label="Dashboard file" @change="handleImportFile" />
+    <BaseDialog v-if="showImport" title="Import Dashboards" @close="showImport = false">
+      <input type="file" accept=".json" autofocus class="file-input file-input-bordered w-full" aria-label="Dashboard file" @change="handleImportFile" />
       <p class="text-xs text-base-content/60 mt-1">Select a JSON file exported from NATS Dashboard</p>
 
       <div v-if="importResults" class="mt-4 p-3 rounded-lg bg-base-200 text-sm space-y-1" role="status">
@@ -182,7 +182,7 @@
           <div v-for="(error, i) in importResults.errors" :key="i" class="font-mono text-xs">{{ error }}</div>
         </div>
       </div>
-    </SidebarDialog>
+    </BaseDialog>
 
     <!-- Confirm Delete Dialog -->
     <ConfirmDialog
@@ -205,6 +205,7 @@ import { useNatsStore } from '@/stores/nats'
 import DashboardListItem from './DashboardListItem.vue'
 import DashboardTree from './DashboardTree.vue'
 import SidebarDialog from './SidebarDialog.vue'
+import BaseDialog from '@/components/ui/BaseDialog.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import type { Dashboard } from '@/types/dashboard'
 

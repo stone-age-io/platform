@@ -99,6 +99,9 @@ export function useNatsKv() {
 **Touch**: an icon or compact button on the dashboard takes `touch-target`
 (`assets/main.css`): 44px on a touch screen, unchanged with a mouse.
 
+**Dialogs**: a Visualizer dialog uses `components/ui/BaseDialog.vue`, which owns
+Esc, the backdrop, focus and the fixed button row. Do not hand-build an overlay.
+
 `ui/CONTRIBUTING.md` is the short version for a newcomer: how to run it, the
 widget gallery, and how to add a widget. This file is the reference behind it.
 
