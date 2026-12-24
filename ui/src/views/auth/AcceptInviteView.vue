@@ -124,8 +124,8 @@ async function handleAction() {
 
         <!-- Manual token entry when the link carried none -->
         <div v-if="!route.query.token" class="form-control mb-4">
-          <label class="label"><span class="label-text">Invitation Token</span></label>
-          <input v-model="token" type="text" class="input input-bordered font-mono" placeholder="Paste token here..." />
+          <label class="label" for="invite-token"><span class="label-text">Invitation Token</span></label>
+          <input id="invite-token" v-model="token" type="text" autocomplete="off" class="input input-bordered font-mono" placeholder="Paste token here..." />
         </div>
 
         <!-- STATE 1: ALREADY LOGGED IN -->
@@ -160,10 +160,12 @@ async function handleAction() {
           <form @submit.prevent="handleAction" class="space-y-4">
             
             <div class="form-control">
-              <label class="label"><span class="label-text">Email</span></label>
+              <label class="label" for="invite-email"><span class="label-text">Email</span></label>
               <input 
+                id="invite-email"
                 v-model="form.email" 
                 type="email" 
+                autocomplete="username"
                 class="input input-bordered" 
                 required 
                 :readonly="!!emailParam && mode === 'register'" 
@@ -171,18 +173,18 @@ async function handleAction() {
             </div>
 
             <div v-if="mode === 'register'" class="form-control">
-              <label class="label"><span class="label-text">Full Name</span></label>
-              <input v-model="form.name" type="text" class="input input-bordered" required placeholder="John Doe" />
+              <label class="label" for="invite-name"><span class="label-text">Full Name</span></label>
+              <input id="invite-name" v-model="form.name" type="text" autocomplete="name" class="input input-bordered" required placeholder="John Doe" />
             </div>
 
             <div class="form-control">
-              <label class="label"><span class="label-text">Password</span></label>
-              <input v-model="form.password" type="password" class="input input-bordered" required minlength="8" />
+              <label class="label" for="invite-password"><span class="label-text">Password</span></label>
+              <input id="invite-password" v-model="form.password" type="password" :autocomplete="mode === 'register' ? 'new-password' : 'current-password'" class="input input-bordered" required minlength="8" />
             </div>
 
             <div v-if="mode === 'register'" class="form-control">
-              <label class="label"><span class="label-text">Confirm Password</span></label>
-              <input v-model="form.passwordConfirm" type="password" class="input input-bordered" required />
+              <label class="label" for="invite-confirm"><span class="label-text">Confirm Password</span></label>
+              <input id="invite-confirm" v-model="form.passwordConfirm" type="password" autocomplete="new-password" class="input input-bordered" required />
             </div>
 
             <div class="form-control mt-6">
