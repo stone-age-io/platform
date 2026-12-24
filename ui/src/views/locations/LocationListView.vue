@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ListIcon, MapIcon, MapPin, SearchX, Tag } from '@lucide/vue'
-import { ref, onMounted, computed, watch } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { useListUrl } from '@/composables/useListUrl'
 import { useToast } from '@/composables/useToast'
 import { pb } from '@/utils/pb'
 import { formatDate } from '@/utils/format'
@@ -26,10 +27,9 @@ const viewMode = ref<'list' | 'map'>('list')
 
 const allLocations = ref<Location[]>([])
 const loading = ref(false)
-const searchQuery = ref('')
 
 // Search and pagination are client-side: this screen holds every location.
-const currentPage = ref(1)
+const { searchQuery, page } = useListUrl()
 const itemsPerPage = 20
 
 const filteredLocations = computed(() => {
@@ -53,13 +53,14 @@ const filteredLocations = computed(() => {
   })
 })
 
+const totalPages = computed(() => Math.max(1, Math.ceil(filteredLocations.value.length / itemsPerPage)))
+// Never past the end, which shrinks when rows are deleted or the URL is old.
+const currentPage = computed(() => Math.min(page.value, totalPages.value))
 const paginatedLocations = computed(() => {
   const start = (currentPage.value - 1) * itemsPerPage
   const end = start + itemsPerPage
   return filteredLocations.value.slice(start, end)
 })
-
-const totalPages = computed(() => Math.ceil(filteredLocations.value.length / itemsPerPage))
 
 // Labels print the whole current filter, not the page. With no search that is
 // roots only, deliberately: what the list shows is what prints.
@@ -100,10 +101,6 @@ const columns: Column<Location>[] = [
 function handleRowClick(location: Location) {
   router.push(`/locations/${location.id}`)
 }
-
-watch(searchQuery, () => {
-  currentPage.value = 1
-})
 
 onMounted(() => {
   loadLocations()
@@ -269,8 +266,8 @@ onMounted(() => {
             :shown="paginatedLocations.length"
             :total="filteredLocations.length"
             noun="locations"
-            @prev="currentPage--"
-            @next="currentPage++"
+            @prev="page = currentPage - 1"
+            @next="page = currentPage + 1"
           />
         </template>
       </BaseCard>

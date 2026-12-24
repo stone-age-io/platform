@@ -2,6 +2,7 @@
 import { ListIcon, MapIcon, Package, SearchX, Tag } from '@lucide/vue'
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { useListUrl } from '@/composables/useListUrl'
 import { usePagination } from '@/composables/usePagination'
 import { useServerSearch } from '@/composables/useServerSearch'
 import { useToast } from '@/composables/useToast'
@@ -26,9 +27,10 @@ const canWrite = computed(() => authStore.can.manageInventory)
 
 const viewMode = ref<'list' | 'map'>('list')
 
+const { searchQuery, sort, page } = useListUrl('', loadThings)
+
 const {
   items: things,
-  page,
   totalPages,
   totalItems,
   loading,
@@ -36,21 +38,16 @@ const {
   load,
   nextPage,
   prevPage,
-} = usePagination<Thing>('things', 20)
+} = usePagination<Thing>('things', 20, page)
 
 // Search runs on the server, across all records, not the page on screen.
 // PocketBase matches a json column as text, so one `~` on `metadata` covers its
 // keys and values without knowing any schema.
-const { searchQuery, filter: searchFilter } = useServerSearch(
+const { filter: searchFilter } = useServerSearch(
+  searchQuery,
   ['name', 'description', 'code', 'metadata', 'type.name', 'location.name'],
-  () => {
-    page.value = 1
-    loadThings()
-  },
+  loadThings,
 )
-
-// PocketBase sort syntax ('name', '-created').
-const sort = ref('')
 
 // Pass this to EVERY usePagination call, the pager buttons included, or page two
 // loses the filter and sort.
@@ -62,7 +59,6 @@ const queryOptions = computed(() => ({
 
 function onSort(next: string) {
   sort.value = next
-  page.value = 1 // a new order makes the old page number meaningless
   loadThings()
 }
 

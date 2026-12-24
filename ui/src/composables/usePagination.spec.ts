@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ref } from 'vue'
 
 const getList = vi.hoisted(() => vi.fn())
 const toastError = vi.hoisted(() => vi.fn())
@@ -60,5 +61,17 @@ describe('usePagination', () => {
     expect(list.items.value.map(i => i.id)).toEqual(['first'])
     expect(list.page.value).toBe(1)
     expect(toastError).toHaveBeenCalledOnce()
+  })
+
+  it('falls back to the last page when the one asked for is past the end', async () => {
+    getList.mockResolvedValueOnce({ items: [], page: 9, totalPages: 3, totalItems: 60 })
+    getList.mockResolvedValueOnce(reply('last', 3))
+    const list = usePagination('things', 20, ref(9))
+
+    await list.load()
+
+    expect(list.page.value).toBe(3)
+    expect(list.items.value.map(i => i.id)).toEqual(['last'])
+    expect(list.loading.value).toBe(false)
   })
 })

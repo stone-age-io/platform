@@ -7,6 +7,7 @@ import { HistoryIcon, RefreshCw, SearchX } from '@lucide/vue'
  * read-only. A row opens a dialog, not the record, which may since be deleted.
  */
 import { ref, computed, onMounted } from 'vue'
+import { useListUrl } from '@/composables/useListUrl'
 import { usePagination } from '@/composables/usePagination'
 import { useServerSearch } from '@/composables/useServerSearch'
 import { useAuthStore } from '@/stores/auth'
@@ -19,18 +20,19 @@ import type { Activity } from '@/types/pocketbase'
 
 const authStore = useAuthStore()
 
+const { searchQuery, sort, page } = useListUrl('-created', loadEntries)
+
 const {
-  items: entries, page, totalPages, totalItems, loading, error,
+  items: entries, totalPages, totalItems, loading, error,
   load, nextPage, prevPage,
-} = usePagination<Activity>('activity', 25)
+} = usePagination<Activity>('activity', 25, page)
 
 // `actor` and `resource_id` are plain ids, not relations; search the snapshotted labels.
-const { searchQuery, filter: searchFilter } = useServerSearch(
+const { filter: searchFilter } = useServerSearch(
+  searchQuery,
   ['actor_label', 'resource_label', 'resource', 'action'],
-  () => { page.value = 1; loadEntries() },
+  loadEntries,
 )
-
-const sort = ref('-created')
 
 // One record's history, set from the detail dialog. A separate filter on
 // `resource_id`, not a search term: a label search also matches namesakes.
@@ -58,7 +60,6 @@ async function loadEntries() {
 
 function onSort(next: string) {
   sort.value = next
-  page.value = 1
   loadEntries()
 }
 

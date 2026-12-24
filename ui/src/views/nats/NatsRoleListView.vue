@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { SearchX, Shield } from '@lucide/vue'
-import { ref, computed, onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { useListUrl } from '@/composables/useListUrl'
 import { usePagination } from '@/composables/usePagination'
 import { useServerSearch } from '@/composables/useServerSearch'
 import { formatDate } from '@/utils/format'
@@ -13,9 +14,10 @@ import ListPager from '@/components/ui/ListPager.vue'
 
 const router = useRouter()
 
+const { searchQuery, sort, page } = useListUrl('', loadRoles)
+
 const {
   items: roles,
-  page,
   totalPages,
   totalItems,
   loading,
@@ -23,18 +25,14 @@ const {
   load,
   nextPage,
   prevPage,
-} = usePagination<NatsRole>('nats_roles', 20)
+} = usePagination<NatsRole>('nats_roles', 20, page)
 
 // Server-side, so a match beyond the current page is found.
-const { searchQuery, filter: searchFilter } = useServerSearch(
+const { filter: searchFilter } = useServerSearch(
+  searchQuery,
   ['name', 'description'],
-  () => {
-    page.value = 1
-    loadRoles()
-  },
+  loadRoles,
 )
-
-const sort = ref('')
 
 // Pass this to every usePagination call, the pager included, or page two
 // loses the filter and sort.
@@ -45,7 +43,6 @@ const queryOptions = computed(() => ({
 
 function onSort(next: string) {
   sort.value = next
-  page.value = 1
   loadRoles()
 }
 

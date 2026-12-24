@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Mail, SearchX, Users } from '@lucide/vue'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { useListUrl } from '@/composables/useListUrl'
 import { usePagination } from '@/composables/usePagination'
 import { useServerSearch } from '@/composables/useServerSearch'
 import { useAuthStore } from '@/stores/auth'
@@ -15,9 +16,10 @@ import UserAvatar from '@/components/common/UserAvatar.vue'
 const router = useRouter()
 const authStore = useAuthStore()
 
+const { searchQuery, sort, page } = useListUrl('role,-created', loadMembers)
+
 const {
   items: members,
-  page,
   totalPages,
   totalItems,
   loading,
@@ -25,18 +27,14 @@ const {
   load,
   nextPage,
   prevPage,
-} = usePagination<Membership>('memberships', 20)
+} = usePagination<Membership>('memberships', 20, page)
 
 // Server-side, so a match beyond the current page is found.
-const { searchQuery, filter: searchFilter } = useServerSearch(
+const { filter: searchFilter } = useServerSearch(
+  searchQuery,
   ['user.name', 'user.email', 'role'],
-  () => {
-    page.value = 1
-    loadMembers()
-  },
+  loadMembers,
 )
-
-const sort = ref('role,-created')
 
 // Pass this to every usePagination call, the pager included, or page two
 // loses the filter and sort. The org clause is ANDed, never replaced: an
@@ -52,7 +50,6 @@ const queryOptions = computed(() => {
 
 function onSort(next: string) {
   sort.value = next
-  page.value = 1
   loadMembers()
 }
 

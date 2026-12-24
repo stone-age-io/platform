@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { RefreshCw, ScrollText, SearchX } from '@lucide/vue'
 import { ref, computed, onMounted } from 'vue'
+import { useListUrl } from '@/composables/useListUrl'
 import { usePagination } from '@/composables/usePagination'
 import { useServerSearch } from '@/composables/useServerSearch'
 import { formatDate, formatRelativeTime, formatConstant } from '@/utils/format'
@@ -11,9 +12,10 @@ import ResponsiveList from '@/components/ui/ResponsiveList.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import UserAvatar from '@/components/common/UserAvatar.vue'
 
+const { searchQuery, sort, page } = useListUrl('-created', loadLogs)
+
 const {
   items: logs,
-  page,
   totalPages,
   totalItems,
   loading,
@@ -21,18 +23,14 @@ const {
   load,
   nextPage,
   prevPage,
-} = usePagination<AuditLog>('audit_logs', 20)
+} = usePagination<AuditLog>('audit_logs', 20, page)
 
 // Server-side, so a match beyond the current page is found.
-const { searchQuery, filter: searchFilter } = useServerSearch(
+const { filter: searchFilter } = useServerSearch(
+  searchQuery,
   ['collection_name', 'record_id', 'event_type', 'request_ip', 'user.name', 'user.email'],
-  () => {
-    page.value = 1
-    loadLogs()
-  },
+  loadLogs,
 )
-
-const sort = ref('-created')
 
 // Pass this to every usePagination call, the pager included, or page two
 // loses the filter and sort.
@@ -44,7 +42,6 @@ const queryOptions = computed(() => ({
 
 function onSort(next: string) {
   sort.value = next
-  page.value = 1
   loadLogs()
 }
 const selectedLog = ref<AuditLog | null>(null)

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Building2, SearchX } from '@lucide/vue'
-import { ref, computed, onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { useListUrl } from '@/composables/useListUrl'
 import { usePagination } from '@/composables/usePagination'
 import { useServerSearch } from '@/composables/useServerSearch'
 import { formatDate } from '@/utils/format'
@@ -20,9 +21,10 @@ interface OrganizationWithExpand extends Organization {
 
 const router = useRouter()
 
+const { searchQuery, sort, page } = useListUrl('name', loadData)
+
 const {
   items,
-  page,
   totalPages,
   totalItems,
   loading,
@@ -30,18 +32,14 @@ const {
   load,
   nextPage,
   prevPage,
-} = usePagination<OrganizationWithExpand>('organizations', 20)
+} = usePagination<OrganizationWithExpand>('organizations', 20, page)
 
 // Server-side, so a match beyond the current page is found.
-const { searchQuery, filter: searchFilter } = useServerSearch(
+const { filter: searchFilter } = useServerSearch(
+  searchQuery,
   ['name', 'description', 'owner.email', 'owner.name'],
-  () => {
-    page.value = 1
-    loadData()
-  },
+  loadData,
 )
-
-const sort = ref('name')
 
 // Pass this to every usePagination call, the pager included, or page two
 // loses the filter and sort.
@@ -53,7 +51,6 @@ const queryOptions = computed(() => ({
 
 function onSort(next: string) {
   sort.value = next
-  page.value = 1
   loadData()
 }
 

@@ -102,6 +102,9 @@ export function useNatsKv() {
 **Dialogs**: a Visualizer dialog uses `components/ui/BaseDialog.vue`, which owns
 Esc, the backdrop, focus and the fixed button row. Do not hand-build an overlay.
 
+**Lists**: a list screen takes its search, sort and page from `useListUrl`, which
+keeps them in the URL. Do not hold them in plain refs, or Back forgets them.
+
 `ui/CONTRIBUTING.md` is the short version for a newcomer: how to run it, the
 widget gallery, and how to add a widget. This file is the reference behind it.
 

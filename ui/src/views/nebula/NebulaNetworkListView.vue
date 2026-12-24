@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { NetworkIcon, SearchX } from '@lucide/vue'
-import { ref, computed, onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { useListUrl } from '@/composables/useListUrl'
 import { usePagination } from '@/composables/usePagination'
 import { useServerSearch } from '@/composables/useServerSearch'
 import { formatDate } from '@/utils/format'
@@ -14,9 +15,10 @@ import StatusBadge from '@/components/common/StatusBadge.vue'
 
 const router = useRouter()
 
+const { searchQuery, sort, page } = useListUrl('', loadNetworks)
+
 const {
   items: networks,
-  page,
   totalPages,
   totalItems,
   loading,
@@ -24,19 +26,14 @@ const {
   load,
   nextPage,
   prevPage,
-} = usePagination<NebulaNetwork>('nebula_networks', 20)
+} = usePagination<NebulaNetwork>('nebula_networks', 20, page)
 
 // Search runs on the server, across all records, not the page on screen.
-const { searchQuery, filter: searchFilter } = useServerSearch(
+const { filter: searchFilter } = useServerSearch(
+  searchQuery,
   ['name', 'description', 'cidr_range', 'ca_id.name'],
-  () => {
-    page.value = 1
-    loadNetworks()
-  },
+  loadNetworks,
 )
-
-// PocketBase sort syntax ('name', '-created').
-const sort = ref('')
 
 // Pass this to EVERY usePagination call, the pager buttons included, or page two
 // loses the filter and sort.
@@ -48,7 +45,6 @@ const queryOptions = computed(() => ({
 
 function onSort(next: string) {
   sort.value = next
-  page.value = 1 // a new order makes the old page number meaningless
   loadNetworks()
 }
 

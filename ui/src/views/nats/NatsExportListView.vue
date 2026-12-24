@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ArrowUpFromLine, SearchX } from '@lucide/vue'
-import { ref, computed, onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { useListUrl } from '@/composables/useListUrl'
 import { usePagination } from '@/composables/usePagination'
 import { useServerSearch } from '@/composables/useServerSearch'
 import { formatDate } from '@/utils/format'
@@ -15,9 +16,10 @@ import { isManagedExport } from '@/utils/managedExports'
 
 const router = useRouter()
 
+const { searchQuery, sort, page } = useListUrl('', loadExports)
+
 const {
   items: exports,
-  page,
   totalPages,
   totalItems,
   loading,
@@ -25,18 +27,14 @@ const {
   load,
   nextPage,
   prevPage,
-} = usePagination<NatsAccountExport>('nats_account_exports', 20)
+} = usePagination<NatsAccountExport>('nats_account_exports', 20, page)
 
 // Server-side, so a match beyond the current page is found.
-const { searchQuery, filter: searchFilter } = useServerSearch(
+const { filter: searchFilter } = useServerSearch(
+  searchQuery,
   ['name', 'description', 'subject'],
-  () => {
-    page.value = 1
-    loadExports()
-  },
+  loadExports,
 )
-
-const sort = ref('')
 
 // Pass this to every usePagination call, the pager included, or page two
 // loses the filter and sort.
@@ -47,7 +45,6 @@ const queryOptions = computed(() => ({
 
 function onSort(next: string) {
   sort.value = next
-  page.value = 1
   loadExports()
 }
 

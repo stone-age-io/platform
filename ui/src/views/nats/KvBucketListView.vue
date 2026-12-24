@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router'
 import { useNatsStore } from '@/stores/nats'
 import { useJetStreamManager, formatNanos } from '@/composables/useJetStreamManager'
 import { formatBytes } from '@/utils/format'
+import { useListUrl } from '@/composables/useListUrl'
 import { sortBy } from '@/utils/clientSort'
 import type { KvBucketSummary } from '@/types/jetstream'
 import type { Column } from '@/components/ui/ResponsiveList.vue'
@@ -19,10 +20,9 @@ const { listKvBuckets } = useJetStreamManager()
 const buckets = ref<KvBucketSummary[]>([])
 const loading = ref(true)
 const error = ref<string | null>(null)
-const searchQuery = ref('')
 
 // Alphabetical by default; JetStream order is arbitrary.
-const sort = ref('name')
+const { searchQuery, sort, page } = useListUrl('name')
 
 const filteredBuckets = computed(() => {
   const q = searchQuery.value.toLowerCase().trim()
@@ -37,20 +37,14 @@ const filteredBuckets = computed(() => {
 // the whole account (see utils/clientSort).
 const sortedBuckets = computed(() => sortBy(filteredBuckets.value, sort.value))
 
-const currentPage = ref(1)
 const itemsPerPage = 20
 const totalPages = computed(() => Math.max(1, Math.ceil(filteredBuckets.value.length / itemsPerPage)))
+// Never past the end, which shrinks when rows are deleted or the URL is old.
+const currentPage = computed(() => Math.min(page.value, totalPages.value))
 const paginatedBuckets = computed(() => {
   const start = (currentPage.value - 1) * itemsPerPage
   return sortedBuckets.value.slice(start, start + itemsPerPage)
 })
-
-watch(searchQuery, () => { currentPage.value = 1 })
-
-function onSort(next: string) {
-  sort.value = next
-  currentPage.value = 1
-}
 
 const columns: Column<KvBucketSummary>[] = [
   // 'auto', not omitted: omitting it means 28% for column 0 (see Column.width).
@@ -167,7 +161,7 @@ watch(() => natsStore.isConnected, (connected) => {
           :columns="columns"
           :loading="loading"
           :sort="sort"
-          @update:sort="onSort"
+          @update:sort="sort = $event"
           @row-click="handleRowClick"
         >
           <template #cell-name="{ item }">
@@ -200,8 +194,8 @@ watch(() => natsStore.isConnected, (connected) => {
           :shown="paginatedBuckets.length"
           :total="filteredBuckets.length"
           noun="buckets"
-          @prev="currentPage--"
-          @next="currentPage++"
+          @prev="page = currentPage - 1"
+          @next="page = currentPage + 1"
         />
       </BaseCard>
     </template>

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { SearchX, Tag } from '@lucide/vue'
-import { ref, computed, onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { useListUrl } from '@/composables/useListUrl'
 import { usePagination } from '@/composables/usePagination'
 import { useServerSearch } from '@/composables/useServerSearch'
 import { formatDate } from '@/utils/format'
@@ -13,9 +14,10 @@ import ListPager from '@/components/ui/ListPager.vue'
 
 const router = useRouter()
 
+const { searchQuery, sort, page } = useListUrl('name', loadData)
+
 const {
   items,
-  page,
   totalPages,
   totalItems,
   loading,
@@ -23,19 +25,14 @@ const {
   load,
   nextPage,
   prevPage,
-} = usePagination<ThingType>('thing_types', 20)
+} = usePagination<ThingType>('thing_types', 20, page)
 
 // Search runs on the server, across all records, not the page on screen.
-const { searchQuery, filter: searchFilter } = useServerSearch(
+const { filter: searchFilter } = useServerSearch(
+  searchQuery,
   ['name', 'code', 'description'],
-  () => {
-    page.value = 1
-    loadData()
-  },
+  loadData,
 )
-
-// PocketBase sort syntax ('name', '-created').
-const sort = ref('name')
 
 // Pass this to EVERY usePagination call, the pager buttons included, or page two
 // loses the filter and sort.
@@ -46,7 +43,6 @@ const queryOptions = computed(() => ({
 
 function onSort(next: string) {
   sort.value = next
-  page.value = 1 // a new order makes the old page number meaningless
   loadData()
 }
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { CopyIcon, Eye, EyeOff, Mail, SearchX } from '@lucide/vue'
 import { ref, computed, onMounted } from 'vue'
+import { useListUrl } from '@/composables/useListUrl'
 import { usePagination } from '@/composables/usePagination'
 import { useServerSearch } from '@/composables/useServerSearch'
 import { useAuthStore } from '@/stores/auth'
@@ -20,9 +21,10 @@ const authStore = useAuthStore()
 const toast = useToast()
 const { confirm } = useConfirm()
 
+const { searchQuery, sort, page } = useListUrl('-created', loadInvitations)
+
 const {
   items: invitations,
-  page,
   totalPages,
   totalItems,
   loading,
@@ -30,7 +32,7 @@ const {
   load,
   nextPage,
   prevPage,
-} = usePagination<Invitation>('invites', 20)
+} = usePagination<Invitation>('invites', 20, page)
 
 // For operators, who may invite into any organization.
 const allOrganizations = ref<Organization[]>([])
@@ -70,15 +72,11 @@ async function loadOrganizations() {
 }
 
 // Server-side, so a match beyond the current page is found.
-const { searchQuery, filter: searchFilter } = useServerSearch(
+const { filter: searchFilter } = useServerSearch(
+  searchQuery,
   ['email', 'role', 'invited_by.name', 'invited_by.email'],
-  () => {
-    page.value = 1
-    loadInvitations()
-  },
+  loadInvitations,
 )
-
-const sort = ref('-created')
 
 // Pass this to every usePagination call, the pager included, or page two
 // loses the filter and sort.
@@ -90,7 +88,6 @@ const queryOptions = computed(() => ({
 
 function onSort(next: string) {
   sort.value = next
-  page.value = 1
   loadInvitations()
 }
 

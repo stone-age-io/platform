@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router'
 import { useNatsStore } from '@/stores/nats'
 import { useJetStreamManager } from '@/composables/useJetStreamManager'
 import { formatBytes } from '@/utils/format'
+import { useListUrl } from '@/composables/useListUrl'
 import { sortBy } from '@/utils/clientSort'
 import type { StreamSummary, JetStreamAccountSummary } from '@/types/jetstream'
 import type { Column } from '@/components/ui/ResponsiveList.vue'
@@ -20,10 +21,9 @@ const streams = ref<StreamSummary[]>([])
 const accountInfo = ref<JetStreamAccountSummary | null>(null)
 const loading = ref(true)
 const error = ref<string | null>(null)
-const searchQuery = ref('')
 
 // Alphabetical by default; JetStream order is arbitrary.
-const sort = ref('name')
+const { searchQuery, sort, page } = useListUrl('name')
 
 const filteredStreams = computed(() => {
   const q = searchQuery.value.toLowerCase().trim()
@@ -39,20 +39,14 @@ const filteredStreams = computed(() => {
 // the whole account (see utils/clientSort).
 const sortedStreams = computed(() => sortBy(filteredStreams.value, sort.value))
 
-const currentPage = ref(1)
 const itemsPerPage = 20
 const totalPages = computed(() => Math.max(1, Math.ceil(filteredStreams.value.length / itemsPerPage)))
+// Never past the end, which shrinks when rows are deleted or the URL is old.
+const currentPage = computed(() => Math.min(page.value, totalPages.value))
 const paginatedStreams = computed(() => {
   const start = (currentPage.value - 1) * itemsPerPage
   return sortedStreams.value.slice(start, start + itemsPerPage)
 })
-
-watch(searchQuery, () => { currentPage.value = 1 })
-
-function onSort(next: string) {
-  sort.value = next
-  currentPage.value = 1
-}
 
 // Subjects is left un-widthed to absorb the slack: it is the only unbounded
 // column. A leading `-` sorts descending on first click (biggest first).
@@ -204,7 +198,7 @@ watch(() => natsStore.isConnected, (connected) => {
           :columns="columns"
           :loading="loading"
           :sort="sort"
-          @update:sort="onSort"
+          @update:sort="sort = $event"
           @row-click="handleRowClick"
         >
           <template #cell-name="{ item }">
@@ -243,8 +237,8 @@ watch(() => natsStore.isConnected, (connected) => {
           :shown="paginatedStreams.length"
           :total="filteredStreams.length"
           noun="streams"
-          @prev="currentPage--"
-          @next="currentPage++"
+          @prev="page = currentPage - 1"
+          @next="page = currentPage + 1"
         />
       </BaseCard>
     </template>

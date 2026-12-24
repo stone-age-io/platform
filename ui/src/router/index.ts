@@ -173,7 +173,9 @@ const router = createRouter({
   history: createWebHistory(),
   routes,
   // Without this a new page opens as far down as the last one was scrolled.
-  scrollBehavior: (_to, _from, savedPosition) => savedPosition ?? { top: 0 },
+  // The same path is a list updating its own query (useListUrl), not a new page.
+  scrollBehavior: (to, from, savedPosition) =>
+    savedPosition ?? (to.path === from.path ? false : { top: 0 }),
 })
 
 // Vue Router 5 deprecates next() (VUE_ROUTER_R0025): return a path to redirect,

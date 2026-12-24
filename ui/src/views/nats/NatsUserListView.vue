@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { SearchX, UserIcon } from '@lucide/vue'
-import { ref, computed, onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { useListUrl } from '@/composables/useListUrl'
 import { usePagination } from '@/composables/usePagination'
 import { useServerSearch } from '@/composables/useServerSearch'
 import { formatDate } from '@/utils/format'
@@ -15,9 +16,10 @@ import StatusBadge from '@/components/common/StatusBadge.vue'
 
 const router = useRouter()
 
+const { searchQuery, sort, page } = useListUrl('', loadUsers)
+
 const {
   items: users,
-  page,
   totalPages,
   totalItems,
   loading,
@@ -25,18 +27,14 @@ const {
   load,
   nextPage,
   prevPage,
-} = usePagination<NatsUser>('nats_users', 20)
+} = usePagination<NatsUser>('nats_users', 20, page)
 
 // Server-side, so a match beyond the current page is found.
-const { searchQuery, filter: searchFilter } = useServerSearch(
+const { filter: searchFilter } = useServerSearch(
+  searchQuery,
   ['nats_username', 'description', 'account_id.name', 'role_id.name'],
-  () => {
-    page.value = 1
-    loadUsers()
-  },
+  loadUsers,
 )
-
-const sort = ref('')
 
 // Pass this to every usePagination call, the pager included, or page two
 // loses the filter and sort.
@@ -48,7 +46,6 @@ const queryOptions = computed(() => ({
 
 function onSort(next: string) {
   sort.value = next
-  page.value = 1
   loadUsers()
 }
 

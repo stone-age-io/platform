@@ -33,14 +33,16 @@ const router = useRouter()
 const pageKey = ref(0)
 watch(() => authStore.currentOrgId, async (orgId, previous) => {
   if (!orgId) return
-  const before = route.fullPath
+  const before = route.path
   const path = route.matched[route.matched.length - 1]?.path ?? ''
   const firstParam = path.indexOf('/:')
-  const target = previous && firstParam > 0
-    ? { path: path.slice(0, firstParam) }
+  // The query is a list's search and page (useListUrl), which belong to the
+  // organization being left.
+  const target = previous
+    ? { path: firstParam > 0 ? path.slice(0, firstParam) : route.path }
     : { path: route.path, query: route.query, hash: route.hash }
   await router.replace({ ...target, force: true })
-  if (route.fullPath === before) pageKey.value++
+  if (route.path === before) pageKey.value++
 })
 </script>
 

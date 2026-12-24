@@ -1,16 +1,18 @@
-import { ref, computed } from 'vue'
+import { computed, type Ref } from 'vue'
 import { watchDebounced } from '@vueuse/core'
 import { pb } from '@/utils/pb'
 
 /**
  * Server-side search for a paginated list view (never filter only the page on
- * screen). The query is debounced. `onSearch` must reset to page one, and the
- * same filter must reach every usePagination call, pager buttons included, so
- * views build one `queryOptions` computed and pass it everywhere:
+ * screen). The query is debounced. useListUrl goes back to page one. The same
+ * filter must reach every usePagination call, pager buttons included, so views
+ * build one `queryOptions` computed and pass it everywhere:
  *
- *   const { searchQuery, filter } = useServerSearch(
+ *   const { searchQuery, sort, page } = useListUrl('name', loadThings)
+ *   const { filter } = useServerSearch(
+ *     searchQuery,
  *     ['name', 'description', 'code'],
- *     () => { page.value = 1; loadThings() },
+ *     loadThings,
  *   )
  *   const queryOptions = computed(() => ({ filter: filter.value, expand: 'type' }))
  *
@@ -20,9 +22,12 @@ import { pb } from '@/utils/pb'
  * The input's placeholder names exactly these fields, no more and no fewer:
  * `Search by a, b, or c...`, without a noun.
  */
-export function useServerSearch(fields: string[], onSearch: () => void, debounce = 300) {
-  const searchQuery = ref('')
-
+export function useServerSearch(
+  searchQuery: Ref<string>,
+  fields: string[],
+  onSearch: () => void,
+  debounce = 300,
+) {
   const filter = computed(() => {
     const q = searchQuery.value.trim()
     if (!q) return undefined
@@ -35,5 +40,5 @@ export function useServerSearch(fields: string[], onSearch: () => void, debounce
 
   watchDebounced(searchQuery, onSearch, { debounce })
 
-  return { searchQuery, filter }
+  return { filter }
 }
