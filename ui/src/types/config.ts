@@ -1,4 +1,4 @@
-import type { ButtonPadCell, ReplyMode, ThresholdRule, MapMarker, SwitchWidgetConfig, SliderWidgetConfig, GaugeWidgetConfig, StatusMapping, TableColumn, DynamicMarkerPopupField, ScannerRule, ChartType, ChartSeries, FloorPlanTypeBinding } from './dashboard'
+import type { ButtonPadCell, ReplyMode, ThresholdRule, MapMarker, SwitchWidgetConfig, SliderWidgetConfig, GaugeWidgetConfig, StatusMapping, TableColumn, DynamicMarkerPopupField, DynamicMarkerState, ScannerRule, ChartType, ChartSeries, FloorPlanTypeBinding } from './dashboard'
 
 export interface WidgetFormState {
   // Common
@@ -70,6 +70,8 @@ export interface WidgetFormState {
   mapDynamicLonPath: string
   mapDynamicLabelPath: string
   mapDynamicPopupFields: DynamicMarkerPopupField[]
+  mapDynamicStateEnabled: boolean
+  mapDynamicState: DynamicMarkerState
   mapEnableClustering: boolean
   mapFitBoundsOnLoad: boolean
 
@@ -194,6 +196,8 @@ export function createEmptyFormState(): WidgetFormState {
     mapDynamicLonPath: '$.lon',
     mapDynamicLabelPath: '__key_suffix__',
     mapDynamicPopupFields: [],
+    mapDynamicStateEnabled: false,
+    mapDynamicState: { path: '', mappings: [] },
     mapEnableClustering: false,
     mapFitBoundsOnLoad: false,
     floorplanLocationId: '',

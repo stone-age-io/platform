@@ -99,56 +99,7 @@
 
         <StatusMappingEditor :mappings="mappings" />
 
-        <div class="form-row">
-          <div class="input-group">
-            <label>Default colour</label>
-            <select
-              v-model="defaultColor"
-              class="form-input"
-              :style="{ color: defaultColor }"
-            >
-              <option value="var(--color-info)" style="color: var(--color-info)">Info</option>
-              <option value="var(--muted)" style="color: var(--muted)">Muted</option>
-              <option value="var(--color-success)" style="color: var(--color-success)">Success</option>
-              <option value="var(--color-warning)" style="color: var(--color-warning)">Warning</option>
-              <option value="var(--color-error)" style="color: var(--color-error)">Error</option>
-            </select>
-          </div>
-          <div class="input-group">
-            <label>Default label</label>
-            <input v-model="defaultLabel" type="text" class="form-input" placeholder="Unknown" />
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label class="checkbox-label">
-            <input type="checkbox" v-model="showStale" />
-            <span>Grey out when nothing has arrived recently</span>
-          </label>
-          <div class="help-text">
-            A device that stops publishing produces no message, so without this a
-            marker keeps its last colour indefinitely.
-          </div>
-        </div>
-
-        <template v-if="showStale">
-          <div class="form-row">
-            <div class="input-group">
-              <label>After (ms)</label>
-              <input
-                v-model.number="stalenessThreshold"
-                type="number"
-                class="form-input"
-                min="1000"
-                step="1000"
-              />
-            </div>
-            <div class="input-group">
-              <label>Stale label</label>
-              <input v-model="staleLabel" type="text" class="form-input" placeholder="Stale" />
-            </div>
-          </div>
-        </template>
+        <MarkerStateFields :state="binding" />
       </template>
     </div>
 
@@ -195,6 +146,7 @@
 import { Shapes } from '@lucide/vue'
 import { computed } from 'vue'
 import MarkerItemEditor from './MarkerItemEditor.vue'
+import MarkerStateFields from './MarkerStateFields.vue'
 import StatusMappingEditor from './StatusMappingEditor.vue'
 import {
   createDefaultItem,
@@ -286,30 +238,6 @@ const jsonPath = sourceField('jsonPath')
 const mappings = computed<StatusMapping[]>(() => {
   if (!props.binding.mappings) props.binding.mappings = []
   return props.binding.mappings
-})
-
-function bindingField<K extends 'defaultColor' | 'defaultLabel' | 'staleLabel'>(
-  key: K,
-  fallback: string,
-) {
-  return computed<string>({
-    get: () => props.binding[key] ?? fallback,
-    set: (v) => { props.binding[key] = v },
-  })
-}
-
-const defaultColor = bindingField('defaultColor', 'var(--color-info)')
-const defaultLabel = bindingField('defaultLabel', '')
-const staleLabel = bindingField('staleLabel', '')
-
-const showStale = computed<boolean>({
-  get: () => props.binding.showStale ?? true,
-  set: (v) => { props.binding.showStale = v },
-})
-
-const stalenessThreshold = computed<number>({
-  get: () => props.binding.stalenessThreshold ?? 60000,
-  set: (v) => { props.binding.stalenessThreshold = v },
 })
 
 // --- preview ----------------------------------------------------------------

@@ -18,6 +18,10 @@ and this file starts where the versioned releases do.
 - **Search finds what is inside a location.** The Things and Locations lists
   now match the location path, so a building's code finds its rooms and the
   Things in them.
+- **Map widget markers show their state.** Markers from a KV bucket can take a
+  colour and a label from a value in the entry, and turn grey when the entry has
+  not been written for a set time. It is off until you turn on **Colour markers
+  by state**. A marker you place by hand can have a colour too.
 
 ### Changed
 

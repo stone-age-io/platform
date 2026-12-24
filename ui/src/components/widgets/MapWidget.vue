@@ -71,6 +71,7 @@
       :row="selectedDynamicRow"
       :popup-fields="dynamicPopupFields"
       :label="selectedDynamicLabel"
+      :state="selectedDynamicState"
       :is-mobile="isMobile"
       @close="closePanel"
     />
@@ -86,6 +87,9 @@ import { useUIStore } from '@/stores/ui'
 import { useWidgetDataStore } from '@/stores/widgetData'
 import { useDashboardStore } from '@/stores/dashboard'
 import { resolveTemplate } from '@/utils/variables'
+import { dynamicMarkerState } from '@/utils/mapMarkerState'
+import { rowValue } from '@/utils/kvRow'
+import type { MarkerState } from '@/utils/floorplanBindings'
 import { JSONPath } from 'jsonpath-plus'
 import MarkerDetailPanel from './map/MarkerDetailPanel.vue'
 import DynamicMarkerPanel from './map/DynamicMarkerPanel.vue'
@@ -152,6 +156,20 @@ const { rows: dynamicRows, loading: dynamicLoading } = useNatsKvWatcher(
   () => resolvedDynPattern.value
 )
 
+/** Ticks so a marker that goes quiet turns stale without an update arriving. */
+const now = ref(Date.now())
+let clock: number | null = null
+
+/** Each dynamic marker's state by KV key, or undefined when the source defines none. */
+const dynamicStates = computed<Map<string, MarkerState> | undefined>(() => {
+  const cfg = dynamicCfg.value?.state
+  if (!cfg) return undefined
+  const t = now.value
+  const out = new Map<string, MarkerState>()
+  for (const [key, row] of dynamicRows.value) out.set(key, dynamicMarkerState(cfg, row, t))
+  return out
+})
+
 const dynamicPopupFields = computed(() => dynamicCfg.value?.popupFields || [])
 
 // --- Selection state ---
@@ -169,6 +187,10 @@ const selectedDynamicLabel = computed(() => {
   if (!selectedDynamicRow.value || !dynamicCfg.value) return ''
   return extractDynamicLabel(selectedDynamicRow.value, dynamicCfg.value.labelPath)
 })
+
+const selectedDynamicState = computed(() =>
+  selectedDynamicRow.value ? dynamicStates.value?.get(selectedDynamicRow.value.key) : undefined
+)
 
 const totalMarkerCount = computed(() => markers.value.length + dynamicRows.value.size)
 
@@ -210,22 +232,10 @@ const filteredTotalCount = computed(
 function matchesDynamicRow(row: KvRow, cfg: DynamicMarkerSource, q: string): boolean {
   if (extractDynamicLabel(row, cfg.labelPath).toLowerCase().includes(q)) return true
   for (const field of cfg.popupFields || []) {
-    const v = extractDynamicFieldValue(row, field.path)
+    const v = rowValue(row, field.path)
     if (v != null && String(v).toLowerCase().includes(q)) return true
   }
   return false
-}
-
-function extractDynamicFieldValue(row: KvRow, path: string): unknown {
-  if (path === '__key__') return row.key
-  if (path === '__key_suffix__') return row.keySuffix
-  if (path === '__revision__') return row.revision
-  if (path === '__timestamp__') return row.timestamp
-  try {
-    return JSONPath({ path, json: row.data, wrap: false })
-  } catch {
-    return null
-  }
 }
 
 function extractDynamicLabel(row: KvRow, labelPath: string): string {
@@ -242,6 +252,16 @@ function extractDynamicLabel(row: KvRow, labelPath: string): string {
 
 function checkMobile() {
   isMobile.value = window.innerWidth < 768
+}
+
+function drawDynamicMarkers() {
+  if (!mapReady.value || !dynamicCfg.value) return
+  updateDynamicMarkers(
+    filteredDynamicRows.value,
+    dynamicCfg.value,
+    handleDynamicMarkerClick,
+    dynamicStates.value
+  )
 }
 
 /** Position sync for static markers whose position comes from live data. */
@@ -290,9 +310,7 @@ async function initializeMap() {
 watch(mapReady, (ready) => {
   if (ready) {
     syncMarkerPositions()
-    if (hasDynamic.value && filteredDynamicRows.value.size > 0 && dynamicCfg.value) {
-      updateDynamicMarkers(filteredDynamicRows.value, dynamicCfg.value, handleDynamicMarkerClick)
-    }
+    if (hasDynamic.value && filteredDynamicRows.value.size > 0) drawDynamicMarkers()
     if (fitBoundsOnLoad.value) {
       window.setTimeout(() => fitAllMarkers(), 500)
     }
@@ -308,11 +326,8 @@ watch(() => dashboardStore.currentVariableValues, () => {
   syncMarkerPositions()
 }, { deep: true })
 
-watch(filteredDynamicRows, (newRows) => {
-  if (mapReady.value && dynamicCfg.value) {
-    updateDynamicMarkers(newRows, dynamicCfg.value, handleDynamicMarkerClick)
-  }
-}, { deep: true })
+watch(filteredDynamicRows, drawDynamicMarkers, { deep: true })
+watch(dynamicStates, drawDynamicMarkers)
 
 // When dynamic config changes (e.g., variable substitution changes bucket/pattern)
 watch([resolvedDynBucket, resolvedDynPattern], () => {
@@ -405,6 +420,7 @@ onMounted(() => {
   checkMobile()
   window.addEventListener('resize', checkMobile)
   initializeMap()
+  clock = window.setInterval(() => { now.value = Date.now() }, 10_000)
 
   window.setTimeout(() => {
     if (unmounted) return
@@ -420,6 +436,7 @@ onMounted(() => {
 onUnmounted(() => {
   unmounted = true
   window.removeEventListener('resize', checkMobile)
+  if (clock) clearInterval(clock)
   if (resizeObserver) resizeObserver.disconnect()
   cleanup()
 })
@@ -438,6 +455,13 @@ onUnmounted(() => {
 .map-container :deep(.leaflet-pane), .map-container :deep(.leaflet-control-container) { z-index: 0 !important; }
 .map-container :deep(.leaflet-top), .map-container :deep(.leaflet-bottom) { z-index: 1 !important; }
 .map-container :deep(.marker-selected) { filter: hue-rotate(180deg) saturate(1.5) drop-shadow(0 0 8px rgba(116, 128, 255, 0.8)); }
+/* A coloured pin keeps its hue when selected: the hue is its state. */
+.map-container :deep(.map-pin.marker-selected) { filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.9)) drop-shadow(0 0 6px rgb(116, 128, 255)); }
+.map-container :deep(.map-pin svg) { display: block; transition: color 0.3s ease; }
+.map-container :deep(.map-pin-stale) { opacity: 0.75; }
+.map-container :deep(.map-pin-blink) { animation: map-pin-blink 1.2s steps(1, end) infinite; }
+@keyframes map-pin-blink { 0%, 60% { opacity: 1; } 61%, 100% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .map-container :deep(.map-pin-blink) { animation: none; } }
 .map-loading { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: var(--widget-bg); color: var(--muted); font-size: 14px; }
 .loading-spinner { width: 32px; height: 32px; border: 3px solid var(--border); border-top-color: var(--color-accent); border-radius: 50%; animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }

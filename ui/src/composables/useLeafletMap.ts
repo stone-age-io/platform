@@ -23,6 +23,8 @@ import { JSONPath } from 'jsonpath-plus'
 import { resolveTemplate } from '@/utils/variables'
 import { fixLeafletIcons } from '@/utils/leafletIcons'
 import { textElement } from '@/utils/leafletText'
+import { mapPin, paintMapPin } from '@/utils/mapPin'
+import type { MarkerState } from '@/utils/floorplanBindings'
 import type { BufferedMessage } from '@/stores/widgetData'
 
 /**
@@ -62,6 +64,8 @@ export interface MapMarkerInput {
   lon: number
   label?: string
   popup?: HTMLElement
+  /** Any CSS colour. Absent keeps Leaflet's default pin. */
+  color?: string
 }
 
 export type ZoomControlPosition = 'topleft' | 'topright' | 'bottomleft' | 'bottomright' | 'none'
@@ -94,6 +98,8 @@ export function useLeafletMap() {
 
   const markerInstances = new Map<string, L.Marker>()
   const dynamicMarkerInstances = new Map<string, L.Marker>()
+  // The coloured pin of each dynamic marker that has a state.
+  const dynamicPins = new Map<string, SVGSVGElement>()
 
   let selectedMarkerId: string | null = null
 
@@ -104,6 +110,7 @@ export function useLeafletMap() {
     }
     markerInstances.clear()
     dynamicMarkerInstances.clear()
+    dynamicPins.clear()
     selectedMarkerId = null
 
     fixLeafletIcons()
@@ -206,8 +213,11 @@ export function useLeafletMap() {
     })
     markerInstances.clear()
 
-    markers.forEach(({ id, lat, lon, label, popup }) => {
-      const marker = L.marker([lat, lon], { title: label })
+    markers.forEach(({ id, lat, lon, label, popup, color }) => {
+      const marker = L.marker([lat, lon], {
+        title: label,
+        ...(color ? { icon: mapPin({ color }).icon } : {}),
+      })
       ;(marker as any).__rrId = id
 
       if (onMarkerClick) {
@@ -237,11 +247,30 @@ export function useLeafletMap() {
     }
   }
 
-  /** Diffs KV-watcher rows against the dynamic markers: add, remove, move. */
+  /** Gives a dynamic marker its state's colour, or the default pin when it has none. */
+  function paintDynamicMarker(key: string, marker: L.Marker, state: MarkerState | undefined) {
+    const pin = dynamicPins.get(key)
+    if (state && pin) {
+      paintMapPin(pin, state)
+    } else if (state) {
+      const { icon, el } = mapPin(state)
+      dynamicPins.set(key, el)
+      marker.setIcon(icon)
+    } else if (pin) {
+      dynamicPins.delete(key)
+      marker.setIcon(new L.Icon.Default())
+    }
+  }
+
+  /**
+   * Diffs KV-watcher rows against the dynamic markers: add, remove, move,
+   * recolour. `states` is keyed like `rows`; without it every pin is plain.
+   */
   function updateDynamicMarkers(
     rows: Map<string, KvRow>,
     source: DynamicMarkerSource,
-    onMarkerClick: (kvKey: string) => void
+    onMarkerClick: (kvKey: string) => void,
+    states?: Map<string, MarkerState>
   ) {
     if (!map.value || !markersLayer.value) return
 
@@ -256,6 +285,8 @@ export function useLeafletMap() {
       if (!isValidCoord(lat) || !isValidCoord(lon)) continue
 
       const label = extractLabel(row, source.labelPath)
+      const state = states?.get(key)
+      const tip = state?.label ? `${label} — ${state.label}` : label
       const existing = dynamicMarkerInstances.get(key)
 
       if (existing) {
@@ -263,16 +294,18 @@ export function useLeafletMap() {
         if (Math.abs(current.lat - lat) > 0.000001 || Math.abs(current.lng - lon) > 0.000001) {
           existing.setLatLng([lat, lon])
         }
-        existing.setTooltipContent(textElement(label))
+        existing.setTooltipContent(textElement(tip))
+        paintDynamicMarker(key, existing, state)
       } else {
         const marker = L.marker([lat, lon], { title: label })
         ;(marker as any).__rrId = key
         marker.on('click', () => onMarkerClick(key))
-        marker.bindTooltip(textElement(label), {
+        marker.bindTooltip(textElement(tip), {
           permanent: false,
           direction: 'top',
           offset: [-15, -15]
         })
+        paintDynamicMarker(key, marker, state)
         dynamicMarkerInstances.set(key, marker)
         markersLayer.value!.addLayer(marker)
       }
@@ -286,6 +319,7 @@ export function useLeafletMap() {
       if (marker) {
         markersLayer.value!.removeLayer(marker)
         dynamicMarkerInstances.delete(key)
+        dynamicPins.delete(key)
       }
     }
 
@@ -300,6 +334,7 @@ export function useLeafletMap() {
       markersLayer.value!.removeLayer(marker)
     })
     dynamicMarkerInstances.clear()
+    dynamicPins.clear()
   }
 
   function extractLabel(row: KvRow, labelPath: string): string {
@@ -425,6 +460,7 @@ export function useLeafletMap() {
     basemapLayer.value = null
     markerInstances.clear()
     dynamicMarkerInstances.clear()
+    dynamicPins.clear()
     selectedMarkerId = null
     initialized.value = false
   }

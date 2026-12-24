@@ -38,6 +38,26 @@
         </div>
 
         <div class="form-row">
+          <label>Colour</label>
+          <select
+            :value="marker.color || ''"
+            @change="updateMarkerField('color', ($event.target as HTMLSelectElement).value || undefined)"
+            class="form-input"
+            :style="{ color: marker.color }"
+          >
+            <option value="">Default pin</option>
+            <option
+              v-for="c in COLORS"
+              :key="c.value"
+              :value="c.value"
+              :style="{ color: c.value }"
+            >
+              {{ c.label }}
+            </option>
+          </select>
+        </div>
+
+        <div class="form-row">
           <label>Mode</label>
           <div class="mode-toggle">
             <button 
@@ -195,6 +215,16 @@ import { createDefaultItem, MAP_LIMITS } from '@/types/dashboard'
 import type { MapMarker, MapMarkerItem, MapItemType, MarkerPositionConfig } from '@/types/dashboard'
 
 const MAX_ITEMS_PER_MARKER = MAP_LIMITS.MAX_ITEMS_PER_MARKER
+
+const COLORS = [
+  { value: 'var(--color-success)', label: 'Success (Green)' },
+  { value: 'var(--color-warning)', label: 'Warning (Yellow)' },
+  { value: 'var(--color-error)', label: 'Error (Red)' },
+  { value: 'var(--color-info)', label: 'Info (Blue)' },
+  { value: 'var(--color-primary)', label: 'Primary' },
+  { value: 'var(--color-secondary)', label: 'Secondary' },
+  { value: 'var(--muted)', label: 'Muted (Grey)' },
+]
 
 const props = defineProps<{
   marker: MapMarker

@@ -198,6 +198,40 @@
             + Add Popup Field
           </button>
         </div>
+
+        <label class="toggle-row" style="margin-bottom: 12px;">
+          <input v-model="form.mapDynamicStateEnabled" type="checkbox" class="toggle-input" />
+          <span class="toggle-label">Colour markers by state</span>
+        </label>
+
+        <template v-if="form.mapDynamicStateEnabled">
+          <div class="form-group">
+            <label>State Path (optional)</label>
+            <input
+              v-model.trim="form.mapDynamicState.path"
+              type="text"
+              class="form-input"
+              placeholder="$.state"
+            />
+            <div class="help-text">
+              JSONPath or meta-path of the value that picks the colour. Leave it empty to
+              show only whether a marker is live or stale.
+            </div>
+          </div>
+
+          <StatusMappingEditor
+            v-if="form.mapDynamicState.path && form.mapDynamicState.mappings"
+            :mappings="form.mapDynamicState.mappings"
+            class="state-mappings"
+          />
+
+          <MarkerStateFields :state="form.mapDynamicState">
+            <template #stale-help>
+              The age is the time since the KV entry was last written, so set this longer
+              than the device's reporting interval.
+            </template>
+          </MarkerStateFields>
+        </template>
       </template>
     </div>
 
@@ -271,6 +305,8 @@
 import { ChartColumn, Lightbulb, Map as MapIcon, MapPin, RefreshCw, Settings, TriangleAlert } from '@lucide/vue'
 import { computed } from 'vue'
 import MarkerEditor from './MarkerEditor.vue'
+import MarkerStateFields from './MarkerStateFields.vue'
+import StatusMappingEditor from './StatusMappingEditor.vue'
 import { createDefaultMarker, MAP_LIMITS } from '@/types/dashboard'
 import type { MapMarker, DynamicMarkerPopupField } from '@/types/dashboard'
 import type { WidgetFormState } from '@/types/config'
@@ -406,6 +442,10 @@ function getMarkerItemErrors(markerIndex: number): Record<number, Record<string,
   font-size: 13px;
   font-weight: 500;
   color: var(--text);
+}
+
+.state-mappings {
+  margin-bottom: 16px;
 }
 
 .coord-inputs {

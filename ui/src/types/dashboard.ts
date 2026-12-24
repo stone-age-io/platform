@@ -268,6 +268,21 @@ export interface StatusMapping {
   blink?: boolean
 }
 
+/**
+ * How a live value becomes a marker's colour and label, on the map and on the
+ * floor plan. The fields mirror StatusWidgetConfig.
+ */
+export interface MarkerStateStyle {
+  mappings?: StatusMapping[]
+  defaultColor?: string
+  defaultLabel?: string
+  /** Unset means true. */
+  showStale?: boolean
+  stalenessThreshold?: number
+  staleColor?: string
+  staleLabel?: string
+}
+
 export interface StatusWidgetConfig {
   mappings: StatusMapping[]
   defaultColor: string
@@ -391,6 +406,11 @@ export interface DynamicMarkerPopupField {
   format?: TableColumnFormat  // reuse: text, number, relative-time, datetime
 }
 
+export interface DynamicMarkerState extends MarkerStateStyle {
+  /** JSONPath or meta-path. Empty: no value to map, only live or stale. */
+  path?: string
+}
+
 export interface DynamicMarkerSource {
   kvBucket: string          // supports {variables}
   keyPattern: string        // e.g. "vehicles.>" — supports {variables}
@@ -398,6 +418,8 @@ export interface DynamicMarkerSource {
   lonPath: string           // JSONPath e.g. "$.lon"
   labelPath: string         // JSONPath or "__key_suffix__"
   popupFields?: DynamicMarkerPopupField[]
+  /** Unset keeps the plain pin, as every dashboard saved before it has. */
+  state?: DynamicMarkerState
 }
 
 // Adding a member is safe; removing one breaks every saved dashboard using it.
@@ -470,7 +492,8 @@ export interface MapMarker {
   lon: number
 
   positionConfig?: MarkerPositionConfig
-  
+
+  /** Unset keeps the plain pin. */
   color?: string
   items: MapMarkerItem[]
 }
@@ -508,19 +531,12 @@ export interface FloorPlanStateSource {
 /**
  * One binding, applied to every Thing of a Thing Type in the location, so sixty
  * doors are configured once. Templates are resolved per Thing by
- * utils/floorplanBindings.ts. The state fields mirror StatusWidgetConfig.
+ * utils/floorplanBindings.ts.
  */
-export interface FloorPlanTypeBinding {
+export interface FloorPlanTypeBinding extends MarkerStateStyle {
   id: string
   thingTypeId: string
   stateSource?: FloorPlanStateSource
-  mappings?: StatusMapping[]
-  defaultColor?: string
-  defaultLabel?: string
-  showStale?: boolean
-  stalenessThreshold?: number
-  staleColor?: string
-  staleLabel?: string
   /** Panel rows, resolved per Thing when its panel opens. */
   items: MapMarkerItem[]
 }

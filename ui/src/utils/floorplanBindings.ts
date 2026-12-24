@@ -14,6 +14,7 @@ import {
 import type {
   FloorPlanTypeBinding,
   MapMarkerItem,
+  MarkerStateStyle,
   StatusMapping,
 } from '@/types/dashboard'
 
@@ -230,7 +231,7 @@ export function displayValue(value: unknown): string {
  * checked first, so a quiet device does not keep drawing its last colour.
  */
 export function markerStateFor(
-  binding: FloorPlanTypeBinding | undefined,
+  binding: MarkerStateStyle | undefined,
   value: unknown,
   timestamp: number | null,
   now: number,

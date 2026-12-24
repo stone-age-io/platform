@@ -12,12 +12,23 @@
 
     <!-- Body: popup fields -->
     <div class="panel-body">
-      <div v-if="!popupFields || popupFields.length === 0" class="empty-items">
+      <div v-if="!state && popupFields.length === 0" class="empty-items">
         <Inbox class="empty-icon" :size="32" :stroke-width="1.5" aria-hidden="true" />
         <span class="empty-text">No popup fields configured</span>
       </div>
 
       <div v-else class="fields-list">
+        <div v-if="state?.label" class="field-row">
+          <span class="field-label">State</span>
+          <span class="field-value">
+            <span class="state-dot" :style="{ background: state.color }" aria-hidden="true" />
+            {{ state.label }}
+          </span>
+        </div>
+        <div v-if="state" class="field-row">
+          <span class="field-label">Updated</span>
+          <span class="field-value mono">{{ formatColumnValue(row.timestamp, 'relative-time') }}</span>
+        </div>
         <div v-for="field in popupFields" :key="field.path" class="field-row">
           <span class="field-label">{{ field.label }}</span>
           <span class="field-value mono">{{ getFieldValue(field) }}</span>
@@ -40,13 +51,16 @@
 import { Inbox, MapPin } from '@lucide/vue'
 import type { KvRow } from '@/composables/useNatsKvWatcher'
 import type { DynamicMarkerPopupField } from '@/types/dashboard'
-import { JSONPath } from 'jsonpath-plus'
 import { formatColumnValue } from '@/utils/format'
+import { rowValue } from '@/utils/kvRow'
+import type { MarkerState } from '@/utils/floorplanBindings'
 
 const props = defineProps<{
   row: KvRow
   popupFields: DynamicMarkerPopupField[]
   label: string
+  /** Absent when the map does not colour its markers by state. */
+  state?: MarkerState
   isMobile: boolean
 }>()
 
@@ -55,23 +69,7 @@ defineEmits<{
 }>()
 
 function getFieldValue(field: DynamicMarkerPopupField): string {
-  let raw: any
-  const path = field.path
-
-  // Meta-paths
-  if (path === '__key__') raw = props.row.key
-  else if (path === '__key_suffix__') raw = props.row.keySuffix
-  else if (path === '__revision__') raw = props.row.revision
-  else if (path === '__timestamp__') raw = props.row.timestamp
-  else {
-    try {
-      raw = JSONPath({ path, json: props.row.data, wrap: false })
-    } catch {
-      raw = null
-    }
-  }
-
-  return formatColumnValue(raw, field.format || 'text')
+  return formatColumnValue(rowValue(props.row, field.path), field.format || 'text')
 }
 </script>
 
@@ -216,6 +214,14 @@ function getFieldValue(field: DynamicMarkerPopupField): string {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.state-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-radius: 50%;
 }
 
 .field-value.mono {

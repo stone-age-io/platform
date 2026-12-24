@@ -220,7 +220,7 @@ export function buildFixtures(): Record<WidgetType, DevFixture> {
       },
     }),
 
-    map: make('map', 'Static markers with items, including the setpoint and level rows. The basemap needs network; the markers draw regardless.', {
+    map: make('map', 'Static markers with items, including the setpoint and level rows: one with a colour, one with the default pin. The basemap needs network; the markers draw regardless.', {
       title: 'Sites',
       mapConfig: {
         center: { lat: 39.0997, lon: -94.5786 },

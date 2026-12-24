@@ -556,6 +556,8 @@ const typeHandlers: WidgetTypeHandlers = {
           state.mapDynamicLonPath = dm.lonPath || '$.lon'
           state.mapDynamicLabelPath = dm.labelPath || '__key_suffix__'
           state.mapDynamicPopupFields = JSON.parse(JSON.stringify(dm.popupFields || []))
+          state.mapDynamicStateEnabled = !!dm.state
+          if (dm.state) state.mapDynamicState = JSON.parse(JSON.stringify({ path: '', mappings: [], ...dm.state }))
         }
       }
     },
@@ -576,6 +578,9 @@ const typeHandlers: WidgetTypeHandlers = {
           labelPath: form.mapDynamicLabelPath,
           popupFields: form.mapDynamicPopupFields.length > 0
             ? JSON.parse(JSON.stringify(form.mapDynamicPopupFields))
+            : undefined,
+          state: form.mapDynamicStateEnabled
+            ? JSON.parse(JSON.stringify(form.mapDynamicState))
             : undefined,
         }
       }
