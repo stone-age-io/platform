@@ -4,7 +4,7 @@
       <div class="nd-modal">
         <div class="modal-header">
           <h3>Add Widget</h3>
-          <button class="close-btn" @click="close">✕</button>
+          <button class="close-btn touch-target" @click="close">✕</button>
         </div>
         <div class="modal-body">
           <div v-for="category in categories" :key="category.name" class="widget-category">

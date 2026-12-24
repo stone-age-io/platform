@@ -28,7 +28,7 @@
 
     <div v-if="ready" class="fp-controls">
       <!-- The same glyph as the map widget's "Fit all markers". -->
-      <button class="fp-control-btn" title="Fit the whole plan" aria-label="Fit the whole plan" @click="fitToImage">
+      <button class="fp-control-btn touch-target" title="Fit the whole plan" aria-label="Fit the whole plan" @click="fitToImage">
         <span aria-hidden="true">⊡</span>
       </button>
     </div>

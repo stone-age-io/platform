@@ -31,7 +31,7 @@
     
     <div v-else class="empty-state">
       <span class="empty-text">No variables defined</span>
-      <button v-if="!dashboardStore.isLocked" class="add-variable-btn" @click="$emit('edit')">
+      <button v-if="!dashboardStore.isLocked" class="add-variable-btn touch-target" @click="$emit('edit')">
         + Add Variable
       </button>
     </div>
@@ -39,10 +39,10 @@
     <!-- Choosing a value is viewing: it works locked and is never saved. Adding
          or editing a variable is an edit, so it needs an unlock. -->
     <div class="bar-actions">
-      <button v-if="hasVariables && !dashboardStore.isLocked" class="action-btn" @click="$emit('edit')" title="Edit Variables" aria-label="Edit variables">
+      <button v-if="hasVariables && !dashboardStore.isLocked" class="action-btn touch-target" @click="$emit('edit')" title="Edit Variables" aria-label="Edit variables">
         <Pencil :size="14" aria-hidden="true" />
       </button>
-      <button class="action-btn" @click="$emit('close')" title="Close" aria-label="Close variables">
+      <button class="action-btn touch-target" @click="$emit('close')" title="Close" aria-label="Close variables">
         ✕
       </button>
     </div>
@@ -179,25 +179,24 @@ function handleTextInput(name: string, value: string) {
   background: var(--color-info-bg);
 }
 
+@media (pointer: coarse) {
+  .variable-input {
+    min-height: 44px;
+  }
+}
+
 @media (max-width: 600px) {
   .variable-bar {
-    padding: 12px;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px; /* Slightly tighter gap between header and grid */
+    padding: 8px 4px 8px 12px;
+    align-items: flex-end;
+    gap: 4px;
   }
 
   .variables-list {
     display: grid;
     /* Auto-fit: 2 columns usually, 1 column on very small screens */
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
     gap: 12px;
-    width: 100%;
-  }
-
-  .empty-state {
-    justify-content: center;
-    padding: 8px 0;
   }
 
   .variable-item {
@@ -210,20 +209,6 @@ function handleTextInput(name: string, value: string) {
     width: 100%;
     min-width: 0;
     max-width: none;
-  }
-
-  .bar-actions {
-    /* Reset desktop positioning */
-    margin-left: 0;
-    width: 100%;
-    justify-content: flex-end; /* Keep buttons on right */
-    
-    /* Move to top of flex container */
-    order: -1;
-    
-    padding-bottom: 4px;
-    margin-bottom: 4px;
-    border-bottom: 1px solid var(--border);
   }
 }
 </style>

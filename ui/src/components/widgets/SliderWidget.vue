@@ -87,7 +87,7 @@
     
     <div v-if="shownError" class="error-message">
       {{ shownError }}
-      <button class="retry-btn" @click="retry">Retry</button>
+      <button class="retry-btn touch-target" @click="retry">Retry</button>
     </div>
   </div>
 </template>

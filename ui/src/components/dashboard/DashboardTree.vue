@@ -43,7 +43,7 @@
         
         <div class="item-actions" @click.stop>
           <button 
-            class="action-btn"
+            class="action-btn touch-target"
             :class="{ 'is-open': activeMenuId === item.key }"
             @click="toggleMenu(item.key)"
             title="Actions"

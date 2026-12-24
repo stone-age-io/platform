@@ -20,7 +20,7 @@
       
       <div class="item-actions" @click.stop>
         <button 
-          class="action-btn"
+          class="action-btn touch-target"
           :class="{ 'is-open': showMenu }"
           @click="toggleMenu"
           title="Dashboard actions"
@@ -264,7 +264,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 14px;
+  padding: 12px 14px;
   background: transparent;
   border: none;
   cursor: pointer;

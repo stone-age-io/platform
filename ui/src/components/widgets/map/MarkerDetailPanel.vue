@@ -5,7 +5,7 @@
         <MapPin class="marker-icon" :size="20" aria-hidden="true" />
         <h3 class="marker-label">{{ marker.label }}</h3>
       </div>
-      <button class="close-btn" @click="$emit('close')" title="Close panel">
+      <button class="close-btn touch-target" @click="$emit('close')" title="Close panel">
         ✕
       </button>
     </div>

@@ -4,7 +4,7 @@
       <div class="nd-modal" :class="{ 'modal-large': widgetType === 'map' }">
         <div class="modal-header">
           <h3>Configure Widget</h3>
-          <button class="close-btn" @click="close">✕</button>
+          <button class="close-btn touch-target" @click="close">✕</button>
         </div>
         <div class="modal-body">
           <ConfigCommon :form="form" :errors="errors" />

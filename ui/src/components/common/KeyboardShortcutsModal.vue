@@ -4,7 +4,7 @@
       <div class="nd-modal">
         <div class="modal-header">
           <h3>Keyboard Shortcuts</h3>
-          <button class="close-btn" @click="close">✕</button>
+          <button class="close-btn touch-target" @click="close">✕</button>
         </div>
         <div class="modal-body">
           <div class="shortcuts-list">

@@ -106,6 +106,20 @@ body {
   }
 }
 
+/* A button a finger can hit: 44px on a touch screen, unchanged with a mouse.
+ * Keyed on the pointer, not the width, so a wall panel gets it too.
+ * `!important` so it beats the sizes in scoped styles and daisyUI's btn-sm. */
+@media (pointer: coarse) {
+  .touch-target {
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+  .touch-target > svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+
 /* `!important` is needed here: iOS Safari zooms on focus below 16px, so this
  * must beat `text-xs`. Phone widths only. */
 @media (max-width: 767px) {

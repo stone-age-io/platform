@@ -4,7 +4,7 @@
       <div class="sidebar-header">
         <h2 class="sidebar-title">Dashboards</h2>
         <button 
-          class="close-btn"
+          class="close-btn touch-target"
           @click="closeSidebar"
           title="Close sidebar"
         >
@@ -14,14 +14,14 @@
       
       <div v-if="dashboardStore.enableSharedDashboards" class="storage-tabs">
         <button 
-          class="tab-btn" 
+          class="tab-btn touch-target" 
           :class="{ active: activeTab === 'local' }"
           @click="activeTab = 'local'"
         >
           Local
         </button>
         <button 
-          class="tab-btn" 
+          class="tab-btn touch-target" 
           :class="{ active: activeTab === 'shared' }"
           @click="activeTab = 'shared'"
         >
@@ -93,7 +93,7 @@
         
         <div class="action-buttons">
           <button 
-            class="btn-action btn-new"
+            class="btn-action btn-new touch-target"
             @click="createNewDashboard"
           >
             <span class="btn-icon">+</span>
@@ -102,7 +102,7 @@
           
           <template v-if="activeTab === 'local'">
             <button 
-              class="btn-action"
+              class="btn-action touch-target"
               @click="showImport = true"
             >
               <FileUp class="btn-icon" :size="16" aria-hidden="true" />
@@ -110,7 +110,7 @@
             </button>
             
             <button 
-              class="btn-action"
+              class="btn-action touch-target"
               :disabled="dashboards.length === 0"
               @click="exportAllDashboards"
             >
@@ -121,7 +121,7 @@
           
           <template v-if="activeTab === 'shared'">
              <button 
-              class="btn-action"
+              class="btn-action touch-target"
               @click="dashboardStore.refreshRemoteKeys()"
               :disabled="!natsStore.isConnected"
             >
@@ -139,7 +139,7 @@
         <div class="nd-modal">
           <div class="modal-header">
             <h3>{{ renameId || renameKey ? 'Rename Dashboard' : 'New Dashboard' }}</h3>
-            <button class="close-btn" @click="showRename = false">✕</button>
+            <button class="close-btn touch-target" @click="showRename = false">✕</button>
           </div>
           <div class="modal-body">
             <input 
@@ -166,7 +166,7 @@
         <div class="nd-modal">
           <div class="modal-header">
             <h3>Duplicate Dashboard</h3>
-            <button class="close-btn" @click="showDuplicateLocal = false">✕</button>
+            <button class="close-btn touch-target" @click="showDuplicateLocal = false">✕</button>
           </div>
           <div class="modal-body">
             <div class="form-group">
@@ -201,7 +201,7 @@
                 modalMode === 'duplicate' ? 'Duplicate Shared Dashboard' : 'Share to KV' 
               }}
             </h3>
-            <button class="close-btn" @click="showShareModal = false">✕</button>
+            <button class="close-btn touch-target" @click="showShareModal = false">✕</button>
           </div>
           <div class="modal-body">
             <div class="form-group">
@@ -271,7 +271,7 @@
         <div class="nd-modal">
           <div class="modal-header">
             <h3>Import Dashboards</h3>
-            <button class="close-btn" @click="showImport = false">✕</button>
+            <button class="close-btn touch-target" @click="showImport = false">✕</button>
           </div>
           <div class="modal-body">
             <input 

@@ -82,7 +82,7 @@
         </span>
         <button
           v-if="filteredRows.length > 0"
-          class="csv-btn"
+          class="csv-btn touch-target"
           title="Export visible rows as CSV"
           @click="downloadCsv"
         >
@@ -96,7 +96,7 @@
         <div class="detail-modal">
           <div class="detail-header">
             <h4>{{ selectedRow.id }}</h4>
-            <button class="close-btn" @click="selectedRow = null">✕</button>
+            <button class="close-btn touch-target" @click="selectedRow = null">✕</button>
           </div>
           <div class="detail-body">
             <div class="detail-meta">

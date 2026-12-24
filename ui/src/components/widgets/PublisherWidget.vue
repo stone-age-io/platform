@@ -13,7 +13,7 @@
         />
 
         <div class="history-dropdown" v-if="history.length > 0">
-          <button class="history-btn" @click="showHistory = !showHistory" title="Recent Messages" aria-label="Recent messages">
+          <button class="history-btn touch-target" @click="showHistory = !showHistory" title="Recent Messages" aria-label="Recent messages">
             <History :size="16" aria-hidden="true" />
           </button>
           <div v-if="showHistory" class="history-menu">
@@ -28,7 +28,7 @@
               <div class="hist-pay">{{ truncate(item.payload) }}</div>
             </div>
             <div class="history-footer">
-              <button class="clear-btn" @click="clearHistory">Clear History</button>
+              <button class="clear-btn touch-target" @click="clearHistory">Clear History</button>
             </div>
           </div>
         </div>
@@ -54,7 +54,7 @@
       </div>
       <div class="action-group">
         <button 
-          class="btn-action secondary" 
+          class="btn-action secondary touch-target" 
           :disabled="isSending || !natsStore.isConnected"
           @click="handleSend('request')"
           title="Send Request and wait for Reply"
@@ -62,7 +62,7 @@
           Request
         </button>
         <button 
-          class="btn-action primary" 
+          class="btn-action primary touch-target" 
           :disabled="isSending || !natsStore.isConnected"
           @click="handleSend('publish')"
           title="Fire and Forget"

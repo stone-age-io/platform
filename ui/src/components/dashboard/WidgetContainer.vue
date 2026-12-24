@@ -23,16 +23,16 @@
         <span v-if="age" class="widget-age" :title="`Last message: ${age}`">{{ dashboardStore.isLocked ? age.replace(/ ago$/, '') : age }}</span>
 
         <!-- Mobile expand button for data-dense widgets -->
-        <button v-if="mobileExpandable" class="icon-btn" title="Expand" :aria-label="`Expand ${config.title}`" @click="$emit('fullscreen')"><Maximize :size="16" aria-hidden="true" /></button>
+        <button v-if="mobileExpandable" class="icon-btn touch-target" title="Expand" :aria-label="`Expand ${config.title}`" @click="$emit('fullscreen')"><Maximize :size="16" aria-hidden="true" /></button>
 
         <template v-if="!mobileCompact">
           <div class="widget-actions">
-            <button class="icon-btn" title="Full Screen" :aria-label="`Full screen: ${config.title}`" @click="$emit('fullscreen')"><Maximize :size="16" aria-hidden="true" /></button>
+            <button class="icon-btn touch-target" title="Full Screen" :aria-label="`Full screen: ${config.title}`" @click="$emit('fullscreen')"><Maximize :size="16" aria-hidden="true" /></button>
 
             <template v-if="!dashboardStore.isLocked">
-              <button class="icon-btn" title="Duplicate" :aria-label="`Duplicate ${config.title}`" @click="$emit('duplicate')"><Copy :size="16" aria-hidden="true" /></button>
-              <button class="icon-btn" title="Configure" :aria-label="`Configure ${config.title}`" @click="$emit('configure')"><SlidersVertical :size="16" aria-hidden="true" /></button>
-              <button class="icon-btn danger" title="Delete" :aria-label="`Delete ${config.title}`" @click="handleDelete"><X :size="16" aria-hidden="true" /></button>
+              <button class="icon-btn touch-target" title="Duplicate" :aria-label="`Duplicate ${config.title}`" @click="$emit('duplicate')"><Copy :size="16" aria-hidden="true" /></button>
+              <button class="icon-btn touch-target" title="Configure" :aria-label="`Configure ${config.title}`" @click="$emit('configure')"><SlidersVertical :size="16" aria-hidden="true" /></button>
+              <button class="icon-btn danger touch-target" title="Delete" :aria-label="`Delete ${config.title}`" @click="handleDelete"><X :size="16" aria-hidden="true" /></button>
             </template>
           </div>
         </template>
@@ -244,12 +244,11 @@ onErrorCaptured((err) => {
   }
 }
 
-/* A finger needs about 44px; 28px is a mouse-sized target. The button keeps
-   its look and only its hit area grows, so a compact header stays short. */
-.is-mobile .icon-btn {
-  min-width: 44px;
-  min-height: 44px;
-  margin: -8px -4px;
+/* .touch-target makes these 44px; the margin keeps the header row short. */
+@media (pointer: coarse) {
+  .widget-header .icon-btn {
+    margin: -8px -4px;
+  }
 }
 
 /* Fixed width so the header does not shift as the text counts up. 7ch fits

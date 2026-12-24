@@ -14,7 +14,7 @@
           @keydown.enter="submitManual"
         />
         <button
-          class="btn btn-xs btn-ghost"
+          class="btn btn-xs btn-ghost touch-target"
           :disabled="!manualInput.trim()"
           @click="submitManual"
         >Go</button>
@@ -23,7 +23,7 @@
 
     <div v-else-if="state === 'scanning'" class="scanner-scanning">
       <div :id="readerId" class="scanner-viewfinder"></div>
-      <button class="btn btn-sm btn-ghost scanner-cancel" @click="stopScan">Cancel</button>
+      <button class="btn btn-sm btn-ghost scanner-cancel touch-target" @click="stopScan">Cancel</button>
     </div>
 
     <div v-else-if="state === 'loading'" class="scanner-loading">
@@ -88,7 +88,7 @@
             <button
               v-if="publishedPayload"
               type="button"
-              class="btn btn-xs btn-ghost publish-toggle"
+              class="btn btn-xs btn-ghost publish-toggle touch-target"
               @click="showPayload = !showPayload"
             >
               {{ showPayload ? 'Hide message' : 'View message' }}
@@ -101,7 +101,7 @@
         </div>
       </div>
 
-      <button class="btn btn-sm btn-primary scanner-again" @click="reset">Scan Again</button>
+      <button class="btn btn-sm btn-primary scanner-again touch-target" @click="reset">Scan Again</button>
     </div>
 
     <div v-else-if="state === 'error'" class="scanner-error">
@@ -117,12 +117,12 @@
           @keydown.enter="submitManual"
         />
         <button
-          class="btn btn-xs btn-ghost"
+          class="btn btn-xs btn-ghost touch-target"
           :disabled="!manualInput.trim()"
           @click="submitManual"
         >Go</button>
       </div>
-      <button class="btn btn-sm btn-primary scanner-again" @click="reset">Try Again</button>
+      <button class="btn btn-sm btn-primary scanner-again touch-target" @click="reset">Try Again</button>
     </div>
   </div>
 </template>

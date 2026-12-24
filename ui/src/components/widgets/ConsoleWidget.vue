@@ -3,7 +3,7 @@
     <div class="console-toolbar">
       <div class="toolbar-left">
         <button 
-          class="tool-btn" 
+          class="tool-btn touch-target" 
           :class="{ 'is-paused': isPaused }"
           @click="togglePause"
           :title="isPaused ? 'Resume scrolling' : 'Pause scrolling'"
@@ -11,7 +11,7 @@
         >
           <component :is="isPaused ? Play : Pause" :size="14" aria-hidden="true" />
         </button>
-        <button class="tool-btn" @click="clear" title="Clear console" aria-label="Clear console">
+        <button class="tool-btn touch-target" @click="clear" title="Clear console" aria-label="Clear console">
           <Eraser :size="14" aria-hidden="true" />
         </button>
       </div>
@@ -27,7 +27,7 @@
       
       <div class="toolbar-right">
         <button 
-          class="tool-btn text-btn" 
+          class="tool-btn text-btn touch-target" 
           @click="toggleExpand"
           :title="expandAll ? 'Collapse all' : 'Expand JSON'"
         >

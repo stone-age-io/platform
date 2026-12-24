@@ -33,7 +33,7 @@
           class="search-input"
         />
         <button
-          class="map-control-btn"
+          class="map-control-btn touch-target"
           :title="searchOpen ? 'Close search' : 'Search markers'"
           :aria-label="searchOpen ? 'Close search' : 'Search markers'"
           @click="toggleSearch"
@@ -44,7 +44,7 @@
 
       <button
         v-if="filteredTotalCount > 1"
-        class="map-control-btn"
+        class="map-control-btn touch-target"
         @click="handleFitAll"
         title="Fit all markers"
       >

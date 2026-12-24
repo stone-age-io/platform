@@ -3,7 +3,7 @@
     
     <div v-if="!dashboardStore.isLocked" class="md-toolbar">
       <button 
-        class="mode-btn" 
+        class="mode-btn touch-target" 
         @click="toggleEditMode"
         :title="isEditing ? 'Save & Preview' : 'Edit Markdown'"
       >

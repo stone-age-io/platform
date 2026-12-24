@@ -8,7 +8,7 @@
     <template v-else>
       <div class="toolbar">
         <button
-          class="tool-btn"
+          class="tool-btn touch-target"
           :class="{ 'is-paused': isPaused }"
           :title="isPaused ? 'Resume' : 'Pause'"
           :aria-label="isPaused ? 'Resume' : 'Pause'"
@@ -16,7 +16,7 @@
         >
           <component :is="isPaused ? Play : Pause" :size="14" aria-hidden="true" />
         </button>
-        <button class="tool-btn" title="Clear" aria-label="Clear" @click="clear"><Eraser :size="14" aria-hidden="true" /></button>
+        <button class="tool-btn touch-target" title="Clear" aria-label="Clear" @click="clear"><Eraser :size="14" aria-hidden="true" /></button>
         <input
           v-model="searchQuery"
           type="text"
@@ -75,7 +75,7 @@
         </span>
         <button
           v-if="filteredRows.length > 0"
-          class="csv-btn"
+          class="csv-btn touch-target"
           title="Export visible rows as CSV"
           @click="downloadCsv"
         >
@@ -89,7 +89,7 @@
         <div class="detail-modal">
           <div class="detail-header">
             <h4>{{ selectedRow.__raw__.subject || '(no subject)' }}</h4>
-            <button class="close-btn" @click="selectedRow = null">✕</button>
+            <button class="close-btn touch-target" @click="selectedRow = null">✕</button>
           </div>
           <div class="detail-body">
             <div class="detail-meta">

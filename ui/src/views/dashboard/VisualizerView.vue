@@ -308,7 +308,7 @@ watch(() => dashboardStore.currentVariableValues, () => {
       <div v-show="!isKioskMode" class="visualizer-toolbar">
         <div class="toolbar-left">
           <button
-            class="sidebar-toggle-btn"
+            class="sidebar-toggle-btn touch-target"
             :class="{ 'is-active': isSidebarOpen }"
             @click="isSidebarOpen = !isSidebarOpen"
             title="Switch Dashboard (B)"
@@ -328,11 +328,11 @@ watch(() => dashboardStore.currentVariableValues, () => {
         
         <!-- Below sm only Save/Update, + and the lock stay inline; the rest is in the ⋮ menu. -->
         <div class="toolbar-right">
-          <button v-if="dashboardStore.remoteChanged" class="btn btn-sm btn-warning" title="A newer version of this shared dashboard was saved" @click="handleReloadRemote">Update</button>
-          <button v-else-if="dashboardStore.isDirty" class="btn btn-sm btn-outline" title="Save Dashboard (S)" @click="handleSave">Save</button>
+          <button v-if="dashboardStore.remoteChanged" class="btn btn-sm btn-warning touch-target" title="A newer version of this shared dashboard was saved" @click="handleReloadRemote">Update</button>
+          <button v-else-if="dashboardStore.isDirty" class="btn btn-sm btn-outline touch-target" title="Save Dashboard (S)" @click="handleSave">Save</button>
 
           <button 
-            class="btn btn-sm btn-square btn-ghost hidden sm:flex" 
+            class="btn btn-sm btn-square btn-ghost touch-target hidden sm:flex" 
             @click="handleRefreshDashboard"
             title="Refresh Dashboard Data (R)"
             aria-label="Refresh dashboard data"
@@ -353,16 +353,16 @@ watch(() => dashboardStore.currentVariableValues, () => {
               <option :value="20">20 Cols</option>
             </select>
           </div>
-          <button v-if="canShowVariables" class="btn btn-sm btn-square hidden sm:flex" :class="showVariableBar ? 'btn-active' : 'btn-ghost'" :aria-label="showVariableBar ? 'Hide dashboard variables' : 'Show dashboard variables'" :aria-pressed="showVariableBar" :title="showVariableBar ? 'Hide variables (V)' : 'Variables (V)'" @click="showVariableBar = !showVariableBar"><Braces :size="16" aria-hidden="true" /></button>
-          <button class="btn btn-sm btn-square btn-ghost" :aria-label="dashboardStore.isLocked ? 'Unlock dashboard layout' : 'Lock dashboard layout'" :title="dashboardStore.isLocked ? 'Unlock layout (U)' : 'Lock layout (L)'" @click="dashboardStore.toggleLock()"><component :is="dashboardStore.isLocked ? Lock : LockOpen" :size="16" aria-hidden="true" /></button>
-          <button v-if="!dashboardStore.isLocked" class="btn btn-sm btn-primary" aria-label="Add widget" @click="showAddWidget = true">+ <span class="hidden sm:inline ml-1">Widget</span></button>
-          <button v-if="!isRestrictedMode" class="btn btn-sm btn-square btn-ghost hidden sm:flex" aria-label="Enter kiosk mode" title="Kiosk mode (K)" @click="toggleKiosk"><Tv :size="16" aria-hidden="true" /></button>
-          <button v-if="!isRestrictedMode" class="btn btn-sm btn-square btn-ghost hidden sm:flex" aria-label="Open debug panel" title="Debug panel" @click="showDebugPanel = true"><Bug :size="16" aria-hidden="true" /></button>
+          <button v-if="canShowVariables" class="btn btn-sm btn-square touch-target hidden sm:flex" :class="showVariableBar ? 'btn-active' : 'btn-ghost'" :aria-label="showVariableBar ? 'Hide dashboard variables' : 'Show dashboard variables'" :aria-pressed="showVariableBar" :title="showVariableBar ? 'Hide variables (V)' : 'Variables (V)'" @click="showVariableBar = !showVariableBar"><Braces :size="16" aria-hidden="true" /></button>
+          <button class="btn btn-sm btn-square btn-ghost touch-target" :aria-label="dashboardStore.isLocked ? 'Unlock dashboard layout' : 'Lock dashboard layout'" :title="dashboardStore.isLocked ? 'Unlock layout (U)' : 'Lock layout (L)'" @click="dashboardStore.toggleLock()"><component :is="dashboardStore.isLocked ? Lock : LockOpen" :size="16" aria-hidden="true" /></button>
+          <button v-if="!dashboardStore.isLocked" class="btn btn-sm btn-primary touch-target" aria-label="Add widget" @click="showAddWidget = true">+ <span class="hidden sm:inline ml-1">Widget</span></button>
+          <button v-if="!isRestrictedMode" class="btn btn-sm btn-square btn-ghost touch-target hidden sm:flex" aria-label="Enter kiosk mode" title="Kiosk mode (K)" @click="toggleKiosk"><Tv :size="16" aria-hidden="true" /></button>
+          <button v-if="!isRestrictedMode" class="btn btn-sm btn-square btn-ghost touch-target hidden sm:flex" aria-label="Open debug panel" title="Debug panel" @click="showDebugPanel = true"><Bug :size="16" aria-hidden="true" /></button>
 
           <!-- Phone overflow. daisyUI's focus dropdown: it closes on blur, so each item blurs. -->
           <div class="dropdown dropdown-end sm:hidden">
-            <div tabindex="0" role="button" class="btn btn-sm btn-square btn-ghost" aria-label="More dashboard actions"><EllipsisVertical :size="16" aria-hidden="true" /></div>
-            <ul tabindex="0" class="dropdown-content menu menu-sm z-[50] mt-2 w-52 rounded-box border border-base-300 bg-base-100 p-1 shadow-lg">
+            <div tabindex="0" role="button" class="btn btn-sm btn-square btn-ghost touch-target" aria-label="More dashboard actions"><EllipsisVertical :size="16" aria-hidden="true" /></div>
+            <ul tabindex="0" class="dropdown-content menu z-[50] mt-2 w-52 [&_button]:py-3 rounded-box border border-base-300 bg-base-100 p-1 shadow-lg">
               <li><button :disabled="!natsStore.isConnected" @click="fromMenu(handleRefreshDashboard)"><RefreshCw :size="16" aria-hidden="true" />Refresh data</button></li>
               <li v-if="canShowVariables"><button @click="fromMenu(() => { showVariableBar = !showVariableBar })"><Braces :size="16" aria-hidden="true" />{{ showVariableBar ? 'Hide variables' : 'Variables' }}</button></li>
               <li v-if="!isRestrictedMode"><button @click="fromMenu(toggleKiosk)"><Tv :size="16" aria-hidden="true" />Kiosk mode</button></li>
@@ -387,7 +387,7 @@ watch(() => dashboardStore.currentVariableValues, () => {
            else shows it, so without this a failed save is silent. -->
       <div v-if="dashboardStore.storageError" class="flex items-center gap-2 px-4 py-1.5 text-sm border-b border-error/40 bg-error/15" role="alert">
         <span class="flex-1">{{ dashboardStore.storageError }}</span>
-        <button class="btn btn-xs btn-ghost btn-square" aria-label="Dismiss storage error" @click="dashboardStore.clearStorageError()"><X :size="14" aria-hidden="true" /></button>
+        <button class="btn btn-xs btn-ghost btn-square touch-target" aria-label="Dismiss storage error" @click="dashboardStore.clearStorageError()"><X :size="14" aria-hidden="true" /></button>
       </div>
 
       <div class="visualizer-content">
@@ -412,7 +412,7 @@ watch(() => dashboardStore.currentVariableValues, () => {
     <div v-if="fullScreenWidgetId && fullScreenWidget" class="fixed inset-0 z-[100] bg-base-100 flex flex-col">
       <div class="p-4 border-b border-base-300 flex justify-between items-center bg-base-200">
         <h2 class="font-bold text-lg">{{ fullScreenWidget.title }}</h2>
-        <button class="btn btn-sm btn-circle btn-ghost" aria-label="Exit full screen" @click="exitFullScreen"><X :size="16" aria-hidden="true" /></button>
+        <button class="btn btn-sm btn-circle btn-ghost touch-target" aria-label="Exit full screen" @click="exitFullScreen"><X :size="16" aria-hidden="true" /></button>
       </div>
       <div class="flex-1 p-6 overflow-hidden">
         <WidgetContainer :config="fullScreenWidget" :is-mobile="false" :is-fullscreen="true" @delete="handleDeleteWidget(fullScreenWidget.id)" @configure="handleConfigureWidget(fullScreenWidget.id)" @duplicate="handleDuplicateWidget(fullScreenWidget.id)" @fullscreen="exitFullScreen" />
@@ -594,23 +594,9 @@ watch(() => dashboardStore.currentVariableValues, () => {
   position: relative;
 }
 
-/* Touch screens: an invisible ::after grows each 32px button to a 44px hit
-   target without changing the layout. Keyed on the pointer, not the width. */
-@media (pointer: coarse) {
-  .toolbar-left .sidebar-toggle-btn,
-  .toolbar-right .btn {
-    position: relative;
-  }
-  .toolbar-left .sidebar-toggle-btn::after,
-  .toolbar-right .btn::after {
-    content: '';
-    position: absolute;
-    inset: -6px -4px;
-  }
-}
-
 @media (max-width: 640px) {
   .visualizer-toolbar { padding: 0.25rem 0.5rem; }
+  .toolbar-right { gap: 0.25rem; }
   /* No width cap: .dashboard-info already gives the name what the buttons leave. */
   .dashboard-name { font-size: 0.9rem; }
   .dashboard-info { gap: 0.25rem; margin-left: 0.25rem; }

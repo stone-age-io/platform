@@ -4,7 +4,7 @@
       <div class="nd-modal">
         <div class="modal-header">
           <h3>Dashboard Variables</h3>
-          <button class="close-btn" @click="close">✕</button>
+          <button class="close-btn touch-target" @click="close">✕</button>
         </div>
         
         <div class="modal-body">
@@ -18,7 +18,7 @@
                 <span class="var-name">{{ v.name }}</span>
                 <span class="var-type">{{ v.type }}</span>
                 <span class="var-default">{{ v.defaultValue }}</span>
-                <button class="btn-icon danger" @click.stop="removeVariable(index)">✕</button>
+                <button class="btn-icon danger touch-target" @click.stop="removeVariable(index)">✕</button>
               </div>
               
               <div v-if="editingIndex === index" class="variable-form">

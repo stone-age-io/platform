@@ -7,7 +7,7 @@
             <component :is="statusIcon" class="status-icon" :size="20" />
             <h3>{{ title }}</h3>
           </div>
-          <button class="close-btn" @click="close">✕</button>
+          <button class="close-btn touch-target" @click="close">✕</button>
         </div>
         
         <div class="modal-body">
