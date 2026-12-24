@@ -227,6 +227,13 @@ The numbers match the feature index in the root `CLAUDE.md`.
     - **A Thing Type's `subject_prefix` is frozen while any Thing uses the
       type**: an edit would move every subject of those Things. A hook, since
       a rule cannot count the records that point at this one.
+    - **The same guard covers every other edit that moves a live subject**
+      (`guardTypesInUse`, `guardOperationsInUse`): a type in use is not
+      deleted, because PocketBase would blank the frozen relation; an
+      operation keeps its `subject_suffix` while a Thing uses it, and is not
+      deleted while a type links it.
+    - **A blank type code may be set once** (`thing_types`, `location_types`),
+      because a type, unlike a Thing, can be saved without one.
     - **The default subject is `{thing_type_code}.{thing}`**
       (`ui/src/utils/subjectResolver.ts`).
 
@@ -242,6 +249,10 @@ The numbers match the feature index in the root `CLAUDE.md`.
       inside the delete, which fires the update hook (`TestLocationPath`).
     - A code-less location uses its id as its segment. Register after
       `RegisterCodes`.
+
+16d. **`things.floorplan_position`** (`floorplan_position.go`) - pixels on one
+    location's plan, so a change of `location` clears it unless the same save
+    sets a new one. A hook, because `stone` and the API move Things too.
 
 ## A few files, in more detail
 

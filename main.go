@@ -301,6 +301,9 @@ func main() {
 	// place before the path is built.
 	hooks.RegisterLocationPath(app)
 
+	// A floor plan position belongs to one location: cleared when a Thing moves.
+	hooks.RegisterFloorplanPosition(app)
+
 	// An unset NATS limit is -1, never 0, which a JWT reads as "none".
 	hooks.RegisterNatsLimits(app, hooks.NatsLimitsOptions{
 		RoleCollection:    natsOptions.RoleCollectionName,

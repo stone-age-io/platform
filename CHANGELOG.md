@@ -11,8 +11,35 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+### Added
+
+- **A Location page can list the Things in its sub-locations.** Turn on
+  **Include sub-locations** above the list.
+- **Search finds what is inside a location.** The Things and Locations lists
+  now match the location path, so a building's code finds its rooms and the
+  Things in them.
+
+### Changed
+
+- **A Thing Type or Location Type in use cannot be deleted.** The delete
+  blanked the type of every record that had it, and a blank type can be set
+  again, so it was a way around the type freeze.
+- **An operation in use keeps its subject suffix.** The suffix is half of a
+  subject, like the type's prefix, which was already fixed while a Thing used
+  it. An operation that a Thing Type links cannot be deleted either: remove it
+  from the type first.
+- **The console requires a code on a Thing Type.** The default subject starts
+  with it. The API still accepts a blank one.
+- **Saving a Thing or Location opens its page**, not the first page of the
+  list. Back returns to the list as you left it.
+
 ### Fixed
 
+- **A type saved without a code can be given one.** The freeze applied while
+  the code was still blank, so the save failed with "not found" and the
+  type's default subjects never resolved.
+- **A Thing that moves loses its old floor plan position.** It kept the
+  coordinates from the old plan and was drawn there on the new one.
 - **The demo's `COLDCHAIN` stream is 256 MiB, not 1 GiB.** NATS takes a
   stream's whole `max_bytes` from the organization's JetStream limit when it is
   created. At v0.30.0's 1 GiB default the stream took all of it, and every

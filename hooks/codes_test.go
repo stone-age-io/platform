@@ -195,4 +195,94 @@ func TestCodes(t *testing.T) {
 			t.Errorf("subject_prefix = %q after the refusals, want gate.{thing}", got)
 		}
 	})
+
+	find := func(t *testing.T, collection, id string) *core.Record {
+		t.Helper()
+		rec, err := app.FindRecordById(collection, id)
+		if err != nil {
+			t.Fatalf("reload %s: %v", collection, err)
+		}
+		return rec
+	}
+	newThing := func(name, email, typeID string) *core.Record {
+		rec := newRecord("things")
+		rec.Set("organization", org.Id)
+		rec.Set("name", name)
+		rec.Set("type", typeID)
+		rec.Set("email", email+"@codes.thing.local")
+		rec.Set("emailVisibility", true)
+		rec.Set("password", "thing-password-123")
+		return rec
+	}
+
+	// A delete would blank the frozen relation, and a blank type may be set again.
+	t.Run("a type in use is not deleted", func(t *testing.T) {
+		pump := mustSave(t, "pump type", newType("thing_types", "Pump", "pump", "PU", org))
+		thing := mustSave(t, "pump", newThing("Pump 1", "pump-1", pump.Id))
+		if err := app.Delete(find(t, "thing_types", pump.Id)); err == nil {
+			t.Fatal("deleted a thing type a Thing uses")
+		}
+		if got := find(t, "things", thing.Id).GetString("type"); got != pump.Id {
+			t.Fatalf("the Thing's type = %q after the refusal, want %q", got, pump.Id)
+		}
+
+		floor := mustSave(t, "floor type", newType("location_types", "Floor", "floor", "FL", org))
+		loc := mustSave(t, "floor", newLocation("Floor 1", "", floor.Id, org))
+		if err := app.Delete(find(t, "location_types", floor.Id)); err == nil {
+			t.Fatal("deleted a location type a Location uses")
+		}
+
+		// Paired: the same two types go once nothing uses them.
+		for _, rec := range []*core.Record{thing, loc, pump, floor} {
+			if err := app.Delete(rec); err != nil {
+				t.Errorf("delete %s %q once unused: %v", rec.Collection().Name, rec.GetString("name"), err)
+			}
+		}
+	})
+
+	t.Run("an operation in use keeps its suffix, and is not deleted while linked", func(t *testing.T) {
+		newOp := func(name string) *core.Record {
+			rec := newRecord("thing_type_operations")
+			rec.Set("organization", org.Id)
+			rec.Set("name", name)
+			rec.Set("capability", "publish")
+			rec.Set("subject_suffix", "evt."+name)
+			return mustSave(t, "operation "+name, rec)
+		}
+		op, spare := newOp("opened"), newOp("closed")
+		reload := func() *core.Record { return find(t, "thing_type_operations", op.Id) }
+
+		// Linked second, so the lookup must match any link and not the first.
+		hatch := newType("thing_types", "Hatch", "hatch", "HT", org)
+		hatch.Set("operations", []string{spare.Id, op.Id})
+		mustSave(t, "hatch type", hatch)
+
+		early := reload()
+		early.Set("subject_suffix", "evt.open")
+		mustSave(t, "a suffix no Thing uses yet", early)
+
+		thing := mustSave(t, "hatch", newThing("Hatch 1", "hatch-1", hatch.Id))
+
+		moved := reload()
+		moved.Set("subject_suffix", "evt.moved")
+		if err := app.Save(moved); err == nil {
+			t.Fatal("changed the suffix of an operation a Thing uses: that subject moved")
+		}
+		described := reload()
+		described.Set("description", "The hatch opened.")
+		mustSave(t, "an edit that moves no subject", described)
+
+		if err := app.Delete(thing); err != nil {
+			t.Fatalf("delete the hatch: %v", err)
+		}
+		if err := app.Delete(reload()); err == nil {
+			t.Fatal("deleted an operation a Thing Type links")
+		}
+		unlinked := find(t, "thing_types", hatch.Id)
+		unlinked.Set("operations", []string{spare.Id})
+		mustSave(t, "the type without the operation", unlinked)
+		if err := app.Delete(reload()); err != nil {
+			t.Errorf("delete the operation once unlinked: %v", err)
+		}
+	})
 }

@@ -125,6 +125,7 @@ func NewApp(dataDir string) (*pocketbase.PocketBase, error) {
 	hooks.RegisterOrgCode(app, orgCollection)
 	hooks.RegisterCodes(app)
 	hooks.RegisterLocationPath(app)
+	hooks.RegisterFloorplanPosition(app)
 	// Changes what a write stores: a role saved without its limits gets -1, not
 	// the 0 a JWT reads as "none". Before provisioning, as in main.go.
 	hooks.RegisterNatsLimits(app, hooks.NatsLimitsOptions{

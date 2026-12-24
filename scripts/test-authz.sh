@@ -29,7 +29,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 PORT="${PORT:-18099}"
 API="http://127.0.0.1:$PORT/api"
-EXPECTED_CHECKS=362        # bump when you add a check; guards against silent early exits
+EXPECTED_CHECKS=369        # bump when you add a check; guards against silent early exits
 SU_EMAIL="su@authz.test"
 SU_PASS="SuperSecret123!"
 
@@ -2286,6 +2286,25 @@ req PATCH "/collections/thing_types/records/$GTYPE" "$TA" '{"subject_prefix":"do
 expect "owner cannot change the prefix once a Thing uses the type" 400 "$RCODE" "$RBODY"
 req PATCH "/collections/thing_types/records/$GTYPE" "$TA" '{"name":"Guard Gate (north)"}'
 expect "...but CAN still rename the same type" 200 "$RCODE" "$RBODY"
+
+# 28e. Deleting a used type blanked the frozen type of every record that had it,
+# and a blank type may be set again. hooks/codes.go now refuses the delete.
+req DELETE "/collections/thing_types/records/$GTYPE" "$TA"
+expect "owner cannot delete a thing type a Thing uses" 400 "$RCODE" "$RBODY"
+
+# 28f. A type saved without a code could never get one: the freeze held while
+# the code was blank. It may now be set once.
+for c in thing_types location_types; do
+  req POST "/collections/$c/records" "$TA" "{\"name\":\"No Code\",\"organization\":\"$ORG\"}"
+  BLANK=$(j "$RBODY" id)
+  [ -z "$BLANK" ] && die "blank $c fixture failed: $RBODY"
+  req PATCH "/collections/$c/records/$BLANK" "$TP" '{"code":"late-code"}'
+  expect "a member cannot set the blank code of a $c record" "403|400|404" "$RCODE" "$RBODY"
+  req PATCH "/collections/$c/records/$BLANK" "$TA" '{"code":"late-code"}'
+  expect "owner CAN set it once (same record)" 200 "$RCODE" "$RBODY"
+  req PATCH "/collections/$c/records/$BLANK" "$TA" '{"code":"other-code"}'
+  expect "...and after that it is frozen" "403|400|404" "$RCODE" "$RBODY"
+done
 
 echo ""
 echo "=== 29. device-held keys: a Thing enrolls its own key ==="

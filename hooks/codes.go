@@ -13,6 +13,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
 	"github.com/stone-age-io/kit/subjects"
 )
 
@@ -29,10 +30,11 @@ import (
 // printed, so drift would be permanent. A client wanting a code leaves it blank.
 
 const (
-	thingsCollection        = "things"
-	locationsCollection     = "locations"
-	thingTypesCollection    = "thing_types"
-	locationTypesCollection = "location_types"
+	thingsCollection          = "things"
+	locationsCollection       = "locations"
+	thingTypesCollection      = "thing_types"
+	locationTypesCollection   = "location_types"
+	thingOperationsCollection = "thing_type_operations"
 )
 
 // codeLetters and codeDigits are A-Z and 0-9 without 0 O 1 I 2 Z: 23 letters
@@ -184,6 +186,8 @@ func typePrefix(app core.App, typeCollection, typeID, orgID string) (string, err
 //   - thing_types / location_types create and update: a prefix the OTHER type
 //     collection in the organization holds is refused, because each partial
 //     unique index cannot see the other table.
+//   - types and operations in use: no edit or delete may move the subjects of a
+//     Thing that exists (guardTypesInUse, guardOperationsInUse).
 //
 // OnRecordCreate, for the reason RegisterOrgCode gives: `code` is frozen the
 // moment it exists, so it must be written with the record. Model hooks also
@@ -269,5 +273,102 @@ func RegisterCodes(app *pocketbase.PocketBase) {
 				e.Record.GetString("code"), n), nil)
 		}
 		return e.Next()
+	})
+
+	guardTypesInUse(app)
+	guardOperationsInUse(app)
+}
+
+// guardTypesInUse refuses to delete a type that a Thing or Location still has.
+// PocketBase would blank the relation on each of them, and a blank type may be
+// set again, so the delete was a way around the type freeze: the record keeps a
+// code under the old prefix and moves to another type's subjects.
+//
+// A model hook, so it also holds for app.Delete and the admin UI. Negative
+// priority, so it refuses before any other delete handler acts.
+func guardTypesInUse(app *pocketbase.PocketBase) {
+	for _, kind := range codeKinds {
+		app.OnRecordDelete(kind.typeCollection).Bind(&hook.Handler[*core.RecordEvent]{
+			Priority: -100,
+			Func: func(e *core.RecordEvent) error {
+				n, err := e.App.CountRecords(kind.collection, dbx.HashExp{"type": e.Record.Id})
+				if err != nil {
+					// Fail closed: this is an enforcement hook.
+					return fmt.Errorf("count the records of type %q: %w", e.Record.GetString("name"), err)
+				}
+				if n > 0 {
+					return apis.NewBadRequestError(fmt.Sprintf(
+						"The %s Type %q cannot be deleted while %d %s(s) use it.",
+						kind.label, e.Record.GetString("name"), n, kind.label), nil)
+				}
+				return e.Next()
+			},
+		})
+	}
+}
+
+// guardOperationsInUse closes the other half of a subject. The suffix on an
+// operation moves a Thing's subjects exactly as its type's subject_prefix does,
+// and an operation is shared, so one edit reaches every type that links it.
+//
+//   - subject_suffix is fixed while a Thing uses a type that links the operation.
+//   - an operation is not deleted while a type links it. Unlink it first, which
+//     is a visible edit to each contract that loses it.
+//
+// Everything else stays editable, and so does the list on a type.
+func guardOperationsInUse(app *pocketbase.PocketBase) {
+	linkingTypes := func(app core.App, opID string) ([]any, error) {
+		recs, err := app.FindRecordsByFilter(thingTypesCollection,
+			"operations.id ?= {:op}", "", 0, 0, dbx.Params{"op": opID})
+		if err != nil {
+			return nil, err
+		}
+		ids := make([]any, len(recs))
+		for i, r := range recs {
+			ids[i] = r.Id
+		}
+		return ids, nil
+	}
+
+	// Edge-keyed on Original(), as the subject_prefix guard is.
+	app.OnRecordUpdate(thingOperationsCollection).BindFunc(func(e *core.RecordEvent) error {
+		orig := e.Record.Original()
+		if orig == nil || orig.GetString("subject_suffix") == e.Record.GetString("subject_suffix") {
+			return e.Next()
+		}
+		types, err := linkingTypes(e.App, e.Record.Id)
+		if err != nil {
+			return fmt.Errorf("find the Thing Types of operation %q: %w", e.Record.GetString("name"), err)
+		}
+		if len(types) == 0 {
+			return e.Next()
+		}
+		n, err := e.App.CountRecords(thingsCollection, dbx.In("type", types...))
+		if err != nil {
+			return fmt.Errorf("count the Things of operation %q: %w", e.Record.GetString("name"), err)
+		}
+		if n > 0 {
+			return apis.NewBadRequestError(fmt.Sprintf(
+				"The subject suffix of operation %q cannot change while %d Thing(s) use it. "+
+					"It would move a subject of each one. Create a new operation for the new subject.",
+				e.Record.GetString("name"), n), nil)
+		}
+		return e.Next()
+	})
+
+	app.OnRecordDelete(thingOperationsCollection).Bind(&hook.Handler[*core.RecordEvent]{
+		Priority: -100,
+		Func: func(e *core.RecordEvent) error {
+			types, err := linkingTypes(e.App, e.Record.Id)
+			if err != nil {
+				return fmt.Errorf("find the Thing Types of operation %q: %w", e.Record.GetString("name"), err)
+			}
+			if len(types) > 0 {
+				return apis.NewBadRequestError(fmt.Sprintf(
+					"The operation %q cannot be deleted while %d Thing Type(s) link it. Remove it from them first.",
+					e.Record.GetString("name"), len(types)), nil)
+			}
+			return e.Next()
+		},
 	})
 }
