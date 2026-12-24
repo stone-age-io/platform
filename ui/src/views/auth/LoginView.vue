@@ -122,13 +122,13 @@ function getProviderLabel(name: string) {
         <div v-if="mode === 'login'">
           <form @submit.prevent="handleLogin" class="space-y-4">
             <div class="form-control">
-              <label class="label"><span class="label-text">Email</span></label>
-              <input v-model="email" type="email" placeholder="name@company.com" class="input input-bordered" required />
+              <label class="label" for="login-email"><span class="label-text">Email</span></label>
+              <input id="login-email" v-model="email" type="email" autocomplete="username" placeholder="name@company.com" class="input input-bordered" required />
             </div>
             
             <div class="form-control">
-              <label class="label"><span class="label-text">Password</span></label>
-              <input v-model="password" type="password" placeholder="••••••••" class="input input-bordered" required />
+              <label class="label" for="login-password"><span class="label-text">Password</span></label>
+              <input id="login-password" v-model="password" type="password" autocomplete="current-password" placeholder="••••••••" class="input input-bordered" required />
             </div>
 
             <!-- Shown only with ?admin=1 -->
@@ -174,8 +174,8 @@ function getProviderLabel(name: string) {
         <!-- FORGOT PASSWORD MODE -->
         <form v-else @submit.prevent="handleResetRequest" class="space-y-4">
           <div class="form-control">
-            <label class="label"><span class="label-text">Account Email</span></label>
-            <input v-model="email" type="email" placeholder="name@company.com" class="input input-bordered" required />
+            <label class="label" for="reset-email"><span class="label-text">Account Email</span></label>
+            <input id="reset-email" v-model="email" type="email" autocomplete="username" placeholder="name@company.com" class="input input-bordered" required />
             <label class="label">
               <span class="label-text-alt opacity-70">
                 We'll send a password reset link if an account exists.
