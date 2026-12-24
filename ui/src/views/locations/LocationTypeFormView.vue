@@ -29,7 +29,7 @@ async function handleDelete() {
   const confirmed = await confirm({
     title: 'Delete Location Type',
     message: `Are you sure you want to delete "${form.value.name}"?`,
-    details: 'Locations using this type will not be deleted but will lose their type reference.',
+    details: 'A type that a Location uses cannot be deleted.',
     confirmText: 'Delete',
     variant: 'danger',
   })
@@ -47,6 +47,9 @@ async function handleDelete() {
 }
 
 const loading = ref(false)
+
+// A code is frozen once set. A type saved without one may still be given one.
+const codeLocked = ref(false)
 
 const form = ref({
   name: '',
@@ -73,6 +76,7 @@ async function loadData() {
       code: record.code,
       prefix: record.prefix || '',
     }
+    codeLocked.value = !!record.code
     const raw = record.metadata_schema
     metadataSchema.value = (typeof raw === 'string' ? JSON.parse(raw) : raw) || null
     createdAt.value = record.created
@@ -145,7 +149,18 @@ onMounted(() => {
             
             <div class="form-control">
               <label class="label">Code</label>
-              <input v-model="form.code" type="text" class="input input-bordered font-mono" placeholder="Optional identifier" />
+              <input
+                v-model.trim="form.code"
+                type="text"
+                class="input input-bordered font-mono"
+                placeholder="Optional identifier"
+                :readonly="codeLocked"
+              />
+              <label class="label">
+                <span class="label-text-alt">
+                  {{ codeLocked ? 'Frozen once set.' : 'Cannot be changed once set.' }}
+                </span>
+              </label>
             </div>
 
             <TypePrefixField v-model="form.prefix" kind="Location" example="BLD" />

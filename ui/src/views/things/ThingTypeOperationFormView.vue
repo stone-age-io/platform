@@ -44,7 +44,7 @@ async function handleDelete() {
   const confirmed = await confirm({
     title: 'Delete Operation',
     message: `Are you sure you want to delete "${form.value.name}"?`,
-    details: 'Thing Types still linking this operation will be left with a dangling reference.',
+    details: 'An operation that a Thing Type links cannot be deleted. Remove it from the type first.',
     confirmText: 'Delete',
     variant: 'danger',
   })
@@ -192,7 +192,7 @@ onMounted(async () => {
               placeholder="e.g. motion or cmd.ptz"
             />
             <label class="label">
-              <span class="label-text-alt">Appended to the Thing Type's subject prefix, separated by a dot.</span>
+              <span class="label-text-alt">Appended to the Thing Type's subject prefix, separated by a dot. Fixed while a Thing uses this operation.</span>
             </label>
           </div>
 

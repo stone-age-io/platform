@@ -46,10 +46,12 @@ const filteredLocations = computed(() => {
     const descMatch = l.description?.toLowerCase().includes(q)
     const typeMatch = l.expand?.type?.name?.toLowerCase().includes(q)
     const parentMatch = (l.expand?.parent as Location)?.name?.toLowerCase().includes(q)
+    // The codes of every ancestor, so a building's code finds its rooms.
+    const pathMatch = l.path?.toLowerCase().includes(q)
     // Serialised so metadata matches on keys and values without knowing the shape.
     const metaMatch = l.metadata ? JSON.stringify(l.metadata).toLowerCase().includes(q) : false
 
-    return nameMatch || codeMatch || descMatch || typeMatch || parentMatch || metaMatch
+    return nameMatch || codeMatch || descMatch || typeMatch || parentMatch || pathMatch || metaMatch
   })
 })
 
@@ -178,7 +180,7 @@ onMounted(() => {
       <input
         v-model="searchQuery"
         type="text"
-        placeholder="Search by name, code, type, parent, description, or metadata..."
+        placeholder="Search by name, code, type, parent, path, description, or metadata..."
         class="input input-bordered w-full"
       />
       <label v-if="!searchQuery && viewMode === 'list'" class="label">

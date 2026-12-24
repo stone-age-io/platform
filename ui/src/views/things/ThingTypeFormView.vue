@@ -37,7 +37,7 @@ async function handleDelete() {
   const confirmed = await confirm({
     title: 'Delete Thing Type',
     message: `Are you sure you want to delete "${form.value.name}"?`,
-    details: 'Things using this type will not be deleted but will lose their type reference.',
+    details: 'A type that a Thing uses cannot be deleted.',
     confirmText: 'Delete',
     variant: 'danger',
   })
@@ -55,6 +55,9 @@ async function handleDelete() {
 }
 
 const loading = ref(false)
+
+// A code is frozen once set. A type saved without one may still be given one.
+const codeLocked = ref(false)
 
 const form = ref({
   name: '',
@@ -135,6 +138,7 @@ async function loadData() {
       subject_prefix: record.subject_prefix || '',
       operations: record.operations || [],
     }
+    codeLocked.value = !!record.code
     const raw = record.metadata_schema
     metadataSchema.value = (typeof raw === 'string' ? JSON.parse(raw) : raw) || null
     createdAt.value = record.created
@@ -210,8 +214,22 @@ useEscapeKey(showOperationModal, () => { showOperationModal.value = false })
             </div>
 
             <div class="form-control">
-              <label class="label">Code</label>
-              <input v-model="form.code" type="text" class="input input-bordered font-mono" placeholder="Optional identifier" />
+              <label class="label">Code *</label>
+              <input
+                v-model.trim="form.code"
+                type="text"
+                class="input input-bordered font-mono"
+                placeholder="e.g. ip_camera"
+                required
+                :readonly="codeLocked"
+              />
+              <label class="label">
+                <span class="label-text-alt">
+                  {{ codeLocked
+                    ? 'Frozen: subjects are built from it.'
+                    : 'The first token of the default subject. Cannot be changed later.' }}
+                </span>
+              </label>
             </div>
 
             <TypePrefixField v-model="form.prefix" kind="Thing" example="CA" />

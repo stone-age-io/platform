@@ -155,6 +155,7 @@ const loadingOptions = ref(true)
 
 const showSuccessModal = ref(false)
 const successCredentials = ref({ email: '', password: '' })
+const createdId = ref('')
 
 const showNatsModal = ref(false)
 const showNebulaModal = ref(false)
@@ -251,6 +252,12 @@ async function loadThing() {
   }
 }
 
+// The record just saved, not page one of the list. Replace, so Back returns to
+// where the form was opened from and not to the form.
+function showThing(id: string) {
+  router.replace(`/things/${id}`)
+}
+
 async function handleSubmit() {
   // Commit a JSON tab left mid-edit. Returns false (and toasts) if it doesn't
   // parse, so a bad blob blocks the save instead of being dropped from it.
@@ -325,9 +332,10 @@ async function handleCreate() {
     // owner or admin: a member never learns a Thing's password.
     if (!created.password) {
       toast.success('Thing created. An owner or admin sets its password before the device can sign in.')
-      router.push('/things')
+      showThing(created.id)
       return
     }
+    createdId.value = created.id
     successCredentials.value = {
       email: created.email,
       password: created.password,
@@ -395,7 +403,7 @@ async function handleUpdate() {
     }
 
     toast.success('Thing updated')
-    router.push('/things')
+    showThing(thingId!)
   } catch (err: any) {
     toast.error(err.message || 'Failed to update thing')
   } finally {
@@ -410,7 +418,7 @@ function copyCredentials() {
 
 function closeSuccessModal() {
   showSuccessModal.value = false
-  router.push('/things')
+  showThing(createdId.value)
 }
 
 function onNatsCreated(record: NatsUser) {

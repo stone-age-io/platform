@@ -246,7 +246,8 @@ async function handleSubmit() {
     if (props.embedded) {
       emit('success', record)
     } else {
-      router.push('/locations')
+      // Replace, so Back returns to where the form was opened from.
+      router.replace(`/locations/${record.id}`)
     }
   } catch (err: any) {
     toast.error(err.message || 'Failed to save location')

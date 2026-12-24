@@ -100,7 +100,8 @@ function matchesQuery(l: Location, q: string): boolean {
   const descMatch = l.description?.toLowerCase().includes(q)
   const typeMatch = l.expand?.type?.name?.toLowerCase().includes(q)
   const parentMatch = (l.expand?.parent as Location | undefined)?.name?.toLowerCase().includes(q)
-  return !!(nameMatch || codeMatch || descMatch || typeMatch || parentMatch)
+  const pathMatch = l.path?.toLowerCase().includes(q)
+  return !!(nameMatch || codeMatch || descMatch || typeMatch || parentMatch || pathMatch)
 }
 
 /**

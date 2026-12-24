@@ -70,6 +70,8 @@ const {
 } = usePagination<Location>('locations', 5)
 
 const thingSearch = ref('')
+// Things in the rooms below, not only those placed directly here.
+const includeSubLocations = ref(false)
 const {
   items: things,
   page: thingPage,
@@ -87,11 +89,17 @@ const subLocColumns: Column<Location>[] = [
   { key: 'code', width: '11rem', label: 'Code', mobileLabel: 'Code' },
 ]
 
-const thingColumns: Column<Thing>[] = [
+const hasSubLocations = computed(() => subLocTotalItems.value > 0 || !!subLocSearch.value)
+
+const thingColumns = computed<Column<Thing>[]>(() => [
   { key: 'name', label: 'Name', mobileLabel: 'Name' },
   { key: 'expand.type.name', label: 'Type', mobileLabel: 'Type' },
+  // Every row says the same thing unless the list spans locations.
+  ...(includeSubLocations.value
+    ? [{ key: 'expand.location.name', label: 'Location', mobileLabel: 'Location' }]
+    : []),
   { key: 'code', width: '11rem', label: 'Code', mobileLabel: 'Code' },
-]
+])
 
 const breadcrumbs = computed(() => {
   const path: { id: string; name: string }[] = []
@@ -116,11 +124,22 @@ const subLocFilter = computed(() => {
 
 const thingFilter = computed(() => {
   if (!location.value) return ''
-  const id = location.value.id
+  // The full path, from the root down with a slash at both ends, so it matches
+  // this location and its descendants and nothing else.
+  const scope = includeSubLocations.value && location.value.path
+    ? pb.filter('location.path ~ {:path}', { path: location.value.path })
+    : pb.filter('location = {:id}', { id: location.value.id })
   const q = thingSearch.value.trim().toLowerCase()
-  if (!q) return pb.filter('location = {:id}', { id })
-  return pb.filter('location = {:id} && (name ~ {:q} || code ~ {:q})', { id, q })
+  if (!q) return scope
+  return `${scope} && ${pb.filter('(name ~ {:q} || code ~ {:q})', { q })}`
 })
+
+// Pass this to every load, the pager buttons included, or page two differs.
+const thingQuery = computed(() => ({
+  filter: thingFilter.value,
+  expand: 'type,location',
+  sort: 'name',
+}))
 
 // All things here, unpaginated, for the floor plan
 const allThingsForMap = ref<Thing[]>([])
@@ -211,7 +230,7 @@ async function refreshSubLocs() {
 }
 
 async function refreshThings() {
-  await loadThings({ filter: thingFilter.value, expand: 'type', sort: 'name' })
+  await loadThings(thingQuery.value)
 }
 
 /** A null position removes the thing from the plan. */
@@ -276,6 +295,11 @@ watch(thingSearch, () => {
     thingPage.value = 1
     refreshThings()
   }, 300)
+})
+
+watch(includeSubLocations, () => {
+  thingPage.value = 1
+  refreshThings()
 })
 
 watch(() => uiStore.theme, (newTheme) => updateTheme(newTheme === 'dark'))
@@ -518,16 +542,22 @@ onUnmounted(() => cleanupMap())
           />
         </BaseCard>
 
-        <BaseCard :no-padding="true" v-if="things.length > 0 || thingSearch || thingLoading">
+        <BaseCard :no-padding="true" v-if="things.length > 0 || thingSearch || thingLoading || hasSubLocations">
           <template #header>
-            <div class="flex justify-between items-center mb-2">
+            <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
               <h2 class="card-title">Associated Things</h2>
-              <input 
-                v-model="thingSearch"
-                type="text"
-                placeholder="Search..."
-                class="input input-xs input-bordered w-32 md:w-48"
-              />
+              <div class="flex flex-wrap items-center gap-3">
+                <label v-if="hasSubLocations && location.path" class="flex items-center gap-2 text-sm cursor-pointer">
+                  <input v-model="includeSubLocations" type="checkbox" class="toggle toggle-sm toggle-primary" />
+                  Include sub-locations
+                </label>
+                <input
+                  v-model="thingSearch"
+                  type="text"
+                  placeholder="Search..."
+                  class="input input-xs input-bordered w-32 md:w-48"
+                />
+              </div>
             </div>
           </template>
 
@@ -548,8 +578,8 @@ onUnmounted(() => cleanupMap())
             :total="thingTotalItems"
             noun="things"
             :loading="thingLoading"
-            @prev="prevThingPage({ filter: thingFilter, expand: 'type', sort: 'name' })"
-            @next="nextThingPage({ filter: thingFilter, expand: 'type', sort: 'name' })"
+            @prev="prevThingPage(thingQuery)"
+            @next="nextThingPage(thingQuery)"
           />
         </BaseCard>
 

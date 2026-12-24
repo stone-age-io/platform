@@ -16,13 +16,14 @@ import { useAuthStore } from '@/stores/auth'
 //     scripts/test-authz.sh proves the server half.
 // Not layout, classes or wording.
 
-const { send, getOne, getFullList, getFirstListItem, update, push, toast } = vi.hoisted(() => ({
+const { send, getOne, getFullList, getFirstListItem, update, push, replace, toast } = vi.hoisted(() => ({
   send: vi.fn(),
   getOne: vi.fn(),
   getFullList: vi.fn(),
   getFirstListItem: vi.fn(),
   update: vi.fn(),
   push: vi.fn(),
+  replace: vi.fn(),
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
 }))
 
@@ -30,7 +31,7 @@ const route = { params: {} as Record<string, string>, query: {}, path: '/things/
 
 vi.mock('vue-router', () => ({
   useRoute: () => route,
-  useRouter: () => ({ push, back: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ push, back: vi.fn(), replace }),
 }))
 
 // The collection name is passed to every stub so tests can assert which were asked.
@@ -203,7 +204,8 @@ describe('ThingFormView submits', () => {
 
     expect(send).toHaveBeenCalledTimes(1)
     expect(document.body.textContent).not.toContain('Thing Provisioned Successfully')
-    expect(push).toHaveBeenCalledWith('/things')
+    // The new record, not the list.
+    expect(replace).toHaveBeenCalledWith('/things/thing9')
   })
 
   it('refuses to auto-provision NATS with no role selected, before the round trip', async () => {

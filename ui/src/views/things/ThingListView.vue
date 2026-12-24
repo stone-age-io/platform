@@ -45,7 +45,9 @@ const {
 // keys and values without knowing any schema.
 const { filter: searchFilter } = useServerSearch(
   searchQuery,
-  ['name', 'description', 'code', 'metadata', 'type.name', 'location.name'],
+  // location.path holds the codes of every ancestor, so a building's code finds
+  // what is in its rooms.
+  ['name', 'description', 'code', 'metadata', 'type.name', 'location.name', 'location.path'],
   loadThings,
 )
 
@@ -215,7 +217,7 @@ onMounted(() => {
       <input
         v-model="searchQuery"
         type="text"
-        placeholder="Search by name, code, description, type, location, or metadata..."
+        placeholder="Search by name, code, description, type, location, location path, or metadata..."
         class="input input-bordered w-full"
       />
       <label v-if="searchQuery && viewMode === 'list'" class="label">

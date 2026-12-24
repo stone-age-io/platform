@@ -39,8 +39,10 @@ const filteredThings = computed(() => {
     const codeMatch = t.code?.toLowerCase().includes(q)
     const descMatch = t.description?.toLowerCase().includes(q)
     const typeMatch = t.expand?.type?.name?.toLowerCase().includes(q)
-    const locMatch = (t.expand?.location as Location | undefined)?.name?.toLowerCase().includes(q)
-    return nameMatch || codeMatch || descMatch || typeMatch || locMatch
+    const loc = t.expand?.location as Location | undefined
+    const locMatch = loc?.name?.toLowerCase().includes(q)
+    const pathMatch = loc?.path?.toLowerCase().includes(q)
+    return nameMatch || codeMatch || descMatch || typeMatch || locMatch || pathMatch
   })
 })
 
