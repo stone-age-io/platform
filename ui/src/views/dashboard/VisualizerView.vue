@@ -32,8 +32,8 @@ const dashboardStore = useDashboardStore()
 const uiStore = useUIStore()
 const toast = useToast()
 
-// Restricted mode: no kiosk/debug/grid selector. Keyboard shortcuts stay on
-// (K does nothing here, since kiosk is off). Keyed on the role,
+// Restricted mode: no debug panel or grid selector. Keyboard shortcuts stay on,
+// and so does kiosk: a wall screen is what it is for. Keyed on the role,
 // not the path, so it need not track the router.
 const isRestrictedMode = computed(() => authStore.isDashboardUser)
 
@@ -66,13 +66,9 @@ function fromMenu(action: () => void) {
   action()
 }
 
-// --- Kiosk Mode (disabled for the dashboard role) ---
+// --- Kiosk Mode ---
 // The variable bar stays if it was open. Entering locks the dashboard, and it
 // cannot be unlocked from inside, so nobody edits a wall display by accident.
-const isKioskMode = computed(() => !isRestrictedMode.value && uiStore.kioskMode)
-function toggleKiosk() {
-  if (!isRestrictedMode.value) uiStore.toggleKiosk()
-}
 const showKioskHint = ref(false)
 let kioskHintTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -91,7 +87,7 @@ function handleEscape() {
   else uiStore.kioskMode = false
 }
 
-watch(isKioskMode, (active) => {
+watch(() => uiStore.kioskMode, (active) => {
   if (active) {
     if (!dashboardStore.isLocked) dashboardStore.toggleLock()
     closePanels()
@@ -229,8 +225,8 @@ const { shortcuts } = useKeyboardShortcuts([
   { key: 'a', description: 'Toggle App Sidebar', handler: () => uiStore.toggleCompact() },
   { key: 'v', description: 'Toggle Variables', handler: () => { if (canShowVariables.value) showVariableBar.value = !showVariableBar.value } },
   { key: 'l', description: 'Lock Dashboard', handler: () => { if (!dashboardStore.isLocked) dashboardStore.toggleLock() } },
-  { key: 'u', description: 'Unlock Dashboard', handler: () => { if (dashboardStore.isLocked && !isKioskMode.value) dashboardStore.toggleLock() } },
-  { key: 'k', description: 'Toggle Kiosk Mode', handler: toggleKiosk },
+  { key: 'u', description: 'Unlock Dashboard', handler: () => { if (dashboardStore.isLocked && !uiStore.kioskMode) dashboardStore.toggleLock() } },
+  { key: 'k', description: 'Toggle Kiosk Mode', handler: () => uiStore.toggleKiosk() },
   { key: 'Escape', description: 'Close Modals / Exit Full Screen / Exit Kiosk', handler: handleEscape },
   { key: '?', description: 'Show Shortcuts', handler: () => { showShortcutsModal.value = true } }
 ])
@@ -292,7 +288,7 @@ watch(() => dashboardStore.currentVariableValues, () => {
 </script>
 
 <template>
-  <div class="visualizer-view" :class="{ 'kiosk-active': isKioskMode }">
+  <div class="visualizer-view" :class="{ 'kiosk-active': uiStore.kioskMode }">
     <Transition name="slide-sidebar">
       <div v-if="isSidebarOpen" class="sidebar-wrapper">
         <DashboardSidebar ref="sidebarRef" @close="isSidebarOpen = false" />
@@ -302,7 +298,7 @@ watch(() => dashboardStore.currentVariableValues, () => {
     <div v-if="isSidebarOpen" class="sidebar-backdrop" @click="isSidebarOpen = false"></div>
     
     <div class="visualizer-main">
-      <div v-show="!isKioskMode" class="visualizer-toolbar">
+      <div v-show="!uiStore.kioskMode" class="visualizer-toolbar">
         <div class="toolbar-left">
           <button
             class="sidebar-toggle-btn touch-target"
@@ -353,7 +349,7 @@ watch(() => dashboardStore.currentVariableValues, () => {
           <button v-if="canShowVariables" class="btn btn-sm btn-square touch-target hidden sm:flex" :class="showVariableBar ? 'btn-active' : 'btn-ghost'" :aria-label="showVariableBar ? 'Hide dashboard variables' : 'Show dashboard variables'" :aria-pressed="showVariableBar" :title="showVariableBar ? 'Hide variables (V)' : 'Variables (V)'" @click="showVariableBar = !showVariableBar"><Braces :size="16" aria-hidden="true" /></button>
           <button class="btn btn-sm btn-square btn-ghost touch-target" :aria-label="dashboardStore.isLocked ? 'Unlock dashboard layout' : 'Lock dashboard layout'" :title="dashboardStore.isLocked ? 'Unlock layout (U)' : 'Lock layout (L)'" @click="dashboardStore.toggleLock()"><component :is="dashboardStore.isLocked ? Lock : LockOpen" :size="16" aria-hidden="true" /></button>
           <button v-if="!dashboardStore.isLocked" class="btn btn-sm btn-primary touch-target" aria-label="Add widget" @click="showAddWidget = true">+ <span class="hidden sm:inline ml-1">Widget</span></button>
-          <button v-if="!isRestrictedMode" class="btn btn-sm btn-square btn-ghost touch-target hidden sm:flex" aria-label="Enter kiosk mode" title="Kiosk mode (K)" @click="toggleKiosk"><Tv :size="16" aria-hidden="true" /></button>
+          <button class="btn btn-sm btn-square btn-ghost touch-target hidden sm:flex" aria-label="Enter kiosk mode" title="Kiosk mode (K)" @click="uiStore.toggleKiosk()"><Tv :size="16" aria-hidden="true" /></button>
           <button v-if="!isRestrictedMode" class="btn btn-sm btn-square btn-ghost touch-target hidden sm:flex" aria-label="Open debug panel" title="Debug panel" @click="showDebugPanel = true"><Bug :size="16" aria-hidden="true" /></button>
 
           <!-- Phone overflow. daisyUI's focus dropdown: it closes on blur, so each item blurs. -->
@@ -362,7 +358,7 @@ watch(() => dashboardStore.currentVariableValues, () => {
             <ul tabindex="0" class="dropdown-content menu z-[50] mt-2 w-52 [&_button]:py-3 rounded-box border border-base-300 bg-base-100 p-1 shadow-lg">
               <li><button :disabled="!natsStore.isConnected" @click="fromMenu(handleRefreshDashboard)"><RefreshCw :size="16" aria-hidden="true" />Refresh data</button></li>
               <li v-if="canShowVariables"><button @click="fromMenu(() => { showVariableBar = !showVariableBar })"><Braces :size="16" aria-hidden="true" />{{ showVariableBar ? 'Hide variables' : 'Variables' }}</button></li>
-              <li v-if="!isRestrictedMode"><button @click="fromMenu(toggleKiosk)"><Tv :size="16" aria-hidden="true" />Kiosk mode</button></li>
+              <li><button @click="fromMenu(uiStore.toggleKiosk)"><Tv :size="16" aria-hidden="true" />Kiosk mode</button></li>
               <li v-if="!isRestrictedMode"><button @click="fromMenu(() => { showDebugPanel = true })"><Bug :size="16" aria-hidden="true" />Debug panel</button></li>
               <li v-if="isShared" class="menu-title !px-3 !py-1.5 font-normal">Shared dashboard</li>
             </ul>
@@ -419,7 +415,7 @@ watch(() => dashboardStore.currentVariableValues, () => {
     <ConfirmDialog v-model="confirmState.show" :title="confirmState.title" :message="confirmState.message" :confirm-text="confirmState.confirmText" variant="warning" @confirm="handleGlobalConfirm" />
 
     <!-- The only way out on a screen with no keyboard. -->
-    <button v-if="isKioskMode" class="btn btn-circle kiosk-exit" aria-label="Exit kiosk mode" title="Exit kiosk mode (K)" @click="toggleKiosk"><Minimize :size="20" aria-hidden="true" /></button>
+    <button v-if="uiStore.kioskMode" class="btn btn-circle kiosk-exit" aria-label="Exit kiosk mode" title="Exit kiosk mode (K)" @click="uiStore.toggleKiosk()"><Minimize :size="20" aria-hidden="true" /></button>
 
     <!-- Kiosk mode hint -->
     <Transition name="kiosk-hint">

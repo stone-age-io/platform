@@ -163,7 +163,7 @@ The Visualizer is the home view at `/`, and the only screen the `dashboard` role
 *   **Configuration:** Each widget type has a dedicated config panel under `components/dashboard/config/` plus shared editors for gauge zones, thresholds, and map markers.
 *   **Variables:** Dashboards expose per-scope variables via `VariableBar` / `VariableEditorModal`, letting one layout parametrize subjects, topics, and bucket keys.
 *   **Kiosk & Shortcuts:** Full-screen kiosk mode, keyboard shortcuts (`useKeyboardShortcuts`), and a debug panel for inspecting NATS traffic and widget state.
-*   **Restricted Mode:** For the `dashboard` role the Visualizer strips chrome (no kiosk/debug/grid selector) and narrows the widget palette to `button`, `switch`, `slider`, `publisher`, `kv`, `kvtable`, `text`, `status`, `stat`, `scanner`. It keys off the **role**, not the path — there is one Visualizer route, so a path check would need hand-syncing with the router.
+*   **Restricted Mode:** For the `dashboard` role the Visualizer drops the debug panel and the grid selector. It keeps every widget type and kiosk mode. It keys off the **role**, not the path — there is one Visualizer route, so a path check would need hand-syncing with the router.
 
 ### 6. Scanner Widget
 A camera QR/barcode reader for validation and check-in workflows, usable on a phone by the `dashboard` role.
