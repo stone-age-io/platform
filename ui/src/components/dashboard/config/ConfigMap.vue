@@ -232,6 +232,42 @@
             </template>
           </MarkerStateFields>
         </template>
+
+        <label class="toggle-row" style="margin-bottom: 12px;">
+          <input v-model="form.mapDynamicTrailEnabled" type="checkbox" class="toggle-input" />
+          <span class="toggle-label">Show trails</span>
+        </label>
+
+        <div v-if="form.mapDynamicTrailEnabled" class="form-group">
+          <div class="two-col">
+            <div>
+              <label class="coord-label">Points per trail</label>
+              <input
+                v-model.number="form.mapDynamicTrailPoints"
+                type="number"
+                class="form-input"
+                min="2"
+                :max="MAP_LIMITS.MAX_TRAIL_POINTS"
+              />
+            </div>
+            <div>
+              <label class="coord-label">Break the line after (minutes)</label>
+              <input
+                v-model.number="form.mapDynamicTrailGapMinutes"
+                type="number"
+                class="form-input"
+                min="0"
+                step="any"
+              />
+            </div>
+          </div>
+          <div class="help-text">
+            The path comes from the KV bucket's own history. A bucket that keeps one
+            revision per key starts with no trail, and one grows while the dashboard is
+            open. Set the break longer than the device's reporting interval, or 0 to
+            never break the line.
+          </div>
+        </div>
       </template>
     </div>
 

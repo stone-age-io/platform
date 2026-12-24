@@ -22,6 +22,9 @@ and this file starts where the versioned releases do.
   colour and a label from a value in the entry, and turn grey when the entry has
   not been written for a set time. It is off until you turn on **Colour markers
   by state**. A marker you place by hand can have a colour too.
+- **Map widget trails.** Turn on **Show trails** to draw the path behind each
+  marker from a KV bucket, up to 64 points. The path comes from the history the
+  bucket keeps, and the line breaks where a device went quiet.
 
 ### Changed
 

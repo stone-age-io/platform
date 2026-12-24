@@ -89,6 +89,7 @@ import { useDashboardStore } from '@/stores/dashboard'
 import { resolveTemplate } from '@/utils/variables'
 import { dynamicMarkerState } from '@/utils/mapMarkerState'
 import { rowValue } from '@/utils/kvRow'
+import { trailLength } from '@/utils/mapTrail'
 import type { MarkerState } from '@/utils/floorplanBindings'
 import { JSONPath } from 'jsonpath-plus'
 import MarkerDetailPanel from './map/MarkerDetailPanel.vue'
@@ -153,7 +154,13 @@ const resolvedDynPattern = computed(() =>
 
 const { rows: dynamicRows, loading: dynamicLoading } = useNatsKvWatcher(
   () => resolvedDynBucket.value,
-  () => resolvedDynPattern.value
+  () => resolvedDynPattern.value,
+  () => {
+    const cfg = dynamicCfg.value
+    return cfg?.trail
+      ? { latPath: cfg.latPath, lonPath: cfg.lonPath, points: trailLength(cfg.trail.points) }
+      : undefined
+  }
 )
 
 /** Ticks so a marker that goes quiet turns stale without an update arriving. */
@@ -328,6 +335,7 @@ watch(() => dashboardStore.currentVariableValues, () => {
 
 watch(filteredDynamicRows, drawDynamicMarkers, { deep: true })
 watch(dynamicStates, drawDynamicMarkers)
+watch(() => dynamicCfg.value?.trail?.maxGap, drawDynamicMarkers)
 
 // When dynamic config changes (e.g., variable substitution changes bucket/pattern)
 watch([resolvedDynBucket, resolvedDynPattern], () => {

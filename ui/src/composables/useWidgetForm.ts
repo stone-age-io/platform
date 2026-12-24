@@ -7,6 +7,7 @@ import { useWidgetOperations } from '@/composables/useWidgetOperations'
 import { createEmptyFormState } from '@/types/config'
 import { parseDurationMs } from '@/utils/duration'
 import { WIDGETS } from '@/components/dashboard/widgets'
+import { trailLength, DEFAULT_TRAIL_GAP } from '@/utils/mapTrail'
 import { padSize, padCells, inGrid } from '@/utils/buttonPad'
 import type { WidgetFormState } from '@/types/config'
 import { BUTTON_PAD_MAX, type WidgetType, type WidgetConfig, type WidgetConfigOf } from '@/types/dashboard'
@@ -557,6 +558,11 @@ const typeHandlers: WidgetTypeHandlers = {
           state.mapDynamicLabelPath = dm.labelPath || '__key_suffix__'
           state.mapDynamicPopupFields = JSON.parse(JSON.stringify(dm.popupFields || []))
           state.mapDynamicStateEnabled = !!dm.state
+          state.mapDynamicTrailEnabled = !!dm.trail
+          if (dm.trail) {
+            state.mapDynamicTrailPoints = trailLength(dm.trail.points)
+            state.mapDynamicTrailGapMinutes = (dm.trail.maxGap ?? DEFAULT_TRAIL_GAP) / 60_000
+          }
           if (dm.state) state.mapDynamicState = JSON.parse(JSON.stringify({ path: '', mappings: [], ...dm.state }))
         }
       }
@@ -581,6 +587,12 @@ const typeHandlers: WidgetTypeHandlers = {
             : undefined,
           state: form.mapDynamicStateEnabled
             ? JSON.parse(JSON.stringify(form.mapDynamicState))
+            : undefined,
+          trail: form.mapDynamicTrailEnabled
+            ? {
+                points: trailLength(form.mapDynamicTrailPoints),
+                maxGap: Math.max(Number(form.mapDynamicTrailGapMinutes) || 0, 0) * 60_000,
+              }
             : undefined,
         }
       }

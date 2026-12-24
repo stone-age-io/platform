@@ -1,11 +1,12 @@
 // Watches a NATS KV bucket for keys matching a pattern and keeps a reactive Map of rows.
 
-import { ref, onMounted, onUnmounted, watch, type Ref } from 'vue'
+import { ref, markRaw, onMounted, onUnmounted, watch, type Ref } from 'vue'
 import { useNatsStore } from '@/stores/nats'
 import { useDashboardStore } from '@/stores/dashboard'
-import { Kvm } from '@nats-io/kv'
+import { Kvm, KvWatchInclude } from '@nats-io/kv'
 import { decodeBytes } from '@/utils/encoding'
 import { resolveTemplate } from '@/utils/variables'
+import { extendTrail, type TrailPoint, type TrailSpec } from '@/utils/mapTrail'
 
 export interface KvRow {
   key: string
@@ -13,11 +14,15 @@ export interface KvRow {
   revision: number
   timestamp: Date
   data: Record<string, any>
+  /** Where this key has been, oldest first. Only when the caller asks for a trail. */
+  trail?: TrailPoint[]
 }
 
 export function useNatsKvWatcher(
   bucketName: Ref<string> | (() => string),
-  keyPattern: Ref<string> | (() => string)
+  keyPattern: Ref<string> | (() => string),
+  /** Reads every revision the bucket keeps, not only the last, to build each row's trail. */
+  trailSpec: () => TrailSpec | undefined = () => undefined
 ) {
   const natsStore = useNatsStore()
   const dashboardStore = useDashboardStore()
@@ -71,6 +76,7 @@ export function useNatsKvWatcher(
   async function startWatching() {
     const bucket = getBucket()
     const pattern = getPattern()
+    const spec = trailSpec()
     if (!bucket || !pattern || !natsStore.isConnected || !natsStore.nc) return
 
     // A start or stop during the awaits below makes this generation stale.
@@ -102,7 +108,10 @@ export function useNatsKvWatcher(
 
       if (thisGeneration !== startGeneration) return
 
-      const iter = await kv.watch({ key: pattern })
+      const iter = await kv.watch({
+        key: pattern,
+        include: spec ? KvWatchInclude.AllHistory : KvWatchInclude.LastValue,
+      })
 
       if (thisGeneration !== startGeneration) {
         try { iter.stop() } catch {}
@@ -153,13 +162,19 @@ export function useNatsKvWatcher(
                 keySuffix,
                 revision: e.revision,
                 timestamp: e.created,
-                data
+                data,
+                // Raw: a deep watch on the rows must not walk every point.
+                trail: spec
+                  ? extendTrail(buffer.get(e.key)?.trail ?? markRaw([]), data, e.created.getTime(), spec)
+                  : undefined
               })
             } catch (err) {
               // Skip a malformed entry.
             }
           }
-          scheduleUpdate()
+          // Old revisions come first. Drawing them would run every marker along
+          // its trail while the page loads.
+          if (!(spec && initialLoad)) scheduleUpdate()
         }
 
         // Ended without a delta 0 (empty bucket).
@@ -214,7 +229,8 @@ export function useNatsKvWatcher(
     [
       () => natsStore.isConnected,
       () => getBucket(),
-      () => getPattern()
+      () => getPattern(),
+      () => JSON.stringify(trailSpec())
     ],
     ([conn], [_oldConn]) => {
       stopWatching()

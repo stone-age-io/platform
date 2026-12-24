@@ -24,6 +24,7 @@ import { resolveTemplate } from '@/utils/variables'
 import { fixLeafletIcons } from '@/utils/leafletIcons'
 import { textElement } from '@/utils/leafletText'
 import { mapPin, paintMapPin } from '@/utils/mapPin'
+import { trailLines, DEFAULT_TRAIL_GAP } from '@/utils/mapTrail'
 import type { MarkerState } from '@/utils/floorplanBindings'
 import type { BufferedMessage } from '@/stores/widgetData'
 
@@ -51,6 +52,9 @@ const STYLE_URLS = {
  * truncates it to one line, so it cannot cover the zoom control in a widget.
  */
 const TILE_ATTRIBUTION = '&copy; <a href="https://openfreemap.org">OpenFreeMap</a> &middot; <a href="https://www.openmaptiles.org/">OpenMapTiles</a> &middot; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+
+/** Leaflet's default pin blue, for the trail of a marker that has no state. */
+const TRAIL_COLOR = '#2a81cb'
 
 const DEFAULT_CENTER = { lat: 39.8283, lon: -98.5795 }
 const DEFAULT_ZOOM = 4
@@ -100,6 +104,8 @@ export function useLeafletMap() {
   const dynamicMarkerInstances = new Map<string, L.Marker>()
   // The coloured pin of each dynamic marker that has a state.
   const dynamicPins = new Map<string, SVGSVGElement>()
+  // `drawn` says what a line shows, so an update redraws only what moved.
+  const trails = new Map<string, { line: L.Polyline; drawn: string }>()
 
   let selectedMarkerId: string | null = null
 
@@ -111,6 +117,7 @@ export function useLeafletMap() {
     markerInstances.clear()
     dynamicMarkerInstances.clear()
     dynamicPins.clear()
+    trails.clear()
     selectedMarkerId = null
 
     fixLeafletIcons()
@@ -263,6 +270,36 @@ export function useLeafletMap() {
   }
 
   /**
+   * Draws a marker's trail in the marker's colour. It goes on the map itself,
+   * not in the marker layer, because a cluster group takes only points.
+   */
+  function drawTrail(key: string, row: KvRow, source: DynamicMarkerSource, state: MarkerState | undefined) {
+    if (!row.trail || !source.trail) {
+      removeTrail(key)
+      return
+    }
+    const maxGap = source.trail.maxGap ?? DEFAULT_TRAIL_GAP
+    const color = state?.color || TRAIL_COLOR
+    const drawn = `${row.revision}|${maxGap}|${color}`
+    const existing = trails.get(key)
+    if (existing?.drawn === drawn) return
+
+    const lines = trailLines(row.trail, maxGap)
+    if (existing) {
+      existing.line.setLatLngs(lines).setStyle({ color })
+      existing.drawn = drawn
+    } else {
+      const line = L.polyline(lines, { color, weight: 3, opacity: 0.8, interactive: false }).addTo(map.value!)
+      trails.set(key, { line, drawn })
+    }
+  }
+
+  function removeTrail(key: string) {
+    trails.get(key)?.line.remove()
+    trails.delete(key)
+  }
+
+  /**
    * Diffs KV-watcher rows against the dynamic markers: add, remove, move,
    * recolour. `states` is keyed like `rows`; without it every pin is plain.
    */
@@ -310,6 +347,8 @@ export function useLeafletMap() {
         markersLayer.value!.addLayer(marker)
       }
 
+      drawTrail(key, row, source, state)
+
       currentKeys.delete(key)
       count++
     }
@@ -320,6 +359,7 @@ export function useLeafletMap() {
         markersLayer.value!.removeLayer(marker)
         dynamicMarkerInstances.delete(key)
         dynamicPins.delete(key)
+        removeTrail(key)
       }
     }
 
@@ -335,6 +375,8 @@ export function useLeafletMap() {
     })
     dynamicMarkerInstances.clear()
     dynamicPins.clear()
+    trails.forEach(({ line }) => line.remove())
+    trails.clear()
   }
 
   function extractLabel(row: KvRow, labelPath: string): string {
@@ -461,6 +503,7 @@ export function useLeafletMap() {
     markerInstances.clear()
     dynamicMarkerInstances.clear()
     dynamicPins.clear()
+    trails.clear()
     selectedMarkerId = null
     initialized.value = false
   }

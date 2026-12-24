@@ -398,6 +398,8 @@ export const MAP_LIMITS = {
   MAX_MARKERS: 50,
   MAX_ITEMS_PER_MARKER: 10,
   MAX_DYNAMIC_MARKERS: 500,
+  /** The most revisions a KV bucket keeps per key. */
+  MAX_TRAIL_POINTS: 64,
 } as const
 
 export interface DynamicMarkerPopupField {
@@ -411,6 +413,13 @@ export interface DynamicMarkerState extends MarkerStateStyle {
   path?: string
 }
 
+/** The path behind each marker, from the revisions the bucket keeps of its key. */
+export interface DynamicMarkerTrail {
+  points: number
+  /** Milliseconds of silence that break the line. 0 = never. */
+  maxGap?: number
+}
+
 export interface DynamicMarkerSource {
   kvBucket: string          // supports {variables}
   keyPattern: string        // e.g. "vehicles.>" — supports {variables}
@@ -420,6 +429,8 @@ export interface DynamicMarkerSource {
   popupFields?: DynamicMarkerPopupField[]
   /** Unset keeps the plain pin, as every dashboard saved before it has. */
   state?: DynamicMarkerState
+  /** Unset draws no trail. */
+  trail?: DynamicMarkerTrail
 }
 
 // Adding a member is safe; removing one breaks every saved dashboard using it.

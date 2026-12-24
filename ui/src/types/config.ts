@@ -1,4 +1,5 @@
 import type { ButtonPadCell, ReplyMode, ThresholdRule, MapMarker, SwitchWidgetConfig, SliderWidgetConfig, GaugeWidgetConfig, StatusMapping, TableColumn, DynamicMarkerPopupField, DynamicMarkerState, ScannerRule, ChartType, ChartSeries, FloorPlanTypeBinding } from './dashboard'
+import { DEFAULT_TRAIL_GAP, DEFAULT_TRAIL_POINTS } from '@/utils/mapTrail'
 
 export interface WidgetFormState {
   // Common
@@ -72,6 +73,9 @@ export interface WidgetFormState {
   mapDynamicPopupFields: DynamicMarkerPopupField[]
   mapDynamicStateEnabled: boolean
   mapDynamicState: DynamicMarkerState
+  mapDynamicTrailEnabled: boolean
+  mapDynamicTrailPoints: number
+  mapDynamicTrailGapMinutes: number
   mapEnableClustering: boolean
   mapFitBoundsOnLoad: boolean
 
@@ -198,6 +202,9 @@ export function createEmptyFormState(): WidgetFormState {
     mapDynamicPopupFields: [],
     mapDynamicStateEnabled: false,
     mapDynamicState: { path: '', mappings: [] },
+    mapDynamicTrailEnabled: false,
+    mapDynamicTrailPoints: DEFAULT_TRAIL_POINTS,
+    mapDynamicTrailGapMinutes: DEFAULT_TRAIL_GAP / 60_000,
     mapEnableClustering: false,
     mapFitBoundsOnLoad: false,
     floorplanLocationId: '',
