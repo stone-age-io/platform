@@ -36,7 +36,7 @@ Then import [../dashboards/owntracks.json](../dashboards/owntracks.json). All
 four drivers are on the map after one minute, and the trails are an hour long
 after an hour.
 
-- **rule-router v0.28.0 or later, and a console newer than v0.30.0.** An older
+- **rule-router v0.28.0 or later, and platform v0.31.0 or later.** An older
   console shows plain pins with no trails.
 - **The history of 64 is the trail.** With the default of 1 there is none until
   the dashboard has been open for a while.

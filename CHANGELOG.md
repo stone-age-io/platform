@@ -11,6 +11,13 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-24
+
+Map widgets show live state and trails, kiosk mode works on a screen with no
+keyboard, and a list is where you left it when you go back. **A type or
+operation that is in use can no longer be deleted**, so a script that did so now
+gets an error. Migration `3_type_code_set_once` changes API rules, not data.
+
 ### Added
 
 - **A Location page can list the Things in its sub-locations.** Turn on
@@ -25,6 +32,12 @@ and this file starts where the versioned releases do.
 - **Map widget trails.** Turn on **Show trails** to draw the path behind each
   marker from a KV bucket, up to 64 points. The path comes from the history the
   bucket keeps, and the line breaks where a device went quiet.
+- **Kiosk mode without a keyboard.** It has a button in the toolbar and an exit
+  button on screen, and the `dashboard` role can use it. It keeps the variable
+  bar if that was open, and it locks the dashboard.
+- **Lists keep their search, sort and page in the URL.** Back, a refresh and a
+  shared link return to the same rows.
+- **Dashboard buttons are 44px on a touch screen.** With a mouse nothing changes.
 - **An OwnTracks demo.** `demo/owntracks` has simulated drivers and the rule
   that puts any OwnTracks phone on a map, with a dashboard to import.
 
@@ -53,6 +66,17 @@ and this file starts where the versioned releases do.
   stream's whole `max_bytes` from the organization's JetStream limit when it is
   created. At v0.30.0's 1 GiB default the stream took all of it, and every
   later stream or KV bucket in Northwind was refused.
+- **Copy buttons work over plain HTTP.** The one-time password dialogs for a new
+  Thing and a new organization did nothing there, and said "copied" even when
+  the browser refused.
+- **Dashboard dialogs no longer close by accident.** Selecting text and releasing
+  the mouse outside the dialog closed it and lost the edits.
+- **Changing two dashboard variables quickly keeps both.** Only the second was
+  kept. Typing a letter to pick a variable no longer triggers a shortcut.
+- **A slow reply to an earlier search no longer replaces the current results.** A
+  list that fails to reload now says so instead of keeping the old rows.
+- **A new page opens at the top**, not as far down as the last one was scrolled.
+- **Password managers recognise the login and invitation fields.**
 - **Dashboard tables show 0 and false.** When the whole value was `0` or
   `false`, as twin values often are, KV Table and Stream Table showed `-` and a
   KV Value widget with the path `$` said the path was not found.
@@ -4051,7 +4075,8 @@ repository public. Each of these was reproduced before being fixed.
 - `scripts/test-authz.sh` grew from 135 to 147 checks, covering the membership
   lifecycle, the code uniqueness constraint, and the frozen leaf-node code.
 
-[Unreleased]: https://github.com/stone-age-io/platform/compare/v0.30.0...HEAD
+[Unreleased]: https://github.com/stone-age-io/platform/compare/v0.31.0...HEAD
+[0.31.0]: https://github.com/stone-age-io/platform/compare/v0.30.0...v0.31.0
 [0.30.0]: https://github.com/stone-age-io/platform/compare/v0.29.0...v0.30.0
 [0.29.0]: https://github.com/stone-age-io/platform/compare/v0.28.0...v0.29.0
 [0.28.0]: https://github.com/stone-age-io/platform/compare/v0.27.0...v0.28.0
