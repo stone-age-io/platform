@@ -1,0 +1,279 @@
+{
+  "version": "1.0",
+  "exportDate": 1798156800000,
+  "appVersion": "0.1.0",
+  "dashboards": [
+    {
+      "id": "dashboard_owntracks",
+      "name": "OwnTracks",
+      "description": "Where everyone is, from the rules in demo/owntracks.",
+      "created": 1798156800000,
+      "modified": 1798156800000,
+      "variables": [],
+      "widgets": [
+        {
+          "id": "widget_ot_map",
+          "type": "map",
+          "title": "Drivers",
+          "x": 0,
+          "y": 0,
+          "w": 7,
+          "h": 7,
+          "dataSource": {
+            "type": "subscription"
+          },
+          "buffer": {
+            "maxCount": 10
+          },
+          "mapConfig": {
+            "center": {
+              "lat": 39.08,
+              "lon": -94.57
+            },
+            "zoom": 11,
+            "markers": [],
+            "dynamicMarkers": {
+              "kvBucket": "owntracks",
+              "keyPattern": ">",
+              "latPath": "$.lat",
+              "lonPath": "$.lon",
+              "labelPath": "__key_suffix__",
+              "popupFields": [
+                {
+                  "label": "Speed (km/h)",
+                  "path": "$.vel",
+                  "format": "number"
+                },
+                {
+                  "label": "Battery (%)",
+                  "path": "$.batt",
+                  "format": "number"
+                },
+                {
+                  "label": "Accuracy (m)",
+                  "path": "$.acc",
+                  "format": "number"
+                }
+              ],
+              "state": {
+                "path": "$.inregions[0]",
+                "mappings": [
+                  {
+                    "id": "s1",
+                    "value": "Home",
+                    "color": "#ec4899",
+                    "label": "Home"
+                  },
+                  {
+                    "id": "s2",
+                    "value": "Warehouse",
+                    "color": "#10b981",
+                    "label": "Warehouse"
+                  },
+                  {
+                    "id": "s3",
+                    "value": "Customer",
+                    "color": "#3b82f6",
+                    "label": "Customer"
+                  }
+                ],
+                "defaultColor": "#8b5cf6",
+                "defaultLabel": "On the road",
+                "showStale": true,
+                "stalenessThreshold": 180000,
+                "staleLabel": "No signal"
+              },
+              "trail": {
+                "points": 64,
+                "maxGap": 600000
+              }
+            },
+            "enableClustering": false,
+            "fitBoundsOnLoad": false
+          }
+        },
+        {
+          "id": "widget_ot_people",
+          "type": "kvtable",
+          "title": "People",
+          "x": 7,
+          "y": 0,
+          "w": 5,
+          "h": 4,
+          "dataSource": {
+            "type": "kv"
+          },
+          "buffer": {
+            "maxCount": 100
+          },
+          "kvtableConfig": {
+            "kvBucket": "owntracks",
+            "keyPattern": ">",
+            "columns": [
+              {
+                "id": "who",
+                "label": "Who",
+                "path": "__key_suffix__",
+                "format": "text"
+              },
+              {
+                "id": "region",
+                "label": "Region",
+                "path": "$.inregions[0]",
+                "format": "text"
+              },
+              {
+                "id": "batt",
+                "label": "Batt",
+                "path": "$.batt",
+                "format": "number",
+                "rules": [
+                  {
+                    "op": "lt",
+                    "value": "15",
+                    "style": "error"
+                  },
+                  {
+                    "op": "lt",
+                    "value": "30",
+                    "style": "warning"
+                  }
+                ]
+              },
+              {
+                "id": "vel",
+                "label": "km/h",
+                "path": "$.vel",
+                "format": "number"
+              },
+              {
+                "id": "seen",
+                "label": "Seen",
+                "path": "__timestamp__",
+                "format": "datetime",
+                "formatOptions": "HH:mm"
+              }
+            ],
+            "defaultSortColumn": "who",
+            "defaultSortDirection": "asc"
+          }
+        },
+        {
+          "id": "widget_ot_events",
+          "type": "streamtable",
+          "title": "Arrivals and departures",
+          "x": 7,
+          "y": 4,
+          "w": 5,
+          "h": 3,
+          "dataSource": {
+            "type": "subscription",
+            "subject": "owntracks.*.*.event",
+            "useJetStream": true,
+            "deliverPolicy": "by_start_time",
+            "timeWindow": "6h"
+          },
+          "buffer": {
+            "maxCount": 200
+          },
+          "streamtableConfig": {
+            "columns": [
+              {
+                "id": "time",
+                "label": "Time",
+                "path": "__timestamp__",
+                "format": "datetime",
+                "formatOptions": "HH:mm"
+              },
+              {
+                "id": "who",
+                "label": "Who",
+                "path": "__subject.1__",
+                "format": "text"
+              },
+              {
+                "id": "event",
+                "label": "Event",
+                "path": "$.event",
+                "format": "text",
+                "rules": [
+                  {
+                    "op": "eq",
+                    "value": "enter",
+                    "style": "success"
+                  },
+                  {
+                    "op": "eq",
+                    "value": "leave",
+                    "style": "info"
+                  }
+                ]
+              },
+              {
+                "id": "region",
+                "label": "Region",
+                "path": "$.desc",
+                "format": "text"
+              }
+            ],
+            "defaultSortColumn": "time",
+            "defaultSortDirection": "desc"
+          }
+        },
+        {
+          "id": "widget_ot_batt",
+          "type": "chart",
+          "title": "Battery · last hour",
+          "x": 0,
+          "y": 7,
+          "w": 12,
+          "h": 3,
+          "dataSource": {
+            "type": "subscription",
+            "subject": "owntracks.maria.phone",
+            "subjects": [
+              "owntracks.maria.phone",
+              "owntracks.theo.phone",
+              "owntracks.priya.phone",
+              "owntracks.wes.phone"
+            ],
+            "useJetStream": true,
+            "deliverPolicy": "by_start_time",
+            "timeWindow": "1h"
+          },
+          "buffer": {
+            "maxCount": 400
+          },
+          "chartConfig": {
+            "chartType": "line",
+            "window": "1h",
+            "yMin": 0,
+            "yMax": 100,
+            "series": [
+              {
+                "label": "Maria",
+                "path": "$.batt",
+                "subject": "owntracks.maria.phone"
+              },
+              {
+                "label": "Theo",
+                "path": "$.batt",
+                "subject": "owntracks.theo.phone"
+              },
+              {
+                "label": "Priya",
+                "path": "$.batt",
+                "subject": "owntracks.priya.phone"
+              },
+              {
+                "label": "Wes",
+                "path": "$.batt",
+                "subject": "owntracks.wes.phone"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

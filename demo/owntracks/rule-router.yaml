@@ -1,0 +1,29 @@
+# rule-router config for the OwnTracks demo. Its own process, like demo/cameras,
+# so it can run without the telemetry rules. Start it after the setup in
+# README.md: it needs the stream and both buckets.
+
+features:
+  router: true
+  scheduler: true
+  gateway: false
+
+nats:
+  urls:
+    - nats://localhost:4222
+  # Overridden with RR_NATS_CREDSFILE, which works only because the key is
+  # present here. Single quotes for a Windows path.
+  credsFile: "/path/to/user.creds"
+  tls:
+    enable: false
+
+kv:
+  enabled: true
+  buckets: ["demo_routes"]
+
+logging:
+  level: info
+  outputPath: stdout
+  encoding: console
+
+metrics:
+  enabled: false

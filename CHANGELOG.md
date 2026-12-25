@@ -25,6 +25,8 @@ and this file starts where the versioned releases do.
 - **Map widget trails.** Turn on **Show trails** to draw the path behind each
   marker from a KV bucket, up to 64 points. The path comes from the history the
   bucket keeps, and the line breaks where a device went quiet.
+- **An OwnTracks demo.** `demo/owntracks` has simulated drivers and the rule
+  that puts any OwnTracks phone on a map, with a dashboard to import.
 
 ### Changed
 

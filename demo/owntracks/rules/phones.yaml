@@ -1,0 +1,192 @@
+# Four simulated phones. They publish what the OwnTracks app publishes, so
+# locations.yaml and the dashboard cannot tell them from real ones.
+#
+# Each driver's day is one hour, repeated: 60 points in the KV bucket
+# `demo_routes` (routes/<driver>.json), one for each minute of the clock. The
+# engine cannot compute a route, and with this it does not have to.
+#
+# Two rules a driver, because OwnTracks sends two messages when a phone crosses
+# a region's edge: its location, and a transition on <subject>.event.
+#
+# Six cron fields: the first is seconds. The drivers are 15 seconds apart, so
+# something on the map moves every 15 seconds.
+
+# ---- maria ----
+
+- name: maria-location
+  trigger:
+    schedule:
+      cron: "0 * * * * *"
+  action:
+    nats:
+      subject: "owntracks.maria.phone"
+      payload: |
+        {
+          "_type": "location",
+          "tid": "ma",
+          "lat": {@kv.demo_routes.maria:{@time.minute}.lat},
+          "lon": {@kv.demo_routes.maria:{@time.minute}.lon},
+          "vel": {@kv.demo_routes.maria:{@time.minute}.vel},
+          "batt": {@kv.demo_routes.maria:{@time.minute}.batt},
+          "inregions": {@kv.demo_routes.maria:{@time.minute}.inregions},
+          "acc": {@random.int(4,14)},
+          "tst": {@timestamp.unix}
+        }
+
+- name: maria-transition
+  trigger:
+    schedule:
+      cron: "0 * * * * *"
+  conditions:
+    operator: and
+    items:
+      - field: "{@kv.demo_routes.maria:{@time.minute}.event}"
+        operator: exists
+  action:
+    nats:
+      subject: "owntracks.maria.phone.event"
+      payload: |
+        {
+          "_type": "transition",
+          "tid": "ma",
+          "event": "{@kv.demo_routes.maria:{@time.minute}.event}",
+          "desc": "{@kv.demo_routes.maria:{@time.minute}.desc}",
+          "lat": {@kv.demo_routes.maria:{@time.minute}.lat},
+          "lon": {@kv.demo_routes.maria:{@time.minute}.lon},
+          "tst": {@timestamp.unix}
+        }
+
+# ---- theo ----
+
+- name: theo-location
+  trigger:
+    schedule:
+      cron: "15 * * * * *"
+  action:
+    nats:
+      subject: "owntracks.theo.phone"
+      payload: |
+        {
+          "_type": "location",
+          "tid": "th",
+          "lat": {@kv.demo_routes.theo:{@time.minute}.lat},
+          "lon": {@kv.demo_routes.theo:{@time.minute}.lon},
+          "vel": {@kv.demo_routes.theo:{@time.minute}.vel},
+          "batt": {@kv.demo_routes.theo:{@time.minute}.batt},
+          "inregions": {@kv.demo_routes.theo:{@time.minute}.inregions},
+          "acc": {@random.int(4,14)},
+          "tst": {@timestamp.unix}
+        }
+
+- name: theo-transition
+  trigger:
+    schedule:
+      cron: "15 * * * * *"
+  conditions:
+    operator: and
+    items:
+      - field: "{@kv.demo_routes.theo:{@time.minute}.event}"
+        operator: exists
+  action:
+    nats:
+      subject: "owntracks.theo.phone.event"
+      payload: |
+        {
+          "_type": "transition",
+          "tid": "th",
+          "event": "{@kv.demo_routes.theo:{@time.minute}.event}",
+          "desc": "{@kv.demo_routes.theo:{@time.minute}.desc}",
+          "lat": {@kv.demo_routes.theo:{@time.minute}.lat},
+          "lon": {@kv.demo_routes.theo:{@time.minute}.lon},
+          "tst": {@timestamp.unix}
+        }
+
+# ---- priya ----
+
+- name: priya-location
+  trigger:
+    schedule:
+      cron: "30 * * * * *"
+  action:
+    nats:
+      subject: "owntracks.priya.phone"
+      payload: |
+        {
+          "_type": "location",
+          "tid": "pr",
+          "lat": {@kv.demo_routes.priya:{@time.minute}.lat},
+          "lon": {@kv.demo_routes.priya:{@time.minute}.lon},
+          "vel": {@kv.demo_routes.priya:{@time.minute}.vel},
+          "batt": {@kv.demo_routes.priya:{@time.minute}.batt},
+          "inregions": {@kv.demo_routes.priya:{@time.minute}.inregions},
+          "acc": {@random.int(4,14)},
+          "tst": {@timestamp.unix}
+        }
+
+- name: priya-transition
+  trigger:
+    schedule:
+      cron: "30 * * * * *"
+  conditions:
+    operator: and
+    items:
+      - field: "{@kv.demo_routes.priya:{@time.minute}.event}"
+        operator: exists
+  action:
+    nats:
+      subject: "owntracks.priya.phone.event"
+      payload: |
+        {
+          "_type": "transition",
+          "tid": "pr",
+          "event": "{@kv.demo_routes.priya:{@time.minute}.event}",
+          "desc": "{@kv.demo_routes.priya:{@time.minute}.desc}",
+          "lat": {@kv.demo_routes.priya:{@time.minute}.lat},
+          "lon": {@kv.demo_routes.priya:{@time.minute}.lon},
+          "tst": {@timestamp.unix}
+        }
+
+# ---- wes ----
+
+- name: wes-location
+  trigger:
+    schedule:
+      cron: "45 * * * * *"
+  action:
+    nats:
+      subject: "owntracks.wes.phone"
+      payload: |
+        {
+          "_type": "location",
+          "tid": "we",
+          "lat": {@kv.demo_routes.wes:{@time.minute}.lat},
+          "lon": {@kv.demo_routes.wes:{@time.minute}.lon},
+          "vel": {@kv.demo_routes.wes:{@time.minute}.vel},
+          "batt": {@kv.demo_routes.wes:{@time.minute}.batt},
+          "inregions": {@kv.demo_routes.wes:{@time.minute}.inregions},
+          "acc": {@random.int(4,14)},
+          "tst": {@timestamp.unix}
+        }
+
+- name: wes-transition
+  trigger:
+    schedule:
+      cron: "45 * * * * *"
+  conditions:
+    operator: and
+    items:
+      - field: "{@kv.demo_routes.wes:{@time.minute}.event}"
+        operator: exists
+  action:
+    nats:
+      subject: "owntracks.wes.phone.event"
+      payload: |
+        {
+          "_type": "transition",
+          "tid": "we",
+          "event": "{@kv.demo_routes.wes:{@time.minute}.event}",
+          "desc": "{@kv.demo_routes.wes:{@time.minute}.desc}",
+          "lat": {@kv.demo_routes.wes:{@time.minute}.lat},
+          "lon": {@kv.demo_routes.wes:{@time.minute}.lon},
+          "tst": {@timestamp.unix}
+        }

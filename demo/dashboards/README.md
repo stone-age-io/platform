@@ -8,6 +8,7 @@ import.
 ```
 northwind-cold-chain.json    Northwind Traders: probes, reefers, sites, WMS feed, heartbeats, twin
 cameras.json                 Camera pictures, from the rules in ../cameras
+owntracks.json               Phones on a map, from the rules in ../owntracks
 ```
 
 ## Importing
@@ -19,8 +20,9 @@ dashboard with fresh ids. Share it from there if other members should see it.
 
 ## What it needs
 
-`cameras.json` needs the rules in [../cameras](../cameras/README.md). The rest of
-this section is about the Northwind dashboard.
+`cameras.json` needs the rules in [../cameras](../cameras/README.md), and
+`owntracks.json` those in [../owntracks](../owntracks/README.md). The rest of this
+section is about the Northwind dashboard.
 
 Every widget subscribes to a subject that `../rules/northwind/telemetry.yaml`
 publishes, or reads a twin key those rules write. Run that rule-router first:

@@ -1,0 +1,22 @@
+# Every phone's latest position, in the KV bucket `owntracks`, one key per user.
+# The dashboard's map and table read that bucket, and a trail is its history.
+#
+# OwnTracks sends other message types on the same subject (lwt, card, status),
+# so _type has to be checked. The message is copied whole: numbers stay numbers,
+# and a field the phone left out stays out. For a real phone, copy only the
+# fields you want to show (README.md).
+
+- name: owntracks-location
+  trigger:
+    nats:
+      subject: "owntracks.*.*"
+  conditions:
+    operator: and
+    items:
+      - field: "{_type}"
+        operator: eq
+        value: location
+  action:
+    nats:
+      subject: "$KV.owntracks.{@subject.1}"
+      passthrough: true
