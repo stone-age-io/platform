@@ -163,14 +163,14 @@ the script.
 ### Releases are pinned, and a sibling checkout can stand in
 
 Every component now publishes a Linux tarball with a goreleaser
-`checksums.txt`. As of 23 December 2026:
+`checksums.txt`. As of 24 December 2026:
 
 | Component | Repository | Tag | Asset |
 |---|---|---|---|
-| stone-age | stone-age-io/platform | v0.30.0 | `stone-age_0.30.0_linux_amd64.tar.gz` |
+| stone-age | stone-age-io/platform | v0.31.0 | `stone-age_0.31.0_linux_amd64.tar.gz` |
 | stone | stone-age-io/stone-cli | v0.14.1 | `stone_0.14.1_linux_amd64.tar.gz` |
-| rule-router | skeeeon/rule-router | v0.27.0 | `rule-router_0.27.0_linux_amd64.tar.gz` |
-| accessd, access-controller | stone-age-io/access-control | v0.6.1 | `accessd_…`, `access-controller_0.6.1_linux_amd64.tar.gz` |
+| rule-router | skeeeon/rule-router | v0.28.0 | `rule-router_0.28.0_linux_amd64.tar.gz` |
+| accessd, access-controller | stone-age-io/access-control | v0.7.0 | `accessd_…`, `access-controller_0.7.0_linux_amd64.tar.gz` |
 | helpdesk | stone-age-io/helpdesk | v0.4.2 | `helpdesk_0.4.2_linux_amd64.tar.gz` |
 | history | stone-age-io/services | v0.7.1 | `history_0.7.1_linux_amd64.tar.gz` |
 | VictoriaMetrics, VictoriaLogs | VictoriaMetrics | v1.151.0, v1.56.0 | the versions services' CI tests against |
