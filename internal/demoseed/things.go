@@ -2,6 +2,8 @@ package demoseed
 
 import (
 	"fmt"
+	"strconv"
+	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -144,11 +146,11 @@ func (s *seeder) fillThings() error {
 		return nil
 	}
 
-	// Per-type sequence numbers continue past whatever already exists, so a
-	// re-run with a higher --things adds to the fleet instead of colliding.
+	// Per-type sequence numbers continue past the highest one that exists, so
+	// a re-run with a higher --things adds to the fleet instead of colliding.
 	seq := map[string]int{}
 	for i := range bulk {
-		n, err := s.countByCodePrefix(bulk[i].Org, bulk[i].BulkPrefix+"-")
+		n, err := s.lastSequence(bulk[i].Org, bulk[i].BulkPrefix+"-")
 		if err != nil {
 			return err
 		}
@@ -217,14 +219,23 @@ func (s *seeder) countThings() (int, error) {
 	return total, nil
 }
 
-// countByCodePrefix counts existing generated devices so sequence numbers resume.
+// lastSequence returns the highest number among the codes made of prefix and a
+// number, or 0. A curated code that shares the prefix (TP-KC-LEGACY-07) is not
+// part of the sequence: counting it made the first probe TP-002, and the demo
+// rules and dashboards use TP-001.
 // LIKE is safe: every prefix is a fixture literal with no wildcard characters.
-func (s *seeder) countByCodePrefix(orgCode, prefix string) (int, error) {
+func (s *seeder) lastSequence(orgCode, prefix string) (int, error) {
 	recs, err := s.app.FindAllRecords("things",
 		dbx.NewExp("organization = {:o} AND code LIKE {:p}",
 			dbx.Params{"o": s.orgs[orgCode], "p": prefix + "%"}))
 	if err != nil {
 		return 0, err
 	}
-	return len(recs), nil
+	last := 0
+	for _, r := range recs {
+		if n, err := strconv.Atoi(strings.TrimPrefix(r.GetString("code"), prefix)); err == nil {
+			last = max(last, n)
+		}
+	}
+	return last, nil
 }

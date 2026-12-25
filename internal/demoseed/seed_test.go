@@ -358,6 +358,24 @@ func TestSeedingTwiceChangesNothing(t *testing.T) {
 	}
 }
 
+// Generated codes start at 001 for every bulk type. The demo rules and
+// dashboards name TP-001, and a curated code with the same prefix
+// (TP-KC-LEGACY-07) once pushed the first probe to TP-002.
+func TestGeneratedCodesStartAtOne(t *testing.T) {
+	app := sharedApp(t)
+
+	for _, tt := range demoseed.ThingTypeFixtures {
+		if tt.BulkPrefix == "" {
+			continue
+		}
+		code := tt.BulkPrefix + "-001"
+		if _, err := app.FindFirstRecordByFilter("things",
+			"code = {:c} && organization.code = {:o}", dbx.Params{"c": code, "o": tt.Org}); err != nil {
+			t.Errorf("%s has no %s: %v", tt.Org, code, err)
+		}
+	}
+}
+
 // Raising --things on an existing instance should add to the fleet rather than
 // collide on a code that is already taken.
 func TestRaisingTheThingCountTopsUp(t *testing.T) {

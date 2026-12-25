@@ -11,6 +11,12 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The demo seed creates `TP-001`.** The demo rules and the cold-chain
+  dashboard use that probe, but the generated probes started at `TP-002`. A
+  database that is already seeded does not gain it: seed a new one.
+
 ## [0.31.0] - 2026-12-24
 
 Map widgets show live state and trails, kiosk mode works on a screen with no
