@@ -10,6 +10,8 @@ needs no NATS user and no Nebula host to exist as a record. Used at its fullest
 it provisions and keeps in sync the identities an entire event-driven fabric runs
 on.
 
+![A console dashboard with live cold-chain readings from the demo tenant](docs/images/dashboard.png)
+
 ---
 
 ## Run it
@@ -100,6 +102,8 @@ that publish on the subjects each seeded type declares.
   writer each.
 - **Dashboards.** 19 widget types on a live NATS WebSocket from the browser.
 - **Audit logging** for platform operators, and an activity feed for tenants.
+
+![The Locations map of the demo tenant, with nearby sites clustered](docs/images/map.png)
 
 *This component* is one binary — Go backend, embedded console, SQLite, and with
 `--nats` the message bus too. The *platform* is a few independent components
