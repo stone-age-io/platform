@@ -19,8 +19,8 @@
 stone-age          release  v0.31.0   https://github.com/stone-age-io/platform/releases/download/v0.31.0/stone-age_0.31.0_linux_amd64.tar.gz                          sha256:1fdc7c80a7a0b180fab18b945b91c644d31cb2b9b8ba56b8a7c80bdf3ea129fd
 stone              release  v0.14.1   https://github.com/stone-age-io/stone-cli/releases/download/v0.14.1/stone_0.14.1_linux_amd64.tar.gz                           sha256:88b1ef41fae33a1c87670aca8e005516e0d905f40ffc79999f4934c9b8a4c25a
 rule-router        release  v0.28.0   https://github.com/skeeeon/rule-router/releases/download/v0.28.0/rule-router_0.28.0_linux_amd64.tar.gz                        sha256:7e48917470a1040e3670ef0fc74583dffacec4d911f23c903e0c9f7df71f88c8
-accessd            release  v0.7.0    https://github.com/stone-age-io/access-control/releases/download/v0.7.0/accessd_0.7.0_linux_amd64.tar.gz                      sha256:76c5a4f723da68eb108807d586e8fbf2e514dbd16c256ee6812747b3afe11733
-access-controller  release  v0.7.0    https://github.com/stone-age-io/access-control/releases/download/v0.7.0/access-controller_0.7.0_linux_amd64.tar.gz            sha256:f5804bbb9c08af11af324fad5be1f626fc863c36a271e8bc4ecd106231de079a
+accessd            release  v0.8.0    https://github.com/stone-age-io/access-control/releases/download/v0.8.0/accessd_0.8.0_linux_amd64.tar.gz                      sha256:c6567524a24098d1500c7913f808a9cfd53e7cff08533ea83c22cf9f982e5777
+access-controller  release  v0.8.0    https://github.com/stone-age-io/access-control/releases/download/v0.8.0/access-controller_0.8.0_linux_amd64.tar.gz            sha256:0c7d2117114b98fe6d6c3cb2d5cfd4d1e75f1cdd7211a59d42035949cf4824e8
 history            release  v0.7.1    https://github.com/stone-age-io/services/releases/download/v0.7.1/history_0.7.1_linux_amd64.tar.gz                            sha256:4d55bec3a011a8b7d6f43ec9fcf27b30c10e5afe7f5caf16fe85256014fe844c
 helpdesk           release  v0.4.2    https://github.com/stone-age-io/helpdesk/releases/download/v0.4.2/helpdesk_0.4.2_linux_amd64.tar.gz                           sha256:4f9ffad2225d57ce9171c798fd5ea56994b72feca83cfeedeb893db8df644b23
 victoria-metrics   release  v1.151.0  https://github.com/VictoriaMetrics/VictoriaMetrics/releases/download/v1.151.0/victoria-metrics-linux-amd64-v1.151.0.tar.gz   sha256:629bd538bdccaae6cb6c33fd6d387387abf5b6c00f2a99667407ad6085db1c91
@@ -28,7 +28,7 @@ victoria-logs      release  v1.56.0   https://github.com/VictoriaMetrics/Victori
 grafana            release  13.4.0    https://dl.grafana.com/oss/release/grafana-13.4.0.linux-amd64.tar.gz                                                            sha256:536489fe267a1679697abd4b389223e0ed3a58a94837590ca4cf422ffe8c8d23
 vl-datasource      release  v0.36.1   https://github.com/VictoriaMetrics/victorialogs-datasource/releases/download/v0.36.1/victoriametrics-logs-datasource-v0.36.1.tar.gz  sha1:0c67940694e6570571bdf7d263d61b04bffe96cc
 
-access-control     source   v0.7.0    https://github.com/stone-age-io/access-control.git    commit:2aa583c77678f7b29da9ff7a190185bc8e3278c5
+access-control     source   v0.8.0    https://github.com/stone-age-io/access-control.git    commit:4d990e8a22ba3d42fc678576c4785c91559e1b2c
 services           source   v0.7.1    https://github.com/stone-age-io/services.git          commit:324550a4d49c993dd989a7e6b708ab2c55355b4d
 helpdesk           source   v0.4.2    https://github.com/stone-age-io/helpdesk.git          commit:716777fc655ed88e03d04fc972eb7f15580c3e8d
 
