@@ -10,6 +10,7 @@ import (
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"ganigeorgiev.com/pocketbase/pocketbase/tools/router"
 )
 
 // ManagedOrgExportsOptions captures the collections and subject space used to
@@ -23,6 +24,10 @@ type ManagedOrgExportsOptions struct {
 	// ExportSubject is the app-token subject subtree exported from every
 	// managed org's account (must end in ".>", e.g. "helpdesk.>").
 	ExportSubject string
+
+	// NatsHosted refuses managed organizations: pb-nats has no account exports
+	// at Synadia Cloud.
+	NatsHosted bool
 }
 
 const managedExportName = "helpdesk-events"
@@ -40,6 +45,19 @@ const managedExportName = "helpdesk-events"
 // pb-nats owns the rest: its export/import record hooks regenerate and
 // republish the affected account JWTs.
 func RegisterManagedOrgExports(app *pocketbase.PocketBase, opts ManagedOrgExportsOptions) {
+	if opts.NatsHosted {
+		// Refused, because the flag would otherwise be stored and do nothing.
+		refuse := func(e *core.RecordEvent) error {
+			if e.Record.GetBool("managed") {
+				return router.NewBadRequestError("Managed organizations need your own NATS servers. They are not available with Synadia Cloud.", nil)
+			}
+			return e.Next()
+		}
+		app.OnRecordCreate(opts.OrgCollection).BindFunc(refuse)
+		app.OnRecordUpdate(opts.OrgCollection).BindFunc(refuse)
+		return
+	}
+
 	syncManaged := func(e *core.RecordEvent) error {
 		org := e.Record
 		// The system org never carries app traffic; the operator org IS the hub.

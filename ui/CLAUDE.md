@@ -246,6 +246,11 @@ changing it.
     - **The server cannot create these buckets** (no credential in the org's
       account). The console or `stone` creates them; for any bucket beyond the
       twin's two, the console is the only creator the hub side has.
+    - **A size is sent only when the account asks for one** (error 10113, always
+      with Synadia Cloud): `utils/maxBytes.ts`. Never a default for everyone, which
+      would cap buckets that have no limit today.
+    - **`Kvm.open()` does not ask the server**, so it succeeds for a bucket that
+      does not exist. The first watch or read says so.
     - **Never merge the buckets.** One writer per bucket is the safety property;
       the agent refuses to start if a bucket is declared in both directions.
     - **Four jobs, four homes**: reported state in `twin`, setpoints in

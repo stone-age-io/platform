@@ -54,6 +54,13 @@ export const TWIN_BUCKET_CONFIG = {
   storage: 'file',
 } as const
 
+/**
+ * The size of a twin bucket, only where the account requires one (utils/maxBytes.ts).
+ * Generous, because a full bucket refuses new keys. It counts against the
+ * account's storage even while empty.
+ */
+export const TWIN_BUCKET_MAX_BYTES = 256 * 1024 * 1024
+
 export const TWIN_BUCKET_DESCRIPTIONS: Record<string, string> = {
   [TWIN_BUCKET]: 'Digital twin: reported state (written at the edge)',
   [TWIN_DESIRED_BUCKET]: 'Digital twin: desired state (written by operators)',

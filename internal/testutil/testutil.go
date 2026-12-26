@@ -75,6 +75,23 @@ func SetupApp(t *testing.T) *pocketbase.PocketBase {
 //
 // The caller owns the directory and must call ResetBootstrapState when done.
 func NewApp(dataDir string) (*pocketbase.PocketBase, error) {
+	return newApp(dataDir, pbnats.SynadiaOptions{})
+}
+
+// SetupHostedApp is SetupApp with Synadia Cloud as the NATS backend. The caller
+// brings an API to answer at synadia.BaseURL.
+func SetupHostedApp(t *testing.T, synadia pbnats.SynadiaOptions) *pocketbase.PocketBase {
+	t.Helper()
+	SkipIfShort(t)
+	app, err := newApp(t.TempDir(), synadia)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = app.ResetBootstrapState() })
+	return app
+}
+
+func newApp(dataDir string, synadia pbnats.SynadiaOptions) (*pocketbase.PocketBase, error) {
 	root, err := repoRoot()
 	if err != nil {
 		return nil, err
@@ -101,6 +118,7 @@ func NewApp(dataDir string) (*pocketbase.PocketBase, error) {
 	)
 
 	natsOpts := pbnats.DefaultOptions()
+	natsOpts.Synadia = synadia
 	nebulaOpts := pbnebula.DefaultOptions()
 
 	// Push pb-nats's two publish timers (the 3s debounce and the 30s queue
@@ -160,6 +178,7 @@ func NewApp(dataDir string) (*pocketbase.PocketBase, error) {
 		ExportCollection:  natsOpts.ExportCollectionName,
 		ImportCollection:  natsOpts.ImportCollectionName,
 		ExportSubject:     "helpdesk.>", // main.go's default for nats.managed_export_subject
+		NatsHosted:        synadia.Enabled(),
 	})
 
 	// Gives a new organization's owner their `owner` membership row, which every

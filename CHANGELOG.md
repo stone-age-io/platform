@@ -11,7 +11,34 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+Synadia Cloud can run the NATS servers instead of you. **Nothing changes on an
+existing install**: migration `4_synadia_ids` only adds three empty fields.
+
+### Added
+
+- **Synadia Cloud as the NATS backend.** Set `nats.synadia.system_id` and
+  `nats.synadia.api_token` before the first `init`, and each organization gets an
+  account there. An install cannot switch later. `docs/hosted-nats.md` says how
+  to set it up and what differs.
+
+### Changed
+
+- **An empty `nats.server_url` or `nats.jetstream_domain` now means the default**
+  (`nats://localhost:4222` and `hub`), and the shipped `config.yaml` leaves them
+  empty. Values you set are kept.
+- **When an organization's NATS account or Nebula CA cannot be created, the error
+  says why**, and that the organization was saved and can be saved again to retry.
+  It said "Failed to create record".
+
 ### Fixed
+
+- **Live State offers "Initialize Bucket" again** on an organization with no
+  twin bucket. A missing bucket was shown as an empty one. The button now makes
+  both `twin` and `twin_desired`.
+- **Saving a desired value creates `twin_desired` when it is missing.** The
+  console could say "saved" while nothing was stored.
+- **Running `init` or `bootstrap` again provisions the operator organization**
+  when an earlier run saved it without its NATS account or Nebula CA.
 
 - **The demo seed creates `TP-001`.** The demo rules and the cold-chain
   dashboard use that probe, but the generated probes started at `TP-002`. A

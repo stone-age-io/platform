@@ -5,10 +5,12 @@ import (
 	"fmt"
 	"log"
 	"strings"
+	"sync"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"ganigeorgiev.com/pocketbase/pocketbase/tools/router"
 )
 
 // OrgProvisioningOptions captures what new organizations get provisioned with.
@@ -92,7 +94,14 @@ func RegisterOrgProvisioning(app *pocketbase.PocketBase, opts OrgProvisioningOpt
 		if err := e.Next(); err != nil {
 			return err
 		}
-		return provisionErr
+		if provisionErr != nil {
+			// The row is already committed, and creating it a second time fails on
+			// the name, so say what to do. An API error, or the caller sees only
+			// "Failed to create record".
+			return router.NewBadRequestError(
+				strings.TrimSuffix(provisionErr.Error(), ".")+". The organization itself was saved: open it in Organizations and save it again to retry", provisionErr)
+		}
+		return nil
 	}
 
 	app.OnRecordAfterCreateSuccess(opts.OrgCollection).BindFunc(provision)
@@ -111,10 +120,18 @@ func ensureOrgInfrastructure(app core.App, opts OrgProvisioningOptions, org *cor
 	)
 }
 
+// natsAccountMu keeps the lookup and the create together. With Synadia Cloud the
+// create takes seconds, and a second save of the organization in that time would
+// make a second account.
+var natsAccountMu sync.Mutex
+
 func ensureOrgNatsAccount(app core.App, opts OrgProvisioningOptions, org *core.Record) error {
 	if opts.NatsAccountCollection == "" {
 		return nil // not configured on this deployment
 	}
+
+	natsAccountMu.Lock()
+	defer natsAccountMu.Unlock()
 
 	existing, err := findOrgOwned(app, opts.NatsAccountCollection, org.Id)
 	if err != nil {

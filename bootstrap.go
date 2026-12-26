@@ -362,6 +362,11 @@ func ensureOwnerMembership(app *pocketbase.PocketBase, memberCol *core.Collectio
 func ensureOperatorOrg(app *pocketbase.PocketBase, orgCol *core.Collection, user *core.Record, name string) *core.Record {
 	if existing, _ := app.FindFirstRecordByFilter(orgCol.Id, "is_operator_org = true"); existing != nil {
 		log.Printf("🏢 Operator organization '%s' already exists.", existing.GetString("name"))
+		// Saving again creates the NATS account or Nebula CA that an earlier run
+		// could not (hooks/org_provisioning.go).
+		if err := app.Save(existing); err != nil {
+			log.Fatalf("❌ Failed to provision operator organization: %v", err)
+		}
 		return existing
 	}
 	if name == "" {

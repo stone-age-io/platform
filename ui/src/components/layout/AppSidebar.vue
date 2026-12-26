@@ -92,8 +92,11 @@ const menuItems = computed(() => {
           { label: 'Account', path: '/nats/account' },
           { label: 'Users', path: '/nats/users' },
           { label: 'Roles', path: '/nats/roles' },
-          { label: 'Exports', path: '/nats/exports' },
-          { label: 'Imports', path: '/nats/imports' },
+          // Not supported when Synadia Cloud runs the servers.
+          ...(natsStore.hosted ? [] : [
+            { label: 'Exports', path: '/nats/exports' },
+            { label: 'Imports', path: '/nats/imports' },
+          ]),
           // Streams, KV and Services need a live NATS connection, not just the
           // capability.
           ...(natsStore.isConnected && can.manageMessaging ? [

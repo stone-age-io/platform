@@ -130,7 +130,8 @@ platform/
 ### config.yaml
 Located at project root. Key sections:
 - `tenancy` - Multi-tenant settings (collections, invite expiry)
-- `nats` - NATS server URL, operator name, default limits
+- `nats` - NATS server URL, operator name, default limits. `nats.synadia` makes
+  Synadia Cloud the backend for the whole install (`docs/hosted-nats.md`)
 - `nebula` - Nebula CA/network/host settings
 - `audit` - Audit logging configuration
 - `readiness` - `GET /api/ready` check interval and timeout
@@ -261,6 +262,8 @@ Features with a long note get one line here. The note lives where the code does.
 1. **Authentication & Multi-Tenancy** - PocketBase auth, OAuth2, organization switching, RBAC
 2. **Dashboard/Visualizer** - Grid-based dashboards, 19 widget types, variable substitution
 3. **NATS Integration** - Account/User/Role provisioning, real-time WebSocket connection
+3b. **Hosted NATS** - Synadia Cloud instead of your own servers. Hosted may do
+    less, but never the same thing differently (`hooks/CLAUDE.md`)
 4. **Nebula Networks** - Certificate Authority, network, and host management
 5. **Resource Inventory** - Things and Locations with type definitions and metadata. `metadata_schema` is a form hint, not a contract (`ui/CLAUDE.md`)
 7. **Audit Logging** - operator-only. Field values are recorded only for the
@@ -307,6 +310,7 @@ Features with a long note get one line here. The note lives where the code does.
 One line each. The `CLAUDE.md` in each file's directory says more.
 
 - `main.go` - Backend entry, PocketBase setup, hooks, bootstrap command
+- `hosted.go` - Synadia Cloud settings, and the default NATS addresses for each backend
 - `hooks/leaf_config_routes.go` - `GET /api/me/leaf-config`: everything an edge agent needs; `GET /api/me/account-jwt`: the account JWT alone, which a gateway polls to know when to re-fetch
 - `hooks/inventory_routes.go` - `GET /api/me/inventory`: the organization's inventory, by code, for a Thing marked `reads_inventory` (the history service)
 - `hooks/key_routes.go` - `POST /api/me/keys`: a Thing enrolls the public keys it made itself (device-held keys)

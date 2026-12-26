@@ -13,6 +13,9 @@ type ClientConfigRoutesOptions struct {
 	// browser dials. Never derive it from nats.server_url, the TCP address this
 	// process dials, which is often a different port and host.
 	NatsWebsocketURLs []string
+	// NatsHosted is true when Synadia Cloud runs the NATS servers. The console
+	// hides what that does not support; the hooks and pb-nats refuse it.
+	NatsHosted bool
 }
 
 // RegisterClientConfigRoutes serves the deployment facts the SPA needs at
@@ -41,6 +44,7 @@ func RegisterClientConfigRoutes(app *pocketbase.PocketBase, opts ClientConfigRou
 			}
 			return re.JSON(200, map[string]any{
 				"natsWebsocketUrls": urls,
+				"natsHosted":        opts.NatsHosted,
 			})
 		}).Bind(apis.RequireAuth("users"))
 

@@ -119,6 +119,7 @@ The full documentation is in
 |---|---|
 | Installing and first steps | [Getting Started](https://github.com/stone-age-io/platform-docs/blob/main/docs/getting-started.md) |
 | `config.yaml`, environment variables, encryption keys, branding | [Configuration](https://github.com/stone-age-io/platform-docs/blob/main/docs/configuration.md) |
+| Using Synadia Cloud instead of your own NATS servers | [Hosted NATS](docs/hosted-nats.md) |
 | Running NATS separately, backups, upgrades, the production checklist | [Operations](https://github.com/stone-age-io/platform-docs/blob/main/docs/operations.md) |
 | `/api/ready`, `/metrics` and alerts | [Health & Metrics](https://github.com/stone-age-io/platform-docs/blob/main/docs/health-metrics.md) |
 | Roles and what each can do | [Authorization](https://github.com/stone-age-io/platform-docs/blob/main/docs/authorization.md) |

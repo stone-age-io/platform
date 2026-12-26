@@ -3,6 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { pb } from '@/utils/pb'
 import { useAuthStore } from '@/stores/auth'
+import { useNatsStore } from '@/stores/nats'
 import { useToast } from '@/composables/useToast'
 import { copyToClipboard } from '@/utils/clipboard'
 import type { User } from '@/types/pocketbase'
@@ -15,6 +16,7 @@ import { generateRandomPassword } from '@/utils/password'
 const router = useRouter()
 const route = useRoute()
 const authStore = useAuthStore()
+const natsStore = useNatsStore()
 const toast = useToast()
 
 const id = route.params.id as string | undefined
@@ -189,6 +191,8 @@ async function submit() {
     }
   } catch (err: any) {
     toast.error(err.message)
+    // The new owner exists either way, and this is the only time the password shows.
+    if (generatedPassword.value) showGeneratedPassword.value = true
   } finally {
     loading.value = false
   }
@@ -286,7 +290,7 @@ onMounted(() => {
                 </label>
               </div>
 
-              <div v-if="!isReservedOrg" class="form-control">
+              <div v-if="!isReservedOrg && !natsStore.hosted" class="form-control">
                 <label class="label cursor-pointer justify-start gap-4">
                   <input v-model="form.managed" type="checkbox" class="toggle toggle-primary" :disabled="loading" />
                   <span class="label-text">Managed</span>
@@ -433,7 +437,7 @@ onMounted(() => {
     <Teleport to="body">
       <dialog class="modal" :class="{ 'modal-open': showGeneratedPassword }">
         <div class="modal-box">
-          <h3 class="font-bold text-lg mb-4">Organization Created</h3>
+          <h3 class="font-bold text-lg mb-4">Owner Created</h3>
 
           <div class="alert alert-info mb-4">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="stroke-current shrink-0 w-6 h-6">

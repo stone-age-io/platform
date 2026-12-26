@@ -17,6 +17,11 @@ import (
 	"platform/internal/natsd"
 )
 
+// hostedMarker is the "already done" marker with hosted NATS, where there is no
+// nats.conf. An empty file in the data directory; docker-entrypoint.sh checks it
+// too.
+const hostedMarker = ".initialized-hosted"
+
 // addInitCommand registers `init`: the four first-run commands, in the one order
 // that works.
 //
@@ -35,13 +40,15 @@ import (
 //
 // nats.conf, written last, is the "already done" marker, so an operator's
 // edits to it survive. A failed run writes no marker and every step is
-// idempotent, so running init again is the recovery.
+// idempotent, so running init again is the recovery. With hosted NATS
+// (nats.synadia) step 4 writes hostedMarker instead.
 func addInitCommand(app *pocketbase.PocketBase) {
 	cmd := &cobra.Command{
 		Use:   "init",
 		Short: "First-run setup: superuser, schema, operator and NATS config, in order",
 		Long: `Runs the four first-run commands in order: superuser upsert, migrate up,
 bootstrap and nats export. Does nothing if the NATS config already exists.
+With Synadia Cloud configured (nats.synadia) there is no nats export.
 
 The password comes from STONE_AGE_BOOTSTRAP_PASSWORD, or a prompt. The NATS
 config is written where --nats-config points, so 'serve --nats' with the same
@@ -49,6 +56,16 @@ config is written where --nats-config points, so 'serve --nats' with the same
 		Example: `  stone-age init --email admin@example.com --operator-org "Acme MSP"
   stone-age serve --nats`,
 		Run: func(cmd *cobra.Command, args []string) {
+			hosted := synadiaOptions().Enabled()
+			marker := filepath.Join(app.DataDir(), hostedMarker)
+			if hosted {
+				if _, err := os.Stat(marker); err == nil {
+					log.Printf("ℹ️ %s exists, so this deployment is already initialized. Nothing to do.", marker)
+					return
+				}
+				log.Print("ℹ️ NATS is hosted by Synadia Cloud. Each organization uses one account of your Synadia plan, and so does the operator organization. This cannot be changed later.")
+			}
+
 			// Through viper, not the flag alone, so --nats-config,
 			// STONE_AGE_NATS_EMBEDDED_CONFIG and config.yaml resolve here exactly
 			// as they do for `serve --nats`. Otherwise init could write nats.conf
@@ -56,10 +73,10 @@ config is written where --nats-config points, so 'serve --nats' with the same
 			natsConfig := viper.GetString("nats.embedded_config")
 			// `nats export` always writes <dir>/nats.conf. Any other name means
 			// the marker never appears and every start re-runs init.
-			if filepath.Base(natsConfig) != "nats.conf" {
+			if !hosted && filepath.Base(natsConfig) != "nats.conf" {
 				log.Fatalf("❌ --nats-config must name a file called nats.conf (got %q): 'nats export' always writes that name", natsConfig)
 			}
-			if _, err := os.Stat(natsConfig); err == nil {
+			if _, err := os.Stat(natsConfig); !hosted && err == nil {
 				log.Printf("ℹ️ %s exists, so this deployment is already initialized. Nothing to do.", natsConfig)
 				return
 			}
@@ -110,6 +127,15 @@ config is written where --nats-config points, so 'serve --nats' with the same
 			// empty, so bootstrap never prompts.
 			runSelf(forward, []string{"STONE_AGE_BOOTSTRAP_PASSWORD=" + password},
 				"bootstrap", "--email", email, "--org", orgName, "--operator-org", strings.TrimSpace(operatorOrgName))
+
+			if hosted {
+				log.Print("==> 4/4 nats export: skipped, Synadia Cloud runs the servers")
+				if err := os.WriteFile(marker, nil, 0o600); err != nil {
+					log.Fatalf("❌ Failed to write %s: %v", marker, err)
+				}
+				fmt.Print("\n🚀 Initialized. Start the platform with:\n\n   stone-age serve\n\n")
+				return
+			}
 
 			log.Print("==> 4/4 nats export")
 			runSelf(forward, nil, "nats", "export", "--output", filepath.Dir(natsConfig))

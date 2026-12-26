@@ -15,7 +15,15 @@ NATS_DIR="$DATA/nats-config"
 # who edits the generated config keeps their edits across restarts. init checks
 # the same marker; checking it here as well spares every later start a run of
 # the app just to find out there is nothing to do.
-if [ ! -f "$NATS_DIR/nats.conf" ]; then
+#
+# With Synadia Cloud there is no NATS server here and no nats.conf, so init
+# writes an empty file as the marker instead (hostedMarker in init.go).
+MARKER="$NATS_DIR/nats.conf"
+if [ -n "${STONE_AGE_NATS_SYNADIA_API_TOKEN:-}" ]; then
+  MARKER="$PB_DIR/.initialized-hosted"
+fi
+
+if [ ! -f "$MARKER" ]; then
   EMAIL="${STONE_AGE_BOOTSTRAP_EMAIL:-admin@example.com}"
 
   if [ -z "${STONE_AGE_BOOTSTRAP_PASSWORD:-}" ]; then
@@ -38,7 +46,11 @@ if [ ! -f "$NATS_DIR/nats.conf" ]; then
     --nats-config "$NATS_DIR/nats.conf" \
     --email "$EMAIL" \
     --org "${STONE_AGE_BOOTSTRAP_ORG:-System}" \
-    --operator-org "${STONE_AGE_BOOTSTRAP_OPERATOR_ORG:-Operator}"
+    --operator-org "${STONE_AGE_BOOTSTRAP_OPERATOR_ORG-Operator}"
+fi
+
+if [ -z "${STONE_AGE_NATS_SYNADIA_API_TOKEN:-}" ]; then
+  set -- --nats --nats-config "$NATS_DIR/nats.conf" "$@"
 fi
 
 # exec, so the binary is PID 1 and gets SIGTERM directly: PocketBase owns
@@ -46,6 +58,4 @@ fi
 exec stone-age serve \
   --http "0.0.0.0:${STONE_AGE_HTTP_PORT:-8090}" \
   --dir "$PB_DIR" \
-  --nats \
-  --nats-config "$NATS_DIR/nats.conf" \
   "$@"

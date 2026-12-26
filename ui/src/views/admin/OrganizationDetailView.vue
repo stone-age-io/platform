@@ -4,6 +4,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { pb } from '@/utils/pb'
 import { useFileUrl } from '@/composables/useFileUrl'
 import { useAuthStore } from '@/stores/auth'
+import { useNatsStore } from '@/stores/nats'
 import { useToast } from '@/composables/useToast'
 import { formatBytes, formatDate } from '@/utils/format'
 import { apiErrorMessage } from '@/utils/apiError'
@@ -18,6 +19,7 @@ import StatusBadge from '@/components/common/StatusBadge.vue'
 const router = useRouter()
 const route = useRoute()
 const authStore = useAuthStore()
+const natsStore = useNatsStore()
 const toast = useToast()
 
 interface OrganizationWithExpand extends Organization {
@@ -37,7 +39,8 @@ async function handleDelete() {
   const confirmed = await confirm({
     title: 'Delete Organization',
     message: `Are you sure you want to delete "${org.value.name}"?`,
-    details: 'Every membership is removed, so no one can reach this organization again. Its things, locations, types, NATS account and Nebula CA are not deleted: they stay in the database with no organization. User accounts are kept. This cannot be undone.',
+    details: 'Every membership is removed, so no one can reach this organization again. Its things, locations, types, NATS account and Nebula CA are not deleted: they stay in the database with no organization. User accounts are kept. This cannot be undone.'
+      + (natsStore.hosted ? ' The NATS account also keeps its place in your Synadia Cloud plan. A superuser can delete it in the admin panel, which deletes its streams too.' : ''),
     confirmText: 'Delete Organization',
     variant: 'danger',
     requireText: org.value.code || org.value.name || undefined,
@@ -384,6 +387,10 @@ onMounted(() => loadData())
                 </button>
               </template>
             </template>
+
+            <p v-if="natsStore.hosted" class="text-sm opacity-70 mb-4">
+              These apply at edge sites. At Synadia Cloud, your plan sets the limits.
+            </p>
 
             <!-- View Mode -->
             <div v-if="!editingLimits" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">

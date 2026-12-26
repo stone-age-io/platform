@@ -5,6 +5,7 @@ import { pb } from '@/utils/pb'
 import { useToast } from '@/composables/useToast'
 import { formatDate, formatBytes } from '@/utils/format'
 import { useAuthStore } from '@/stores/auth'
+import { useNatsStore } from '@/stores/nats'
 import type { NatsAccount } from '@/types/pocketbase'
 import BaseCard from '@/components/ui/BaseCard.vue'
 import { useConfirm } from '@/composables/useConfirm'
@@ -13,6 +14,7 @@ import { copyToClipboard } from '@/utils/clipboard'
 const toast = useToast()
 const { confirm } = useConfirm()
 const authStore = useAuthStore()
+const natsStore = useNatsStore()
 
 const account = ref<NatsAccount | null>(null)
 const loading = ref(true)
@@ -209,6 +211,9 @@ onMounted(() => {
           </BaseCard>
 
           <BaseCard title="Resource Limits">
+            <p v-if="natsStore.hosted" class="text-sm text-base-content/70 mb-4">
+              These apply at edge sites. At Synadia Cloud, the plan sets the limits.
+            </p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <div class="space-y-3">
                 <h4 class="text-xs font-bold text-base-content/50 uppercase tracking-wider">Connectivity</h4>
@@ -257,7 +262,8 @@ onMounted(() => {
             <template #header>
               <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
                 <h2 class="card-title">Security & Keys</h2>
-                <div class="flex gap-2">
+                <!-- Signing key changes are not supported with Synadia Cloud. -->
+                <div v-if="!natsStore.hosted" class="flex gap-2">
                   <button
                     @click="addSigningKey"
                     class="btn btn-sm btn-outline btn-success"
@@ -310,6 +316,7 @@ onMounted(() => {
                         class="btn btn-ghost btn-xs"
                       >Copy</button>
                       <button
+                        v-if="!natsStore.hosted"
                         @click="removeKey(getSigningKeyPublicKey(key))"
                         class="btn btn-ghost btn-xs text-error"
                         :disabled="removingKey === getSigningKeyPublicKey(key) || account.signing_keys!.length <= 1"

@@ -5,6 +5,7 @@ vi.mock('@/utils/pb', () => ({
   pb: { send: vi.fn().mockResolvedValue({ natsWebsocketUrls: [] }) },
 }))
 
+import { pb } from '@/utils/pb'
 import { useNatsStore } from './nats'
 
 const KEY = 'stone_age_nats_autoconnect'
@@ -53,5 +54,17 @@ describe('nats store auto-connect setting', () => {
     nats.autoConnect = false
     nats.saveSettings()
     expect(localStorage.getItem(KEY)).toBe('false')
+  })
+
+  it('takes who runs the servers from the client config, and defaults to our own', async () => {
+    const own = useNatsStore()
+    await own.loadSettings()
+    expect(own.hosted).toBe(false)
+
+    setActivePinia(createPinia())
+    vi.mocked(pb.send).mockResolvedValueOnce({ natsWebsocketUrls: [], natsHosted: true })
+    const cloud = useNatsStore()
+    await cloud.loadSettings()
+    expect(cloud.hosted).toBe(true)
   })
 })

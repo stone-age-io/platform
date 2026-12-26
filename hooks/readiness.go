@@ -3,11 +3,13 @@ package hooks
 import (
 	"context"
 	"fmt"
+	"log"
 	"strings"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	pbnats "github.com/skeeeon/pb-nats"
 
 	"platform/internal/health"
 	"platform/migrations"
@@ -111,11 +113,21 @@ func registerPlatformChecks(app core.App, reg *health.Registry, opts Observabili
 		return health.OK("seeded")
 	})
 
+	hosted := opts.Synadia.Enabled()
+
 	// Reachability only — see health.DialInfo for why this is separate from the
 	// trust check below.
 	reg.Register("nats_reachable", func(ctx context.Context) health.Result {
 		info, err := health.DialInfo(ctx, opts.NatsServerURL, dialTimeout)
 		if err != nil {
+			if hosted {
+				// A warning: this process does not need the bus, and the devices
+				// may well reach it when this machine cannot.
+				return health.Warn(
+					fmt.Sprintf("cannot reach %s: %v", opts.NatsServerURL, err),
+					"Check that this machine may open connections to port 4222, and Synadia Cloud's status.",
+				)
+			}
 			return health.Fail(
 				fmt.Sprintf("cannot reach %s: %v", opts.NatsServerURL, err),
 				"Start a NATS server there, or run this binary with `serve --nats` to host one in-process. "+
@@ -133,27 +145,11 @@ func registerPlatformChecks(app core.App, reg *health.Registry, opts Observabili
 		return health.OK(detail + ", JetStream enabled")
 	})
 
-	// The failure nothing else shows: a running NATS server that does not trust
-	// this database's operator. Account claims are rejected, no organization's
-	// account reaches the bus, and the console looks fine.
-	reg.Register("nats_trust", func(ctx context.Context) health.Result {
-		creds, why := systemUserCreds(app, opts.NatsAccountCollection, opts.NatsUserCollection)
-		if creds == "" {
-			// Not a failure of the bus: say which credential is missing.
-			return health.Skip("cannot test: " + why)
-		}
-		if err := health.CheckCreds(opts.NatsServerURL, creds, dialTimeout); err != nil {
-			return health.Fail(
-				fmt.Sprintf("the NATS server at %s rejected this platform's $SYS credential: %v", opts.NatsServerURL, err),
-				"The server's operator JWT does not match the operator in this database. "+
-					"Regenerate its config with `./stone-age nats export --output ./nats-config/` and restart nats-server.",
-			)
-		}
-		return health.OK("the NATS server trusts this platform's operator")
-	})
-
-	// An organization the NATS server refused JetStream: hooks/jetstream_reservation.go.
-	reg.Register("nats_jetstream_reservations", jetStreamReservationCheck(app, opts))
+	if hosted {
+		registerSynadiaCheck(reg, opts.Synadia)
+	} else {
+		registerOwnServerChecks(app, reg, opts)
+	}
 
 	// Nebula certificates this process signed and stores. See hooks/cert_expiry.go
 	// for why the Control Plane may check these when it may not check a tenant's
@@ -245,6 +241,50 @@ func registerPlatformChecks(app core.App, reg *health.Registry, opts Observabili
 				"Set the missing key to exactly 32 characters, or clear both if plaintext at rest is intended.",
 			)
 		}
+	})
+}
+
+// registerOwnServerChecks adds the two checks that ask the NATS server through
+// the $SYS account. With hosted NATS that account is Synadia's.
+func registerOwnServerChecks(app core.App, reg *health.Registry, opts ObservabilityOptions) {
+	// The failure nothing else shows: a running NATS server that does not trust
+	// this database's operator. Account claims are rejected, no organization's
+	// account reaches the bus, and the console looks fine.
+	reg.Register("nats_trust", func(ctx context.Context) health.Result {
+		creds, why := systemUserCreds(app, opts.NatsAccountCollection, opts.NatsUserCollection)
+		if creds == "" {
+			// Not a failure of the bus: say which credential is missing.
+			return health.Skip("cannot test: " + why)
+		}
+		if err := health.CheckCreds(opts.NatsServerURL, creds, dialTimeout); err != nil {
+			return health.Fail(
+				fmt.Sprintf("the NATS server at %s rejected this platform's $SYS credential: %v", opts.NatsServerURL, err),
+				"The server's operator JWT does not match the operator in this database. "+
+					"Regenerate its config with `./stone-age nats export --output ./nats-config/` and restart nats-server.",
+			)
+		}
+		return health.OK("the NATS server trusts this platform's operator")
+	})
+
+	// An organization the NATS server refused JetStream: hooks/jetstream_reservation.go.
+	reg.Register("nats_jetstream_reservations", jetStreamReservationCheck(app, opts))
+}
+
+// registerSynadiaCheck adds the hosted counterpart of nats_trust. A warning, not
+// a failure: while Synadia's API is away, everything that exists keeps working.
+// What waits is new organizations, revocations and suspensions.
+func registerSynadiaCheck(reg *health.Registry, opts pbnats.SynadiaOptions) {
+	reg.Register("nats_synadia_api", func(ctx context.Context) health.Result {
+		if err := pbnats.CheckSynadia(ctx, opts); err != nil {
+			// Only in the log: /api/ready is public, and the error names the system.
+			log.Printf("⚠️  Synadia Cloud API: %v", err)
+			return health.Warn(
+				"Synadia Cloud does not answer, or refuses this platform's token. The server log has the reason",
+				"No organization can be created, and a revoked or suspended credential keeps working until this is fixed. "+
+					"Check nats.synadia.system_id, and that the token in nats.synadia.api_token still exists in the Synadia console.",
+			)
+		}
+		return health.OK("the Synadia Cloud API accepts this platform's token")
 	})
 }
 

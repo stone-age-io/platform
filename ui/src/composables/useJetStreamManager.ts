@@ -19,6 +19,7 @@ import {
   NANOS_PER_HOUR,
   NANOS_PER_DAY,
 } from '@/utils/duration'
+import { streamErrorMessage } from '@/utils/maxBytes'
 
 // --- Duration helpers ---
 
@@ -183,7 +184,7 @@ export function useJetStreamManager() {
       toast.success(`Stream "${formData.name}" created`)
       return info
     } catch (e: any) {
-      toast.error(`Failed to create stream: ${e.message}`)
+      toast.error(`Failed to create stream: ${streamErrorMessage(e)}`)
       throw e
     }
   }
@@ -196,7 +197,7 @@ export function useJetStreamManager() {
       toast.success(`Stream "${name}" updated`)
       return info
     } catch (e: any) {
-      toast.error(`Failed to update stream: ${e.message}`)
+      toast.error(`Failed to update stream: ${streamErrorMessage(e)}`)
       throw e
     }
   }
@@ -364,7 +365,7 @@ export function useJetStreamManager() {
       toast.success(`KV bucket "${formData.name}" created`)
       return kv
     } catch (e: any) {
-      toast.error(`Failed to create KV bucket: ${e.message}`)
+      toast.error(`Failed to create KV bucket: ${streamErrorMessage(e)}`)
       throw e
     }
   }

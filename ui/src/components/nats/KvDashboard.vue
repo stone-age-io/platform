@@ -364,6 +364,16 @@ watch(inputValue, () => {
   valueParseError.value = ''
 })
 
+/** The twin is two buckets, and nothing else can create the second one when the account requires a size. */
+async function ensureDesiredBucket() {
+  if (twinMode.value && !desiredKv.exists.value) await desiredKv.createBucket()
+}
+
+async function initializeBuckets() {
+  await createBucket()
+  await ensureDesiredBucket()
+}
+
 async function handleSave() {
   if (!inputKey.value.trim()) {
     toast.error('Property name required')
@@ -377,6 +387,7 @@ async function handleSave() {
   }
   if (editorTarget.value === 'desired') {
     try {
+      await ensureDesiredBucket()
       await desiredKv.put(inputKey.value, parsed.value)
       toast.success('Desired value saved')
       isAddingNew.value = false
@@ -594,7 +605,7 @@ function previewValue(val: any): string {
       <p class="text-sm text-base-content/70 mt-2 mb-4">
         The <code class="font-mono text-xs">{{ effectiveBucket }}</code> bucket does not exist yet.
       </p>
-      <button @click="createBucket()" class="btn btn-primary btn-sm">Initialize Bucket</button>
+      <button @click="initializeBuckets" class="btn btn-primary btn-sm">Initialize Bucket</button>
     </div>
 
     <div v-else-if="error" class="text-center py-12 px-4">

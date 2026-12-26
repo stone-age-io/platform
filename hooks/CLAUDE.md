@@ -57,6 +57,18 @@ The numbers match the feature index in the root `CLAUDE.md`.
       rename does not rewrite history. Write rules are all `nil`.
     - The console side (gating "Open record", timestamps): `ui/CLAUDE.md`.
 
+3b. **Hosted NATS** (Synadia Cloud, `docs/hosted-nats.md`) - pb-nats holds the
+    difference. The platform only reads the setting (`hosted.go`), refuses what
+    is not supported, and tells the console through `natsHosted` in
+    `GET /api/client-config`.
+    - **Do not ask which backend it is anywhere else.** If a feature cannot work
+      hosted, refuse it with an error; never store a flag that does nothing.
+    - **Never create an organization's account inside a transaction**: it is an
+      API call, and it would hold the write lock. Provisioning runs after the
+      commit.
+    - `nats_reachable` and `nats_synadia_api` warn and never fail: the Control
+      Plane works without either.
+
 11. **Operator org and managed orgs** - bootstrap creates the operator's org
     (`is_operator_org`) beside the `$SYS` org; its NATS account is the hub for
     shared services. Flagging an org `managed` provisions a `helpdesk.>` export

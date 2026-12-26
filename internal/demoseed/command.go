@@ -17,7 +17,7 @@ import (
 //
 //	./stone-age demo-seed --confirm
 //	./stone-age demo-seed --confirm --things 400
-func RegisterCommand(app *pocketbase.PocketBase) {
+func RegisterCommand(app *pocketbase.PocketBase, natsHosted bool) {
 	cmd := &cobra.Command{
 		Use:   "demo-seed",
 		Short: "Populate this deployment with demo/showcase data (idempotent)",
@@ -45,6 +45,10 @@ func RegisterCommand(app *pocketbase.PocketBase) {
 						"and Nebula certificates, and %d users sharing the password %q,\n"+
 						"into this deployment. Never run it against a production Control Plane.",
 					len(people), DemoPassword)
+			}
+
+			if natsHosted {
+				return fmt.Errorf("demo-seed needs your own NATS servers: its organizations are managed, and Synadia Cloud does not support that")
 			}
 
 			if err := preflight(app); err != nil {

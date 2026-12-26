@@ -2,7 +2,8 @@ import { ref, shallowRef, onUnmounted } from 'vue'
 import { Kvm, type KV } from '@nats-io/kv'
 import { useNatsStore } from '@/stores/nats'
 import { useToast } from '@/composables/useToast'
-import { TWIN_BUCKET, TWIN_BUCKET_CONFIG, TWIN_BUCKET_DESCRIPTIONS } from '@/utils/twin'
+import { TWIN_BUCKET, TWIN_BUCKET_CONFIG, TWIN_BUCKET_DESCRIPTIONS, TWIN_BUCKET_MAX_BYTES } from '@/utils/twin'
+import { createWithMaxBytes } from '@/utils/maxBytes'
 
 export interface KvEntry {
   key: string
@@ -47,16 +48,8 @@ export function useNatsKv(bucketName: string = TWIN_BUCKET, baseKey?: string) {
     try {
       const kvm = new Kvm(natsStore.nc)
 
-      try {
-        kv.value = await kvm.open(bucketName)
-      } catch (e: any) {
-        if (e.message?.includes('stream not found')) {
-          exists.value = false
-          loading.value = false
-          return
-        }
-        throw e
-      }
+      // open() asks the server nothing, so a missing bucket shows up in startWatch.
+      kv.value = await kvm.open(bucketName)
 
       // Stale: another init() ran while we awaited open().
       if (thisGeneration !== initGeneration) return
@@ -113,14 +106,21 @@ export function useNatsKv(bucketName: string = TWIN_BUCKET, baseKey?: string) {
           }
         }
       })()
-    } catch (e) {
+    } catch (e: any) {
+      if (generation !== initGeneration) return
+      if (e.message?.includes('stream not found')) {
+        exists.value = false
+        kv.value = null
+        return
+      }
       console.error('KV Watch Error', e)
     }
   }
 
   /** Writes JSON to `baseKey.propName`, or to `propName` if it is already a full key. */
   async function put(propName: string, value: any) {
-    if (!kv.value) return
+    // Not a silent return: the caller would report the value as saved.
+    if (!kv.value) throw new Error(`Bucket "${bucketName}" is not available`)
     try {
       const fullKey = (baseKey && !propName.startsWith(baseKey)) 
         ? `${baseKey}.${propName}` 
@@ -171,10 +171,11 @@ export function useNatsKv(bucketName: string = TWIN_BUCKET, baseKey?: string) {
       // Shared config, so this and the edge agent create the same bucket,
       // whichever gets there first. See utils/twin.ts.
       const kvm = new Kvm(natsStore.nc)
-      await kvm.create(bucketName, {
+      await createWithMaxBytes(size => kvm.create(bucketName, {
         ...TWIN_BUCKET_CONFIG,
         description: description || TWIN_BUCKET_DESCRIPTIONS[bucketName] || bucketName,
-      })
+        ...size,
+      }), TWIN_BUCKET_MAX_BYTES)
       toast.success(`Bucket ${bucketName} initialized`)
       await init()
     } catch (e: any) {

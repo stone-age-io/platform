@@ -6,6 +6,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	pbnats "github.com/skeeeon/pb-nats"
 
 	"platform/internal/health"
 	"platform/internal/metrics"
@@ -27,6 +28,8 @@ type ObservabilityOptions struct {
 	// NatsServerURL is nats.server_url: the TCP address THIS process dials,
 	// checked for reachability and operator trust.
 	NatsServerURL string
+	// Synadia is set when Synadia Cloud runs the NATS servers.
+	Synadia pbnats.SynadiaOptions
 	// NatsWebsocketURLs is nats.websocket_urls: what a browser dials. Only
 	// checked for being configured; this process often cannot reach it.
 	NatsWebsocketURLs []string

@@ -202,6 +202,7 @@ onMounted(() => { if (isEdit.value) loadStream() })
               <div class="form-control">
                 <label class="label"><span class="label-text">Max Bytes</span></label>
                 <input v-model="formData.maxBytes" type="number" class="input input-bordered font-mono" />
+                <label v-if="natsStore.hosted" class="label"><span class="label-text-alt">Required with Synadia Cloud. 104857600 is 100 MiB. It counts against your plan even while empty.</span></label>
               </div>
               <div class="form-control">
                 <label class="label"><span class="label-text">Max Message Size</span></label>

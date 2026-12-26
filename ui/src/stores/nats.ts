@@ -39,6 +39,9 @@ export const useNatsStore = defineStore('nats', () => {
   // JetStream domain from the hub, so a merged list picks a dataset at random.
   const defaultUrls = ref<string[]>([])
   const userUrls = ref<string[]>([])
+  // Synadia Cloud runs the NATS servers. Screens hide what that does not support;
+  // the server refuses it either way, so false until loaded is safe.
+  const hosted = ref(false)
   let defaultsLoaded = false
 
   const serverUrls = computed<string[]>(() => {
@@ -64,10 +67,11 @@ export const useNatsStore = defineStore('nats', () => {
   async function loadDefaults() {
     if (defaultsLoaded) return
     try {
-      const res = await pb.send<{ natsWebsocketUrls?: string[] }>('/api/client-config', { method: 'GET' })
+      const res = await pb.send<{ natsWebsocketUrls?: string[]; natsHosted?: boolean }>('/api/client-config', { method: 'GET' })
       defaultUrls.value = Array.isArray(res?.natsWebsocketUrls)
         ? res.natsWebsocketUrls.filter(u => typeof u === 'string' && u)
         : []
+      hosted.value = res?.natsHosted === true
       defaultsLoaded = true
     } catch (err) {
       console.debug('Client config unavailable; using device/fallback NATS URLs.', err)
@@ -289,7 +293,7 @@ export const useNatsStore = defineStore('nats', () => {
 
   return {
     nc, status, lastError, serverUrls, defaultUrls, userUrls, usingOverride,
-    autoConnect, rtt, isConnected, reconnectCount,
+    hosted, autoConnect, rtt, isConnected, reconnectCount,
     loadSettings, saveSettings, addUrl, removeUrl, resetToDefaults,
     connect, disconnect, tryAutoConnect
   }

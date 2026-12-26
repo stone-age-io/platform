@@ -2,6 +2,7 @@ package main
 
 import (
 	"embed"
+	"errors"
 	"io/fs"
 	"log"
 	"os"
@@ -76,6 +77,8 @@ func loadConfig() {
 	} else {
 		log.Printf("✅ Loaded configuration from: %s", viper.ConfigFileUsed())
 	}
+
+	setNatsAddresses(synadiaOptions().Enabled())
 }
 
 // setDefaults must define a value for every key the program later reads.
@@ -88,16 +91,22 @@ func setDefaults() {
 
 	// NATS
 	viper.SetDefault("nats.operator_name", "stone-age.io")
-	// The port `nats export` writes into nats.conf.
-	viper.SetDefault("nats.server_url", "nats://localhost:4222")
-	// Browser WebSocket URLs, served by GET /api/client-config. Empty means the
-	// UI's compiled-in ws://localhost:9222, the listener `nats export` writes.
+	// Both set means Synadia Cloud runs the NATS servers. base_url is for tests.
+	viper.SetDefault("nats.synadia.system_id", "")
+	viper.SetDefault("nats.synadia.api_token", "")
+	viper.SetDefault("nats.synadia.base_url", "")
+	// The four addresses below are empty here because their defaults depend on
+	// who runs the servers: setNatsAddresses (hosted.go) fills them in.
+	viper.SetDefault("nats.server_url", "")
+	// Browser WebSocket URLs, served by GET /api/client-config. Empty with your
+	// own servers means the UI's compiled-in ws://localhost:9222, the listener
+	// `nats export` writes.
 	// Never derived from server_url, which is this process's TCP address.
 	viper.SetDefault("nats.websocket_urls", []string{})
 	// Served by GET /api/me/leaf-config. hooks.LeafConfigRoutesOptions says why
 	// neither is derived from nats.server_url.
 	viper.SetDefault("nats.leaf_url", "")
-	viper.SetDefault("nats.jetstream_domain", "hub")
+	viper.SetDefault("nats.jetstream_domain", "")
 	viper.SetDefault("nats.log_to_console", false)
 	// Fair-use ceilings stamped into each new org's account JWT. config.yaml
 	// carries the reasoning.
@@ -226,6 +235,8 @@ func main() {
 	natsOptions.NATSServerURL = viper.GetString("nats.server_url")
 	natsOptions.LogToConsole = viper.GetBool("nats.log_to_console")
 	natsOptions.EncryptionKey = viper.GetString("nats.encryption_key")
+	natsOptions.Synadia = synadiaOptions()
+	natsHosted := natsOptions.Synadia.Enabled()
 
 	nebulaOptions := pbnebula.DefaultOptions()
 	nebulaOptions.LogToConsole = viper.GetBool("nebula.log_to_console")
@@ -286,6 +297,7 @@ func main() {
 	natsCommandOptions := pbnats.DefaultCommandOptions()
 	natsCommandOptions.AccountCollectionName = natsOptions.AccountCollectionName
 	natsCommandOptions.EncryptionKey = natsOptions.EncryptionKey
+	natsCommandOptions.Synadia = natsOptions.Synadia
 	natsCommandOptions.DefaultLeafnodePort = 7422
 	natsCommandOptions.DefaultJetstreamDomain = viper.GetString("nats.jetstream_domain")
 	pbnats.RegisterCommandsWithOptions(app, natsCommandOptions)
@@ -347,6 +359,7 @@ func main() {
 		ExportCollection:  natsOptions.ExportCollectionName,
 		ImportCollection:  natsOptions.ImportCollectionName,
 		ExportSubject:     managedExportSubject,
+		NatsHosted:        natsHosted,
 	})
 
 	// Owner membership and invitations (hooks/org_membership.go,
@@ -438,6 +451,7 @@ func main() {
 	}
 	hooks.RegisterClientConfigRoutes(app, hooks.ClientConfigRoutesOptions{
 		NatsWebsocketURLs: natsWebsocketURLs,
+		NatsHosted:        natsHosted,
 	})
 
 	// A bad leaf URL gives an edge box a remote that dials nowhere, and the only
@@ -485,6 +499,9 @@ func main() {
 		if !viper.GetBool("nats.embedded") {
 			return e.Next()
 		}
+		if natsHosted {
+			return errors.New("serve --nats runs a NATS server here, but nats.synadia says Synadia Cloud runs them: start without --nats")
+		}
 		srv, err := natsd.Start(
 			viper.GetString("nats.embedded_config"),
 			viper.GetString("nats.server_url"),
@@ -527,6 +544,7 @@ func main() {
 		NebulaCACollection:    nebulaOptions.CACollectionName,
 		AuditCollection:       auditOptions.CollectionName,
 		NatsServerURL:         natsOptions.NATSServerURL,
+		Synadia:               natsOptions.Synadia,
 		NatsWebsocketURLs:     natsWebsocketURLs,
 		NatsEncryptionKey:     natsOptions.EncryptionKey,
 		NebulaEncryptionKey:   nebulaOptions.EncryptionKey,
@@ -610,7 +628,7 @@ func main() {
 
 	// After every hook above, so the seed goes through the platform's own
 	// provisioning, exactly as a console-created org does.
-	demoseed.RegisterCommand(app)
+	demoseed.RegisterCommand(app, natsHosted)
 
 	if err := app.Start(); err != nil {
 		log.Fatal(err)
