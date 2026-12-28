@@ -12,7 +12,7 @@ require (
 	github.com/prometheus/client_golang v1.25.0
 	github.com/prometheus/common v0.72.0
 	github.com/skeeeon/pb-audit v0.3.1
-	github.com/skeeeon/pb-nats v0.5.4
+	github.com/skeeeon/pb-nats v0.6.0
 	github.com/skeeeon/pb-nebula v0.8.0
 	github.com/slackhq/nebula v1.12.0
 	github.com/spf13/cobra v1.10.2
@@ -72,6 +72,7 @@ require (
 	github.com/spf13/cast v1.10.0 // indirect
 	github.com/stefanberger/go-pkcs11uri v0.0.0-20230803200340-78284954bff6 // indirect
 	github.com/subosito/gotenv v1.6.0 // indirect
+	github.com/synadia-io/control-plane-sdk-go v0.6.0 // indirect
 	github.com/vishvananda/netns v0.0.5 // indirect
 	go.yaml.in/yaml/v3 v3.0.5 // indirect
 	golang.org/x/image v0.49.0 // indirect

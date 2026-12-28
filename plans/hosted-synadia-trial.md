@@ -45,12 +45,21 @@ The last lines should say `PASS`. If you stop it with Ctrl+C, delete the
 
 ## 1. Start the platform (window A)
 
+The platform reads **other names** than step 0. Without them `init` sets up your
+own NATS servers and says nothing about it. In the same window as step 0:
+
 ```powershell
-$env:STONE_AGE_NATS_SYNADIA_SYSTEM_ID = Read-Host "System ID"
+$env:STONE_AGE_NATS_SYNADIA_SYSTEM_ID = $env:SYNADIA_SYSTEM_ID
 ```
 
 ```powershell
-$env:STONE_AGE_NATS_SYNADIA_API_TOKEN = Read-Host "Token" -MaskInput
+$env:STONE_AGE_NATS_SYNADIA_API_TOKEN = $env:SYNADIA_API_TOKEN
+```
+
+This must print `True`. In a new window, do the two `Read-Host` lines of step 0 first:
+
+```powershell
+[bool]($env:STONE_AGE_NATS_SYNADIA_SYSTEM_ID -and $env:STONE_AGE_NATS_SYNADIA_API_TOKEN)
 ```
 
 The blank operator organization saves an account in your plan:
@@ -66,6 +75,8 @@ organization are expected here.
 .\stone-age.exe serve
 ```
 
+- [ ] Before the password, `init` says "NATS is hosted by Synadia Cloud". If it
+      does not, press Ctrl+C: the settings are missing.
 - [ ] `init` ends with "Initialized", and says `nats export` is skipped.
 - [ ] In window C, `nats_reachable` and `nats_synadia_api` are `ok`:
 

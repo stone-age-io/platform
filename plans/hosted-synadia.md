@@ -1,12 +1,9 @@
 # Plan: Synadia Cloud as the NATS backend
 
-Status, 2026-12-26: **phase 0 done**, every check of the spike passes against the
-real service (`pb-synadia/spike`, free plan). **Phase 1 built** in pb-nats, not
-released. **Phase 2 built** in the platform, not released: it needs the pb-nats
-release first. **Phase 3 built** for the platform's part. All are tested against
-a fake API only. Phase 4: the trial steps are written, not
-run. The container start script was run for both backends; the image build was
-not (it needs Docker, and pb-nats released).
+Status, 2026-12-27: **phases 0 to 3 are built and the live trial passed.**
+pb-nats v0.6.0 is released with its part. The platform's part is on `main`, not
+in a release yet. The other applications do not size their streams yet. The
+container start script was run for both backends; building the image was not.
 
 ## Why
 
@@ -136,8 +133,6 @@ Differences from the text below, and what phase 2 needs:
   would hold the write lock.
 - A failed create deletes the Synadia account at once. If that fails too, the error
   names the account to delete by hand.
-- Two calls it makes were never tried against the real service: reading a key
-  group and reading the system. The live test in phase 4 must cover both.
 
 
 - **Options**: `Synadia { SystemID, APIToken, BaseURL }`. Set means hosted.
@@ -177,10 +172,6 @@ Differences from the text below:
   plan stops.
 - `demo-seed` is refused too, because its organizations are managed.
 - `nats_reachable` stays, as a warning.
-- **`go.mod` still names pb-nats v0.5.4, so the platform does not build until
-  pb-nats is released.** Until then, build with a `go.work` outside the
-  repository that uses both folders. Do not commit the platform part to `main`
-  before that.
 - It found two faults in phase 1, both fixed in pb-nats: it did not build with
   the platform's PocketBase 0.43, and it sent the local system account to
   Synadia.
@@ -244,7 +235,8 @@ when someone uses them on hosted.
 ### Phase 4: try it for real, then release
 
 **Steps: `hosted-synadia-trial.md`.** Rehearsed end to end on 2026-12-26 against
-a stand-in with a real nats-server, edge site included. Not yet run on Synadia.
+a stand-in with a real nats-server, edge site included. **Run on Synadia on
+2026-12-27: `TestSynadiaLive` and all nine steps passed**, with no code changed.
 
 On a real plan: a fresh `init`, the console in a browser, one directly connected
 device, one edge site with twins, then suspend and restore the organization.
