@@ -11,6 +11,8 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-27
+
 Synadia Cloud can run the NATS servers instead of you. **Nothing changes on an
 existing install**: migration `4_synadia_ids` only adds three empty fields.
 
@@ -39,7 +41,10 @@ existing install**: migration `4_synadia_ids` only adds three empty fields.
   console could say "saved" while nothing was stored.
 - **Running `init` or `bootstrap` again provisions the operator organization**
   when an earlier run saved it without its NATS account or Nebula CA.
-
+- **A new owner's generated password is shown even when creating the
+  organization fails.** The user already existed, and the password was lost.
+- **An empty `STONE_AGE_BOOTSTRAP_OPERATOR_ORG` skips the operator organization**
+  in a container. It created one called "Operator".
 - **The demo seed creates `TP-001`.** The demo rules and the cold-chain
   dashboard use that probe, but the generated probes started at `TP-002`. A
   database that is already seeded does not gain it: seed a new one.
@@ -4108,7 +4113,8 @@ repository public. Each of these was reproduced before being fixed.
 - `scripts/test-authz.sh` grew from 135 to 147 checks, covering the membership
   lifecycle, the code uniqueness constraint, and the frozen leaf-node code.
 
-[Unreleased]: https://github.com/stone-age-io/platform/compare/v0.31.0...HEAD
+[Unreleased]: https://github.com/stone-age-io/platform/compare/v0.32.0...HEAD
+[0.32.0]: https://github.com/stone-age-io/platform/compare/v0.31.0...v0.32.0
 [0.31.0]: https://github.com/stone-age-io/platform/compare/v0.30.0...v0.31.0
 [0.30.0]: https://github.com/stone-age-io/platform/compare/v0.29.0...v0.30.0
 [0.29.0]: https://github.com/stone-age-io/platform/compare/v0.28.0...v0.29.0

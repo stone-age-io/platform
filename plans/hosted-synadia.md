@@ -1,9 +1,9 @@
 # Plan: Synadia Cloud as the NATS backend
 
 Status, 2026-12-27: **phases 0 to 3 are built and the live trial passed.**
-pb-nats v0.6.0 is released with its part. The platform's part is on `main`, not
-in a release yet. The other applications do not size their streams yet. The
-container start script was run for both backends; building the image was not.
+pb-nats v0.6.0 is released with its part. The platform's part is in
+v0.32.0. The other applications do not size their streams yet. The
+container start script was run for both backends, and CI builds the image.
 
 ## Why
 
