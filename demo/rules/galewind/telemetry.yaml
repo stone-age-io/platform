@@ -9,7 +9,7 @@
 # Run this in its OWN rule-router process, authenticated into the GALEWIND NATS
 # account:
 #
-#   rule-router --config config/rule-scheduler.yaml --rules demo/rules/galewind
+#   rule-router --config demo/rules/rule-router.yaml --rules demo/rules/galewind
 #
 # A wind farm runs 24/7 and the weather does not keep office hours, so unlike the
 # other two files almost nothing here is gated on a time of day. The site is in

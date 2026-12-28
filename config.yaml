@@ -19,7 +19,7 @@ nats:
 
   # Synadia Cloud as the NATS backend, instead of your own servers. Set both to
   # use it, BEFORE the first `init`: an install cannot switch later, and refuses
-  # to start if you try. docs/hosted-nats.md says how, and what differs.
+  # to start if you try. The Hosted NATS page in platform-docs says how.
   #
   # The token controls your whole Synadia team. Prefer the environment
   # (STONE_AGE_NATS_SYNADIA_API_TOKEN) over writing it in this file.

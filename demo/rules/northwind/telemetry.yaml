@@ -45,7 +45,7 @@
 # PREREQUISITES
 #   ./stone-age migrate up
 #   ./stone-age demo-seed --confirm
-#   rule-router --config config/rule-scheduler.yaml --rules demo/rules/northwind
+#   rule-router --config demo/rules/rule-router.yaml --rules demo/rules/northwind
 #
 #   Point --rules at demo/rules/northwind, NOT at demo/rules. rule-router walks
 #   the directory recursively, so the parent would load all three organizations
@@ -627,13 +627,11 @@
 # these subjects and it stays empty until someone sends a request; that is the
 # rule working, not the rule broken.
 #
-# TURN ON `features.router`. This is the one thing that will bite you. The demo
-# has been running on `config/rule-scheduler.yaml`, whose features block is
-# `router: false, gateway: false, scheduler: true` — and `router` is what starts
-# the core-NATS responder that subscribes these subjects. With it off, the rules
-# below LOAD WITHOUT COMPLAINT, no subscription is ever established, and every
-# request times out with nothing in the log to say why. Both features on one
-# process:
+# KEEP `features.router` ON, as demo/rules/rule-router.yaml has it. It is what
+# starts the core-NATS responder that subscribes these subjects. With it off, the
+# rules below LOAD WITHOUT COMPLAINT, no subscription is ever established, and
+# every request times out with nothing in the log to say why. In a config of your
+# own, turn on both features:
 #
 #   features:
 #     router: true

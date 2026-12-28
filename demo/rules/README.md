@@ -15,7 +15,7 @@ ironbridge/telemetry.yaml   plant: panel power, bearing vibration, cycles, alarm
 galewind/telemetry.yaml     wind: turbines, curtailment, feeders, ERCOT dispatch, diagnostics
 ```
 
-They speak for about forty of the seeded things, on 124 rules: 111 on a
+They speak for about fifty of the seeded things, on 124 rules: 111 on a
 schedule and 13 that answer requests. The rest stay silent on purpose, because
 inventory is recorded before every device is commissioned. This is demo tooling;
 nothing here ships in the binary. Keeping the readings and events for reports
@@ -109,8 +109,9 @@ Point a dashboard widget at any of these:
 | Console | `wms-connector.WMS-CONN-01.evt.shipment` | — |
 | Console | `temp-probe.TP-001.heartbeat` | — |
 
-The top three publish every five seconds; nearly everything else moves on a
-ten- to forty-five-second cron.
+The top three publish every five seconds, but PM-001 only on weekdays from 06:00
+to 22:00 New York time: overnight it is every 15 seconds, and on a weekend day it
+is silent. Nearly everything else moves on a ten- to forty-five-second cron.
 
 ## Diagnostics
 

@@ -57,7 +57,7 @@ The numbers match the feature index in the root `CLAUDE.md`.
       rename does not rewrite history. Write rules are all `nil`.
     - The console side (gating "Open record", timestamps): `ui/CLAUDE.md`.
 
-3b. **Hosted NATS** (Synadia Cloud, `docs/hosted-nats.md`) - pb-nats holds the
+3b. **Hosted NATS** (Synadia Cloud, `hosted-nats.md` in platform-docs) - pb-nats holds the
     difference. The platform only reads the setting (`hosted.go`), refuses what
     is not supported, and tells the console through `natsHosted` in
     `GET /api/client-config`.

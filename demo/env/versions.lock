@@ -14,7 +14,7 @@
 #
 # A <REPO>_SRC variable replaces a repository's release with a checkout:
 # PLATFORM_SRC, STONE_CLI_SRC, RULE_ROUTER_SRC, ACCESS_CONTROL_SRC,
-# SERVICES_SRC. See README.md.
+# SERVICES_SRC, HELPDESK_SRC. See README.md.
 
 stone-age          release  v0.31.0   https://github.com/stone-age-io/platform/releases/download/v0.31.0/stone-age_0.31.0_linux_amd64.tar.gz                          sha256:1fdc7c80a7a0b180fab18b945b91c644d31cb2b9b8ba56b8a7c80bdf3ea129fd
 stone              release  v0.14.1   https://github.com/stone-age-io/stone-cli/releases/download/v0.14.1/stone_0.14.1_linux_amd64.tar.gz                           sha256:88b1ef41fae33a1c87670aca8e005516e0d905f40ffc79999f4934c9b8a4c25a

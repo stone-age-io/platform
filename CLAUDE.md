@@ -113,10 +113,13 @@ platform/
 ├── config.yaml             # Application configuration
 ├── schema.json             # PocketBase collection schema
 ├── hooks/                  # Server-side hooks and custom routes
-├── internal/               # health, metrics, natsd (embedded NATS), demoseed, testutil
+├── internal/               # health, metrics, natsd (embedded NATS), demoseed, version, testutil
+├── e2e/                    # The built binary against real NATS and Nebula (TESTING.md)
 ├── migrations/             # Schema migrations (re-import schema.json)
 ├── scripts/                # test-authz.sh, check-sort-fields.sh
-├── demo/                   # Demo rules, dashboards, camera pictures, history
+├── demo/                   # Demo rules, dashboards, camera pictures, history, OwnTracks, and env/ (the whole demo on one box)
+├── branding.example/       # A sample branding overlay
+├── docs/                   # Screenshots the docs use
 ├── plans/                  # Design notes for work in progress
 ├── ui/                     # Frontend Vue 3 application (tree in ui/CLAUDE.md)
 ├── AUTHORIZATION.md        # Authorization and credential rules, long form
@@ -131,7 +134,7 @@ platform/
 Located at project root. Key sections:
 - `tenancy` - Multi-tenant settings (collections, invite expiry)
 - `nats` - NATS server URL, operator name, default limits. `nats.synadia` makes
-  Synadia Cloud the backend for the whole install (`docs/hosted-nats.md`)
+  Synadia Cloud the backend for the whole install (`hosted-nats.md` in platform-docs)
 - `nebula` - Nebula CA/network/host settings
 - `audit` - Audit logging configuration
 - `readiness` - `GET /api/ready` check interval and timeout

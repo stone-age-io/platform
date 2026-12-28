@@ -136,8 +136,8 @@ VictoriaLogs UI is at <http://localhost:9428/select/vmui/>.
 thing_celsius
 ```
 
-Eleven series: ten probes and both reefers. TP-005 adds its excursion every
-47 minutes.
+Eleven series: nine probes and both reefers. TP-005 adds a twelfth, its
+excursion, every 47 minutes.
 
 ```
 thing_celsius - thing_setpoint_c

@@ -19,8 +19,8 @@ npm run dev
 
 That serves the console on <http://localhost:5173> and proxies `/api`, `/_` and
 `/branding` to a PocketBase on `127.0.0.1:8090`, so you need the platform
-running next to it. The root `README.md` has the five first-run commands; after
-that it is one:
+running next to it. The root `README.md` says how to build it and run `init`
+once. After that it is one command:
 
 ```bash
 ./stone-age serve --nats
@@ -151,8 +151,8 @@ Then open `/dev/widgets` and look at it.
 
 ## Tests
 
-`npm test` runs Vitest in a node environment. The suite is pure logic, with five
-mounted components listed at the top of `vitest.config.ts`. That is a deliberate
+`npm test` runs Vitest in a node environment. The suite is pure logic, with a few
+mounted components, most of them listed at the top of `vitest.config.ts`. That is a deliberate
 shape, not a gap waiting to be filled:
 
 - **Prefer a pure test.** Mounting a component to check what it renders tests

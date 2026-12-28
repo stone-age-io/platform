@@ -25,42 +25,41 @@ The official web management console for the Stone Age Platform. A "Single Pane o
 ```text
 src/
 ├── components/
-│   ├── common/        # ConfirmDialog, DebugPanel, JsonViewer, ResponseModal, KeyboardShortcutsModal
-│   ├── dashboard/     # Visualizer shell (Grid, Sidebar, Tree, WidgetContainer, Add/Configure modals, VariableBar, GaugeZone/Threshold editors)
-│   │   └── config/    # Per-widget config panels (Button, Chart, Console, Gauge, Kv, KvTable, Map, Markdown, Publisher, Scanner, Slider, Stat, Status, StreamTable, Switch, Text)
+│   ├── common/        # Dialogs, QR labels, JSON viewer, keyboard shortcuts
+│   ├── dashboard/     # The Visualizer: grid, sidebar, widget modals, `widgets.ts`
+│   │   └── config/    # One config panel per widget type
 │   ├── layout/        # App shell (MainLayout, AppHeader, AppSidebar)
-│   ├── locations/     # LocationMapViz, LocationMapDrawer
-│   ├── map/           # FloorPlanMap (image-overlay indoor positioning)
-│   ├── nats/          # KvDashboard
-│   ├── things/        # SchemaBuilder (visual JSON Schema editor for a type's metadata_schema)
+│   ├── locations/     # The locations map
+│   ├── map/           # FloorPlanMap (indoor positions on an image)
+│   ├── nats/          # KvDashboard (the KV browser and the digital twin)
+│   ├── nebula/        # CA rotation
+│   ├── things/        # The metadata_schema editor and related parts
 │   ├── ui/            # Generic UI (BaseCard, ResponsiveList)
-│   └── widgets/       # Visualizer widget implementations
-│       └── map/       # Marker editors & detail panels for the MapWidget
-├── composables/       # Shared logic
-│   ├── useNatsKv.ts / useNatsKvWatcher.ts  # NATS KV read + reactive watch
-│   ├── useSubscriptionManager.ts           # Core NATS subscription lifecycles
-│   ├── useJetStreamManager.ts              # Stream / consumer ops
-│   ├── useLeafletMap.ts / useFloorPlan.ts
-│   ├── useWidgetOperations.ts / useWidgetForm.ts / useThresholds.ts / useSwitchState.ts
-│   ├── useKeyboardShortcuts.ts / useDesignTokens.ts
-│   ├── usePagination.ts / useValidation.ts / useConfirm.ts / useToast.ts
+│   └── widgets/       # Visualizer widgets
+│       └── map/       # Marker editors and detail panels for the map widget
+├── composables/       # Shared logic: NATS KV, JetStream, subscriptions, maps, lists
+├── router/            # Routes and the auth guard
 ├── stores/            # Pinia state
-│   ├── auth.ts        # PocketBase session, memberships, current org, NATS identity
-│   ├── nats.ts        # NATS WebSocket connection + status
-│   ├── dashboard.ts   # Dashboard layout, widgets, variables, kiosk mode
-│   ├── widgetData.ts  # Live KV values shared across widgets
-│   └── ui.ts          # Theme, sidebar, global UI
-├── types/             # TypeScript interfaces (synced with PB schema)
-└── views/             # Page definitions
+│   ├── auth.ts        # Session, memberships, current organization, the `can.*` map
+│   ├── branding.ts    # Operator branding
+│   ├── nats.ts        # NATS WebSocket connection and status
+│   ├── dashboard.ts   # Dashboard layout, widgets, variables
+│   ├── widgetData.ts  # Live values shared across widgets
+│   └── ui.ts          # Theme, sidebar, kiosk mode
+├── types/             # TypeScript interfaces (synced with the PocketBase schema)
+├── utils/             # Pure functions, most with a spec beside them
+└── views/             # Pages
+    ├── activity/      # The organization's activity feed
     ├── admin/         # Operator-only organization management
-    ├── audit/         # Audit log viewer (pb-audit)
+    ├── audit/         # Audit log (operators)
     ├── auth/          # Login, invitation acceptance
-    ├── dashboard/     # Visualizer (the home view; the `dashboard` role's only screen)
-    ├── locations/     # Locations + LocationTypes
-    ├── nats/          # Account, Users, Roles, Imports, Exports, Streams, KV Buckets
+    ├── dashboard/     # Visualizer (the home view)
+    ├── dev/           # Widget gallery, dev builds only
+    ├── locations/     # Locations, Location Types
+    ├── nats/          # Account, Users, Roles, Imports, Exports, Streams, KV Buckets, Services
     ├── nebula/        # CA, Networks, Hosts
-    ├── organization/  # Members, Invitations, Member detail
-    ├── settings/      # User profile & NATS connection config
+    ├── organization/  # Members, Invitations
+    ├── settings/      # User profile and NATS connection
     └── things/        # Things, Thing Types, Operations
 ```
 
@@ -71,8 +70,8 @@ src/
 ### 1. Multi-Tenancy & Context
 The application is fully multi-tenant.
 *   **Organization Switching:** Changing the organization in the sidebar updates the user's context in the backend.
-*   **Reactive Reloads:** A global event triggers all active views to reload data relevant to the selected organization.
-*   **Role Gates:** Route meta (`requiresAuth`, `requiresOperator`, `requiresRole`) drives navigation; super-users and operators get cross-org admin screens, owners/admins see org-scoped config, members see the Visualizer and their own Things/Locations, and `dashboard`-role users are boxed into the Visualizer and their own settings.
+*   **A switch remounts the page:** `MainLayout` keys its `<router-view>`, so the page starts again in the new organization. Do not add organization-change handling to a page.
+*   **Role Gates:** Route meta (`requiresAuth`, `requiresOperator`, `requiresCapability`) drives navigation. Operators get the cross-org screens, owners and admins the organization's configuration. Members create and edit its Things and Locations, and viewers read them. `dashboard` users get the Visualizer and their own settings.
 *   **Permissions:** The UI relies on backend API rules. We do not filter data for security in JS; we display what the API returns.
 
 ### 2. Infrastructure as Data
@@ -94,7 +93,7 @@ Things aren't just inventory records — they declare a messaging contract via t
 ### 4. Live State / Digital Twin
 We bridge the gap between **SQL Metadata** (PocketBase) and **Live State** (NATS JetStream).
 *   **Direct Connectivity:** The browser connects directly to the NATS cluster via WebSocket (`wss://`).
-*   **Hybrid Auth:** Connection URLs are stored in local storage; Credentials (`.creds`) are fetched securely from the PocketBase user record.
+*   **Connection:** The WebSocket URLs come from the server (`nats.websocket_urls`), unless this device overrides them in Settings. The `.creds` come from the NATS user linked to your membership.
 *   **Two buckets per org**, split by who owns the data — defined once in
     [`utils/twin.ts`](src/utils/twin.ts):
 
@@ -159,7 +158,7 @@ We bridge the gap between **SQL Metadata** (PocketBase) and **Live State** (NATS
 The Visualizer is the home view at `/`, and the only screen the `dashboard` role can reach. It is a per-user, per-org widget canvas backed by `stores/dashboard.ts`.
 
 *   **Grid Layout:** Draggable/resizable grid with a sidebar tree of saved dashboards (`DashboardSidebar`, `DashboardTree`, `DashboardGrid`).
-*   **Widgets:** `button`, `switch`, `slider`, `publisher`, `scanner` (camera / QR), `kv`, `kvtable`, `chart`, `gauge`, `stat`, `status`, `text`, `markdown`, `console`, `map` (geospatial + floorplan with dynamic marker panels), and `pocketbase` (live PB collection views).
+*   **Widgets (19):** `text`, `stat`, `gauge`, `status`, `chart`, `kv`, `kvtable`, `streamtable`, `image`, `button`, `buttonpad`, `switch`, `slider`, `publisher`, `markdown`, `map`, `floorplan`, `console` and `scanner` (camera / QR).
 *   **Configuration:** Each widget type has a dedicated config panel under `components/dashboard/config/` plus shared editors for gauge zones, thresholds, and map markers.
 *   **Variables:** Dashboards expose per-scope variables via `VariableBar` / `VariableEditorModal`, letting one layout parametrize subjects, topics, and bucket keys.
 *   **Kiosk & Shortcuts:** Full-screen kiosk mode, keyboard shortcuts (`useKeyboardShortcuts`), and a debug panel for inspecting NATS traffic and widget state.
@@ -174,8 +173,8 @@ A camera QR/barcode reader for validation and check-in workflows, usable on a ph
 *   **The verdict is advisory, not an authorization decision.** It is computed in the browser from a record the browser read, and the published `passed` is self-asserted by the scanning device. Anything that must actually *authorize* — opening a door, releasing an asset — has to decide server- or edge-side from the raw scanned value. For physical access that is [`access-control`](https://github.com/stone-age-io/access-control)'s `policy.Decide` at the controller.
 
 ### 7. QR Labels
-`components/common/QrLabelModal.vue` prints an operator-branded label from a
-thing or location detail view. Available only when the record has a `code` —
+`components/common/QrLabelModal.vue` prints labels from a thing or location detail
+view, or for a filtered list. Available only when the record has a `code` —
 the payload **is** the code.
 
 *   **The payload is the bare code.** No host, no organization, no kind token
@@ -213,15 +212,16 @@ the payload **is** the code.
     band across the centre for a UHF dipole's chip, with the artwork straddling
     it. It was removed: nothing in this platform encodes or reads an RFID tag and
     no field on a thing holds an EPC, so the band cost the 2″ × 1″ label a third
-    of its text column — 19.4 mm for brand, code and name — for media it cannot
+    of its text column — 19.4 mm for organization, code and name — for media it cannot
     use. A 2″ × 1″ UHF smart label barely exists anyway: a UHF dipole needs
     length, so that stock starts around 4″ × 2″, and 50 mm smart labels are
     HF/NFC and a different reader. If RFID lands here it comes back measured
     against a real inlay's datasheet, not a conservative guess.
 *   **The human-readable code is not decoration.** It is the path for the label
     that won't scan — greasy, scratched, or in a closet too dark to focus in.
-    The organization name is deliberately *not* printed: a tenant name beside a
-    device naming convention is free reconnaissance for anyone walking past.
+    The top line is the organization's code (its name if it has none), because a
+    Thing code is unique only within its organization. No operator brand and no
+    type is printed.
 
 The same labels are read back by the Scanner Widget above, and by the
 helpdesk's `/staff/scan`.
@@ -260,7 +260,7 @@ bundle rather than merely hidden.
 
 ### Type-check only
 ```bash
-vue-tsc
+npx vue-tsc
 ```
 
 ### Building for Production
@@ -275,10 +275,10 @@ This compiles the application into `../pb_public`. The Go binary embeds this dir
 
 To enable Live State and Visualizer live widgets:
 
-1.  **NATS Server:** Ensure your NATS server has WebSockets enabled in its config (`websocket { port: 9222 }`).
+1.  **NATS Server:** Run `stone-age serve --nats`, or a `nats-server` on the `nats.conf` that `nats export` writes. Both listen for browsers on port 9222. In a config of your own, use `websocket { port: 9222, no_tls: true }` or a `tls` block: nats-server refuses to start without one of them.
 2.  **User Settings:**
     *   Go to **Settings** in the UI.
-    *   Add your NATS WebSocket URL (e.g., `ws://localhost:9222`).
     *   Select your **Operational Identity** (links your web user to a NATS User/Creds file).
     *   Enable **Auto-connect**.
+    *   Add a URL only to override the server's default on this device, for example to reach a local leaf node.
 3.  **Live State:** Navigate to a Location or Thing with a valid `Code` to see the live KV dashboard, or drop live widgets onto a Visualizer dashboard.

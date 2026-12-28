@@ -9,7 +9,7 @@
 # Run this in its OWN rule-router process, authenticated into the IRONBRIDGE
 # NATS account:
 #
-#   rule-router --config config/rule-scheduler.yaml --rules demo/rules/ironbridge
+#   rule-router --config demo/rules/rule-router.yaml --rules demo/rules/ironbridge
 #
 # Ironbridge is the org the seed leaves UNMANAGED (`managed: false`), so unlike
 # Northwind and Galewind it exports nothing to the operator hub. Nothing in this
