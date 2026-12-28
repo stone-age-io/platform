@@ -78,9 +78,25 @@ is empty.
 - **Digital twin:** the console gives `twin` and `twin_desired` 256 MiB each.
 - **Streams and buckets you make in the console:** fill in **Max Bytes**. The form
   says so when it is missing.
-- **Other applications** (access-control, rule-router, helpdesk, services,
-  kiosk, the `stone` CLI) do not give their streams a size yet. Create those yourself, with a
-  size, before you start them on Synadia Cloud.
+- **The applications** ask for a size only when Synadia requires one: 256 MiB for
+  a stream, 64 MiB for a bucket. To use another size, create the stream yourself
+  before the first start, or change it later. They keep the size it has. This
+  needs helpdesk v0.5.0, services v0.8.0, kiosk v0.7.0 or rule-router v0.29.0.
+- **access-control v0.8.0 does not run on Synadia Cloud.** Making its streams
+  yourself does not help. Use the release after it.
+- **The `stone` CLI:** pass `--max-bytes`.
+
+Your plan also limits how many streams an account can have, and a bucket counts
+as one. The free plan allows 5:
+
+| | Streams and buckets |
+|---|---|
+| Digital twin | 2 |
+| access-control | 3 |
+| kiosk | 3 |
+| helpdesk | 2 |
+| watchdog (services) | 2 |
+| rule-router, with rules in KV | 1 |
 
 ## Deleting an organization
 

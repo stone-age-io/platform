@@ -2,7 +2,8 @@
 
 Status, 2026-12-27: **phases 0 to 3 are built and the live trial passed.**
 pb-nats v0.6.0 is released with its part. The platform's part is in
-v0.32.0. The other applications do not size their streams yet. The
+v0.32.0. The other applications size theirs too (kit `natsx.Sized`), released
+except for access-control, where it is on `main`. The
 container start script was run for both backends, and CI builds the image.
 
 ## Why
@@ -214,7 +215,7 @@ Synadia refuses a stream or bucket without max bytes. These create one:
 | rule-router | the rules bucket (`rule_kv_manager.go`) and `rule-cli` |
 | helpdesk | its streams (`streams.go`) |
 | services | the watchdog bucket (`store.go`) |
-| stone CLI | the twin buckets, which it can create too. Not checked yet |
+| stone CLI | only what you ask it to create. It has `--max-bytes`, so it needs nothing |
 | kiosk | its stream and buckets (`consumer.go`, `kvx.go`) |
 
 **Do not add a default size for everyone.** Several of these use
