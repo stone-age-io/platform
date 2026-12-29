@@ -101,9 +101,9 @@ Hosted refuses these with a clear error, and the console hides them:
 
 - Managed organizations (`helpdesk.>`), and any account export or import. These
   need Synadia's own export API and activation tokens.
-- Rotating, adding or removing an account signing key. **`rotate_keys` is the
-  first follow-up:** after a stolen database it is the only way to cut off a
-  copied signing key and still have a working organization.
+- Adding or removing an account signing key. (`rotate_keys` was refused too, and
+  was built on 2026-12-28: after a stolen database it is the only way to cut off
+  a copied signing key and still have a working organization.)
 - `nats export` and `serve --nats`. There is no server to configure.
 
 Not planned: auth callout, a change of backend on an existing install, and

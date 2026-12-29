@@ -11,6 +11,19 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+### Added
+
+- **Rotate an organization's signing key with Synadia Cloud.** "Rotate All" on
+  the NATS account page now works there too. Use it when a signing key may have
+  leaked: every credential in the organization stops working, and active users
+  get new ones. Adding or removing a single key still needs your own servers.
+
+### Changed
+
+- **A refused signing key change says why**, for example with Synadia's own
+  message, instead of "key operation failed".
+- pb-nats v0.7.0.
+
 ## [0.32.0] - 2026-12-27
 
 Synadia Cloud can run the NATS servers instead of you. **Nothing changes on an

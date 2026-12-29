@@ -7,7 +7,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	pbnats "github.com/skeeeon/pb-nats"
+	"ganigeorgiev.com/pocketbase/pocketbase/tools/router"
 )
 
 // NatsAccountRoutesOptions names the collections involved, so a deployment that
@@ -75,8 +75,10 @@ func RegisterNatsAccountRoutes(app *pocketbase.PocketBase, opts NatsAccountRoute
 			}
 
 			if err := re.App.Save(account); err != nil {
-				if errors.Is(err, pbnats.ErrNotSupportedHosted) {
-					return re.BadRequestError(err.Error(), nil)
+				// pb-nats says why it refused, for example with Synadia's own message.
+				var refused *router.ApiError
+				if errors.As(err, &refused) {
+					return refused
 				}
 				// pb-nats rejects removing the last signing key, among other things.
 				return re.BadRequestError("key operation failed", err)

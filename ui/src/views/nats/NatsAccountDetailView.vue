@@ -262,9 +262,10 @@ onMounted(() => {
             <template #header>
               <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
                 <h2 class="card-title">Security & Keys</h2>
-                <!-- Signing key changes are not supported with Synadia Cloud. -->
-                <div v-if="!natsStore.hosted" class="flex gap-2">
+                <!-- With Synadia Cloud, the keys can only be replaced. -->
+                <div class="flex gap-2">
                   <button
+                    v-if="!natsStore.hosted"
                     @click="addSigningKey"
                     class="btn btn-sm btn-outline btn-success"
                     :disabled="addingKey"
