@@ -22,7 +22,8 @@ and this file starts where the versioned releases do.
 
 - **A refused signing key change says why**, for example with Synadia's own
   message, instead of "key operation failed".
-- pb-nats v0.7.0.
+- pb-nats v0.7.0 and pb-nebula v0.9.0. pb-nebula now locks its own default API
+  rules; the platform has always set stricter ones, so access does not change.
 
 ## [0.32.0] - 2026-12-27
 
