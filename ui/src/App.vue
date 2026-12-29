@@ -85,7 +85,8 @@ watch(() => authStore.currentOrgId, async (orgId, prev) => {
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="TOAST_ICON_PATHS[t.type] ?? TOAST_ICON_PATHS.info" />
         </svg>
 
-        <span class="flex-1 text-sm break-words">{{ t.message }}</span>
+        <!-- daisyUI sets nowrap on .toast; `anywhere` also breaks a long URL. -->
+        <span class="flex-1 text-sm whitespace-normal [overflow-wrap:anywhere]">{{ t.message }}</span>
 
         <button
           class="btn btn-circle btn-ghost btn-xs"
