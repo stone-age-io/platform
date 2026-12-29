@@ -16,7 +16,7 @@
 # PLATFORM_SRC, STONE_CLI_SRC, RULE_ROUTER_SRC, ACCESS_CONTROL_SRC,
 # SERVICES_SRC, HELPDESK_SRC. See README.md.
 
-stone-age          release  v0.32.0   https://github.com/stone-age-io/platform/releases/download/v0.32.0/stone-age_0.32.0_linux_amd64.tar.gz                          sha256:a50410e19e0387417be82333a959a53858516f256a363a7c858b025d23a4e190
+stone-age          release  v0.33.0   https://github.com/stone-age-io/platform/releases/download/v0.33.0/stone-age_0.33.0_linux_amd64.tar.gz                          sha256:38e1d46902d79dd3e0891b713e320dbb1350573e70e41822df3de792b4166f5d
 stone              release  v0.14.1   https://github.com/stone-age-io/stone-cli/releases/download/v0.14.1/stone_0.14.1_linux_amd64.tar.gz                           sha256:88b1ef41fae33a1c87670aca8e005516e0d905f40ffc79999f4934c9b8a4c25a
 rule-router        release  v0.29.0   https://github.com/skeeeon/rule-router/releases/download/v0.29.0/rule-router_0.29.0_linux_amd64.tar.gz                        sha256:c0602d646ac26be55907523305ca9c9deafd967c857fad6f5808fc203f28563c
 accessd            release  v0.9.0    https://github.com/stone-age-io/access-control/releases/download/v0.9.0/accessd_0.9.0_linux_amd64.tar.gz                      sha256:a500666e7ad29f8d9b2e49e263f99a765ddc3db3858576eed066092464a50e0a
