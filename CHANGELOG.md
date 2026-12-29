@@ -11,6 +11,11 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-28
+
+An organization on Synadia Cloud can rotate its signing key, and long error
+messages in the console can be read. There is nothing to do on upgrade.
+
 ### Added
 
 - **Rotate an organization's signing key with Synadia Cloud.** "Rotate All" on
@@ -24,6 +29,11 @@ and this file starts where the versioned releases do.
   message, instead of "key operation failed".
 - pb-nats v0.7.0 and pb-nebula v0.9.0. pb-nebula now locks its own default API
   rules; the platform has always set stricter ones, so access does not change.
+
+### Fixed
+
+- **Long messages in the console wrap.** A message wider than the window ran off
+  its left edge, so the start of a long error could not be read.
 
 ## [0.32.0] - 2026-12-27
 
@@ -4127,7 +4137,8 @@ repository public. Each of these was reproduced before being fixed.
 - `scripts/test-authz.sh` grew from 135 to 147 checks, covering the membership
   lifecycle, the code uniqueness constraint, and the frozen leaf-node code.
 
-[Unreleased]: https://github.com/stone-age-io/platform/compare/v0.32.0...HEAD
+[Unreleased]: https://github.com/stone-age-io/platform/compare/v0.33.0...HEAD
+[0.33.0]: https://github.com/stone-age-io/platform/compare/v0.32.0...v0.33.0
 [0.32.0]: https://github.com/stone-age-io/platform/compare/v0.31.0...v0.32.0
 [0.31.0]: https://github.com/stone-age-io/platform/compare/v0.30.0...v0.31.0
 [0.30.0]: https://github.com/stone-age-io/platform/compare/v0.29.0...v0.30.0
