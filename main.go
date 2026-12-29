@@ -296,6 +296,7 @@ func main() {
 	// key GET /api/me/leaf-config serves as hub_domain: keep both on one key.
 	natsCommandOptions := pbnats.DefaultCommandOptions()
 	natsCommandOptions.AccountCollectionName = natsOptions.AccountCollectionName
+	natsCommandOptions.UserCollectionName = natsOptions.UserCollectionName
 	natsCommandOptions.EncryptionKey = natsOptions.EncryptionKey
 	natsCommandOptions.Synadia = natsOptions.Synadia
 	natsCommandOptions.DefaultLeafnodePort = 7422
