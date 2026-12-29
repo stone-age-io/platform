@@ -11,6 +11,23 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-28
+
+You can leave the platform and stay on Synadia Cloud: one command hands your
+NATS users over. There is nothing to do on upgrade.
+
+### Added
+
+- **`stone-age nats handover`: leave the platform and keep Synadia Cloud.** It
+  imports every active NATS user into its account at Synadia, with its secret
+  key, and the credentials your devices have keep working. It asks before it
+  sends the keys. A device that holds its own key cannot be handed over. Read
+  "Leaving the platform" in the hosted NATS guide first.
+
+### Changed
+
+- pb-nats v0.8.0.
+
 ## [0.33.0] - 2026-12-28
 
 An organization on Synadia Cloud can rotate its signing key, and long error
@@ -4137,7 +4154,8 @@ repository public. Each of these was reproduced before being fixed.
 - `scripts/test-authz.sh` grew from 135 to 147 checks, covering the membership
   lifecycle, the code uniqueness constraint, and the frozen leaf-node code.
 
-[Unreleased]: https://github.com/stone-age-io/platform/compare/v0.33.0...HEAD
+[Unreleased]: https://github.com/stone-age-io/platform/compare/v0.34.0...HEAD
+[0.34.0]: https://github.com/stone-age-io/platform/compare/v0.33.0...v0.34.0
 [0.33.0]: https://github.com/stone-age-io/platform/compare/v0.32.0...v0.33.0
 [0.32.0]: https://github.com/stone-age-io/platform/compare/v0.31.0...v0.32.0
 [0.31.0]: https://github.com/stone-age-io/platform/compare/v0.30.0...v0.31.0
