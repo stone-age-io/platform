@@ -11,6 +11,12 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-12-30
+
+The console's stream and bucket forms take sizes and ages with a unit, and can
+compress a stream. If a gateway uses the demo seed's `gateway` role, update the
+role: see Fixed. There is nothing else to do on upgrade.
+
 ### Added
 
 - **The stream form can compress a stream**, and does by default for a new one
