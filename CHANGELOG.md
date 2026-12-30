@@ -11,6 +11,34 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-30
+
+Deactivating a Nebula host now always reaches the other hosts, or is refused, and
+the audit log records addresses. **If you run behind a reverse proxy, set its
+header once after the upgrade: see Fixed.** There is nothing else to do.
+
+### Security
+
+- **A deactivated Nebula host could stay on the mesh with no error.** A host
+  config lists every revoked certificate under its CA. Once it passed 50,000
+  characters (about 650 certificates) it could not be saved, so the other hosts
+  never learned of a new revocation. There is now room for 1,000, and at that
+  point a deactivation is refused, with the reason in the server log. Rotating
+  the CA clears the list. If the list cannot be read, hosts keep the config they
+  have, instead of getting one with no revocations in it.
+
+### Fixed
+
+- **The audit log records the address of a request.** It was always `unknown`.
+  **Behind a reverse proxy, set the proxy's header** in the PocketBase dashboard
+  under Settings → Application → User IP proxy headers (`X-Forwarded-For` for
+  Caddy or nginx). Until then, records have the proxy's address. Set it only if
+  clients cannot reach the platform except through the proxy.
+
+### Changed
+
+- pb-nebula v0.10.0, pb-audit v0.4.0.
+
 ## [0.36.0] - 2026-12-30
 
 An edit to a large NATS role could look saved and never take effect. Search your
