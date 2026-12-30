@@ -201,8 +201,8 @@ github.com/sirupsen/logrus v1.4.2/go.mod h1:tLMulIdttU9McNUspp0xgXVQah82FyeX6Mwd
 github.com/sirupsen/logrus v1.6.0/go.mod h1:7uNnSEd1DgxDLC74fIahvMZmmYsHGZGEOFrfsX/uA88=
 github.com/skeeeon/pb-audit v0.3.1 h1:0MoU3pGvf7/XMkFjYxPXU6FyzPXZnMtBx4plPSy4Ljg=
 github.com/skeeeon/pb-audit v0.3.1/go.mod h1:hH5C/HvoT+ViQ9J+p8TpwUKE8xk3mjc8YN5QfirbKFQ=
-github.com/skeeeon/pb-nats v0.8.0 h1:z+uzCCbI653orniUYkVTdtjNvZi/2HgT5q7CRdUlKaM=
-github.com/skeeeon/pb-nats v0.8.0/go.mod h1:E9q0oIerre0pb0Z6IVz6esbMBtbux8kgNHIJuv/H3ZQ=
+github.com/skeeeon/pb-nats v0.9.0 h1:yIB/9WWyguxqbVYvH9mxaOK3bLz0TwQvNIU6JHZXfkY=
+github.com/skeeeon/pb-nats v0.9.0/go.mod h1:E9q0oIerre0pb0Z6IVz6esbMBtbux8kgNHIJuv/H3ZQ=
 github.com/skeeeon/pb-nebula v0.9.0 h1:L+Kvxy7pd3FijAHcvUv3qsrXL5C6XD7EL1fUspSkoso=
 github.com/skeeeon/pb-nebula v0.9.0/go.mod h1:GkFAXsrt1x9Yr1+oCOvap47TCvHr3eXDj6/cBFDa42c=
 github.com/slackhq/nebula v1.12.0 h1:MNiemg4HtLIwYuAvLFjHy7cVvRK4SMcvHFH/Jtg4p3I=

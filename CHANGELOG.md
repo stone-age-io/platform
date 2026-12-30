@@ -11,6 +11,24 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+### Fixed
+
+- **An edit to a large NATS role could be shown as saved and never take effect.**
+  When a role's users' credentials outgrew a 5,000-character column, the role
+  saved and its users kept their old permissions. **A grant removed in the same
+  edit went on working.** A new user on such a role got no credentials. A role is
+  now refused, with a message, when its credentials would pass 4,096 bytes (about
+  75 subjects of 30 characters). A role that is already larger can be made
+  smaller, but not larger.
+
+  To see if you had this, search the server log for `Must be no more than 5000
+  character(s)`. If it is there, save that role again after the upgrade.
+
+### Changed
+
+- pb-nats v0.9.0. `nats_users.jwt` and `creds_file` hold larger credentials, so a
+  user's own permissions fit on top of a role's.
+
 ## [0.35.0] - 2026-12-30
 
 The console's stream and bucket forms take sizes and ages with a unit, and can
