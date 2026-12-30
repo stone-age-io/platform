@@ -27,10 +27,11 @@ if [[ ${1:-} != --check ]]; then
 	cat >&2 <<EOF
 ==> starting ${#procs[@]} processes (Ctrl-C stops them all)
     console   http://$PLATFORM_HTTP   dana@northwind.example, marcus@ironbridge.example,
-                                    sofia@galewind.example, $ADMIN_EMAIL / $DEMO_PASSWORD
+                                    sofia@galewind.example / $DEMO_PASSWORD
+                                    $ADMIN_EMAIL / $ADMIN_PASSWORD
     accessd   http://$ACCESSD_HTTP   admin@local.dev / $DEMO_PASSWORD
     helpdesk  http://$HELPDESK_HTTP   $HD_ADMIN / $HD_PASSWORD
-    grafana   http://127.0.0.1:$GRAFANA_PORT   admin / $DEMO_PASSWORD
+    grafana   http://127.0.0.1:$GRAFANA_PORT   admin / $ADMIN_PASSWORD
 EOF
 	cd "$DEMO"
 	exec "$BIN/goreman" -f "$procfile" -set-ports=false start

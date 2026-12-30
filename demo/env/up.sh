@@ -158,7 +158,7 @@ platform() { (cd "$PLAT" && "$BIN/stone-age" --dir "$PLAT/pb_data" "$@"); }
 
 if [[ ! -f $STONE_AGE_NATS_EMBEDDED_CONFIG ]]; then
 	log "platform: init (admin $ADMIN_EMAIL, operator org MSP)"
-	STONE_AGE_BOOTSTRAP_PASSWORD=$DEMO_PASSWORD platform init --email "$ADMIN_EMAIL" --operator-org MSP \
+	STONE_AGE_BOOTSTRAP_PASSWORD=$ADMIN_PASSWORD platform init --email "$ADMIN_EMAIL" --operator-org MSP \
 		>>"$LOGS/up-platform.log" 2>&1 || die "init failed: see $LOGS/up-platform.log"
 fi
 if [[ ! -f $PLAT/.seeded ]]; then
@@ -180,12 +180,12 @@ wait_for "the platform on $PLATFORM_HTTP" 60 curl -fs "http://$PLATFORM_HTTP/api
 
 # ---------------------------------------------------------- organizations ----
 
-# owner_login <org> <owner email>: a stone context, demo-<org>, signed in as
+# owner_login <org> <owner email> [<password>]: a stone context, demo-<org>, signed in as
 # the org's owner.
 owner_login() {
-	local org=$1 email=$2 ctx=demo-$1
+	local org=$1 email=$2 password=${3:-$DEMO_PASSWORD} ctx=demo-$1
 	stone context create "$ctx" --url "http://$PLATFORM_HTTP" --nats-url "$NATS_SERVER" >/dev/null 2>&1 || true
-	printf '%s' "$DEMO_PASSWORD" | stone --context "$ctx" auth login --email "$email" --password-stdin >/dev/null
+	printf '%s' "$password" | stone --context "$ctx" auth login --email "$email" --password-stdin >/dev/null
 	stone --context "$ctx" org switch "$org" >/dev/null
 }
 
@@ -303,7 +303,7 @@ done
 # The operator org. Its owner is the init admin, and its account is where the
 # managed orgs' helpdesk.> export arrives, as helpdesk.<org>.> (feature 11).
 log "msp: the admin's console identity, the helpdesk contract and Thing"
-owner_login msp "$ADMIN_EMAIL"
+owner_login msp "$ADMIN_EMAIL" "$ADMIN_PASSWORD"
 {
 	echo "--- $(date -u +%FT%TZ) helpdesk contract and msp-console, in msp"
 	stone --context demo-msp apply --template "$HELPDESK_DIR/contract/"
@@ -373,8 +373,9 @@ date -u +%FT%TZ >"$DEMO/.up"
 log "done. Start it with: demo/env/run.sh"
 cat >&2 <<EOF
     console   http://$PLATFORM_HTTP   dana@northwind.example, marcus@ironbridge.example,
-                                    sofia@galewind.example, $ADMIN_EMAIL / $DEMO_PASSWORD
+                                    sofia@galewind.example / $DEMO_PASSWORD
+                                    $ADMIN_EMAIL / $ADMIN_PASSWORD
     accessd   http://$ACCESSD_HTTP   admin@local.dev / $DEMO_PASSWORD
     helpdesk  http://$HELPDESK_HTTP   $HD_ADMIN / $HD_PASSWORD
-    grafana   http://127.0.0.1:$GRAFANA_PORT   admin / $DEMO_PASSWORD
+    grafana   http://127.0.0.1:$GRAFANA_PORT   admin / $ADMIN_PASSWORD
 EOF

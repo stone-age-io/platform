@@ -28,6 +28,10 @@ Linux on amd64 only: a VM, a box over SSH, or WSL. It needs `curl`, `tar`,
 Every seeded login uses `demo1234`. So does the platform's admin,
 `admin@demo.local`, who owns System and the operator organization `MSP`.
 
+The scripts take other passwords from `DEMO_PASSWORD`, `ADMIN_PASSWORD` (the
+platform's admin and Grafana's) and `HD_PASSWORD`. They do not change a
+password: the seeds write the published ones, so change those in each app first.
+
 Everything listens on 127.0.0.1, because those passwords are public. From
 another machine, forward the ports:
 

@@ -20,6 +20,9 @@ MSP=$DEMO/orgs/msp
 
 # Every seeded login, and the init admin, use this password.
 DEMO_PASSWORD=${DEMO_PASSWORD:-demo1234}
+# The init admin (superuser and operator) and Grafana's admin. Set it apart from
+# DEMO_PASSWORD on a box where people are given a tenant's login.
+ADMIN_PASSWORD=${ADMIN_PASSWORD:-$DEMO_PASSWORD}
 ADMIN_EMAIL=admin@demo.local
 
 # Everything listens on loopback. The demo's passwords are public, so reach it
@@ -40,7 +43,7 @@ TENANTS="northwind:dana@northwind.example:console-dana ironbridge:marcus@ironbri
 
 # The helpdesk's seed has its own password, and its own staff. Maya is an
 # admin there, which creating a customer needs.
-HD_PASSWORD=demo12345
+HD_PASSWORD=${HD_PASSWORD:-demo12345}
 HD_ADMIN=maya@msp.example
 
 # The four controllers demo-seed creates as Things, and their sites.
