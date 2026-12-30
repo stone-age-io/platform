@@ -7,6 +7,8 @@ import { useJetStreamManager } from '@/composables/useJetStreamManager'
 import { useToast } from '@/composables/useToast'
 import type { KvBucketFormData } from '@/types/jetstream'
 import BaseCard from '@/components/ui/BaseCard.vue'
+import UnitInput from '@/components/common/UnitInput.vue'
+import { BYTE_UNITS, DURATION_UNITS } from '@/utils/units'
 
 const router = useRouter()
 const natsStore = useNatsStore()
@@ -20,9 +22,9 @@ const formData = ref<KvBucketFormData>({
   description: '',
   storage: 'file',
   history: '1',
-  maxBytes: '-1',
-  maxValueSize: '-1',
-  ttl: '0',
+  maxBytes: -1,
+  maxValueSize: -1,
+  ttl: 0,
   replicas: '1',
 })
 
@@ -116,19 +118,17 @@ async function handleSubmit() {
               </div>
               <div class="form-control">
                 <label class="label"><span class="label-text">Max Bytes</span></label>
-                <input v-model="formData.maxBytes" type="number" class="input input-bordered font-mono" />
-                <label v-if="natsStore.hosted" class="label"><span class="label-text-alt">Required with Synadia Cloud. 104857600 is 100 MiB. It counts against your plan even while empty.</span></label>
+                <UnitInput v-model="formData.maxBytes" label="Max bytes" :units="BYTE_UNITS" :none="-1" default-unit="MB" />
+                <label v-if="natsStore.hosted" class="label"><span class="label-text-alt">Required with Synadia Cloud. It counts against your plan even while empty.</span></label>
               </div>
               <div class="form-control">
                 <label class="label"><span class="label-text">Max Value Size</span></label>
-                <input v-model="formData.maxValueSize" type="number" class="input input-bordered font-mono" />
+                <UnitInput v-model="formData.maxValueSize" label="Max value size" :units="BYTE_UNITS" :none="-1" default-unit="KB" />
               </div>
               <div class="form-control">
                 <label class="label"><span class="label-text">TTL (Time to Live)</span></label>
-                <input v-model="formData.ttl" type="text" class="input input-bordered font-mono" placeholder="0 (no expiry)" />
-                <label class="label"><span class="label-text-alt">e.g. 30s, 5m, 24h, 7d. 0 = no expiry</span></label>
+                <UnitInput v-model="formData.ttl" label="TTL" :units="DURATION_UNITS" :none="0" default-unit="Days" placeholder="No expiry" />
               </div>
-              <p class="text-[10px] text-base-content/50 italic px-1">-1 = Unlimited, 0 = Default/None</p>
             </div>
           </BaseCard>
         </div>

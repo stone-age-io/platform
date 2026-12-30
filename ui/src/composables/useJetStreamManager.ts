@@ -1,4 +1,4 @@
-import { jetstreamManager } from '@nats-io/jetstream'
+import { jetstreamManager, StoreCompression } from '@nats-io/jetstream'
 import type { StreamInfo, ConsumerInfo, JetStreamAccountStats, PurgeOpts, PurgeResponse, StoredMsg } from '@nats-io/jetstream'
 import { Kvm, type KV, type KvStatus } from '@nats-io/kv'
 import { useNatsStore } from '@/stores/nats'
@@ -12,7 +12,6 @@ import type {
   JetStreamAccountSummary,
 } from '@/types/jetstream'
 import {
-  parseHumanDuration,
   NANOS_PER_MS,
   NANOS_PER_SEC,
   NANOS_PER_MIN,
@@ -22,9 +21,6 @@ import {
 import { streamErrorMessage } from '@/utils/maxBytes'
 
 // --- Duration helpers ---
-
-// parseHumanDuration lives in utils/duration.ts so the dashboard shares it.
-export { parseHumanDuration }
 
 /** Human-readable duration; negative means 'unlimited'. */
 export function formatNanos(nanos: number): string {
@@ -63,21 +59,6 @@ export function formatNanos(nanos: number): string {
   }
 
   return parts.join(' ') || '0'
-}
-
-/** The most compact single-unit form (e.g. '2h'), for re-editing in a form. */
-export function nanosToFormValue(nanos: number): string {
-  if (!nanos || nanos === 0) return '0'
-  if (nanos % NANOS_PER_DAY === 0) return `${nanos / NANOS_PER_DAY}d`
-  if (nanos % NANOS_PER_HOUR === 0) return `${nanos / NANOS_PER_HOUR}h`
-  if (nanos % NANOS_PER_MIN === 0) return `${nanos / NANOS_PER_MIN}m`
-  if (nanos % NANOS_PER_SEC === 0) return `${nanos / NANOS_PER_SEC}s`
-  return formatNanos(nanos)
-}
-
-export function millisToFormValue(ms: number): string {
-  if (!ms || ms === 0) return '0'
-  return nanosToFormValue(ms * NANOS_PER_MS)
 }
 
 // --- Stored message view (decoded, UI-friendly) ---
@@ -352,14 +333,9 @@ export function useJetStreamManager() {
         replicas: parseInt(formData.replicas) || 1,
       }
 
-      const maxBytes = parseInt(formData.maxBytes)
-      if (!isNaN(maxBytes) && maxBytes !== 0) opts.max_bytes = maxBytes
-
-      const maxValueSize = parseInt(formData.maxValueSize)
-      if (!isNaN(maxValueSize) && maxValueSize !== 0) opts.maxValueSize = maxValueSize
-
-      const ttlMs = parseHumanDuration(formData.ttl) / NANOS_PER_MS
-      if (ttlMs > 0) opts.ttl = ttlMs
+      if (formData.maxBytes > 0) opts.max_bytes = formData.maxBytes
+      if (formData.maxValueSize > 0) opts.maxValueSize = formData.maxValueSize
+      if (formData.ttl > 0) opts.ttl = formData.ttl / NANOS_PER_MS
 
       const kv = await kvm.create(formData.name, opts)
       toast.success(`KV bucket "${formData.name}" created`)
@@ -425,7 +401,7 @@ export function useJetStreamManager() {
       storage: status.storage,
       history: status.history,
       maxBytes: status.max_bytes,
-      ttl: status.ttl,
+      ttl: status.ttl * NANOS_PER_MS,
       replicas: status.replicas,
       values: status.values,
       bytes: status.size,
@@ -447,15 +423,16 @@ export function useJetStreamManager() {
       retention: fd.retention as any,
       storage: fd.storage as any,
       max_msgs: parseInt(fd.maxMsgs) || -1,
-      max_bytes: parseInt(fd.maxBytes) || -1,
-      max_msg_size: parseInt(fd.maxMsgSize) || -1,
-      max_age: parseHumanDuration(fd.maxAge),
+      max_bytes: fd.maxBytes,
+      max_msg_size: fd.maxMsgSize,
+      max_age: fd.maxAge,
       max_consumers: parseInt(fd.maxConsumers) || -1,
       max_msgs_per_subject: parseInt(fd.maxMsgsPerSubject) || -1,
       num_replicas: parseInt(fd.numReplicas) || 1,
       discard: fd.discard as any,
-      duplicate_window: parseHumanDuration(fd.duplicateWindow),
+      duplicate_window: fd.duplicateWindow,
       allow_direct: fd.allowDirect,
+      compression: fd.compress && fd.storage === 'file' ? StoreCompression.S2 : StoreCompression.None,
     }
   }
 
@@ -464,15 +441,16 @@ export function useJetStreamManager() {
       description: fd.description || undefined,
       subjects: parseSubjects(fd.subjects),
       max_msgs: parseInt(fd.maxMsgs) || -1,
-      max_bytes: parseInt(fd.maxBytes) || -1,
-      max_msg_size: parseInt(fd.maxMsgSize) || -1,
-      max_age: parseHumanDuration(fd.maxAge),
+      max_bytes: fd.maxBytes,
+      max_msg_size: fd.maxMsgSize,
+      max_age: fd.maxAge,
       max_consumers: parseInt(fd.maxConsumers) || -1,
       max_msgs_per_subject: parseInt(fd.maxMsgsPerSubject) || -1,
       num_replicas: parseInt(fd.numReplicas) || 1,
       discard: fd.discard as any,
-      duplicate_window: parseHumanDuration(fd.duplicateWindow),
+      duplicate_window: fd.duplicateWindow,
       allow_direct: fd.allowDirect,
+      compression: fd.compress && fd.storage === 'file' ? StoreCompression.S2 : StoreCompression.None,
     }
   }
 
@@ -493,9 +471,6 @@ export function useJetStreamManager() {
     getKvBucketStatus,
     createKvBucket,
     deleteKvBucket,
-    parseHumanDuration,
     formatNanos,
-    nanosToFormValue,
-    millisToFormValue,
   }
 }

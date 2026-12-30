@@ -14,7 +14,7 @@ export function needsMaxBytes(err: unknown): boolean {
 /** The server's message, or what to do about it when a size is missing. */
 export function streamErrorMessage(err: any): string {
   return needsMaxBytes(err)
-    ? 'This NATS account needs a maximum size. Set Max Bytes, for example 104857600 (100 MiB).'
+    ? 'This NATS account needs a maximum size. Set Max Bytes, for example 100 MB.'
     : err.message
 }
 

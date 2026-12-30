@@ -20,15 +20,16 @@ export interface StreamFormData {
   retention: 'limits' | 'interest' | 'workqueue'
   storage: 'file' | 'memory'
   maxMsgs: string
-  maxBytes: string
-  maxMsgSize: string
-  maxAge: string             // human-readable: "24h", "7d"
+  maxBytes: number           // -1 = unlimited
+  maxMsgSize: number         // -1 = unlimited
+  maxAge: number             // nanoseconds, 0 = unlimited
   maxConsumers: string
   maxMsgsPerSubject: string
   numReplicas: string
   discard: 'old' | 'new'
-  duplicateWindow: string    // human-readable: "2m"
+  duplicateWindow: number    // nanoseconds, 0 = the server's default
   allowDirect: boolean
+  compress: boolean          // S2, file storage only
 }
 
 /** Consumer summary for stream detail sub-table */
@@ -68,9 +69,9 @@ export interface KvBucketFormData {
   description: string
   storage: 'file' | 'memory'
   history: string
-  maxBytes: string
-  maxValueSize: string
-  ttl: string            // human-readable: "24h", "7d", "0" = no TTL
+  maxBytes: number       // -1 = unlimited
+  maxValueSize: number   // -1 = unlimited
+  ttl: number            // nanoseconds, 0 = no TTL
   replicas: string
 }
 

@@ -259,6 +259,10 @@ useEscapeKey(() => !!selectedMessage.value, () => { selectedMessage.value = null
                   <dt class="text-sm font-medium text-base-content/70">Allow Direct</dt>
                   <dd class="mt-1 text-sm">{{ streamInfo.config.allow_direct ? 'Yes' : 'No' }}</dd>
                 </div>
+                <div>
+                  <dt class="text-sm font-medium text-base-content/70">Compressed</dt>
+                  <dd class="mt-1 text-sm">{{ streamInfo.config.compression === 's2' ? 'Yes' : 'No' }}</dd>
+                </div>
               </div>
               <div>
                 <dt class="text-sm font-medium text-base-content/70">Created</dt>

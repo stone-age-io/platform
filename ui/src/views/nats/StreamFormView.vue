@@ -3,10 +3,13 @@ import { RadioTower } from '@lucide/vue'
 import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useNatsStore } from '@/stores/nats'
-import { useJetStreamManager, nanosToFormValue } from '@/composables/useJetStreamManager'
+import { useJetStreamManager } from '@/composables/useJetStreamManager'
 import { useToast } from '@/composables/useToast'
 import type { StreamFormData } from '@/types/jetstream'
 import BaseCard from '@/components/ui/BaseCard.vue'
+import UnitInput from '@/components/common/UnitInput.vue'
+import { NANOS_PER_MIN } from '@/utils/duration'
+import { BYTE_UNITS, DURATION_UNITS } from '@/utils/units'
 
 const router = useRouter()
 const route = useRoute()
@@ -25,15 +28,16 @@ const formData = ref<StreamFormData>({
   retention: 'limits',
   storage: 'file',
   maxMsgs: '-1',
-  maxBytes: '-1',
-  maxMsgSize: '-1',
-  maxAge: '0',
+  maxBytes: -1,
+  maxMsgSize: -1,
+  maxAge: 0,
   maxConsumers: '-1',
   maxMsgsPerSubject: '-1',
   numReplicas: '1',
   discard: 'old',
-  duplicateWindow: '2m',
+  duplicateWindow: 2 * NANOS_PER_MIN,
   allowDirect: true,
+  compress: true,
 })
 
 async function loadStream() {
@@ -49,15 +53,16 @@ async function loadStream() {
       retention: c.retention as any,
       storage: c.storage as any,
       maxMsgs: String(c.max_msgs),
-      maxBytes: String(c.max_bytes),
-      maxMsgSize: String(c.max_msg_size),
-      maxAge: nanosToFormValue(c.max_age),
+      maxBytes: c.max_bytes,
+      maxMsgSize: c.max_msg_size,
+      maxAge: c.max_age,
       maxConsumers: String(c.max_consumers),
       maxMsgsPerSubject: String(c.max_msgs_per_subject),
       numReplicas: String(c.num_replicas),
       discard: c.discard as any,
-      duplicateWindow: nanosToFormValue(c.duplicate_window),
+      duplicateWindow: c.duplicate_window,
       allowDirect: c.allow_direct,
+      compress: c.compression === 's2',
     }
   } catch {
     router.push('/nats/streams')
@@ -178,6 +183,15 @@ onMounted(() => { if (isEdit.value) loadStream() })
                 <label class="label"><span class="label-text">Replicas</span></label>
                 <input v-model="formData.numReplicas" type="number" min="1" max="5" class="input input-bordered font-mono" />
               </div>
+              <div v-if="formData.storage === 'file'" class="form-control">
+                <label class="label cursor-pointer justify-start gap-4">
+                  <input v-model="formData.compress" type="checkbox" class="checkbox checkbox-primary" />
+                  <span class="label-text">
+                    <span class="font-medium">Compress</span>
+                    <span class="block text-xs text-base-content/60 mt-1">Uses less disk on the server. Limits still count the uncompressed size.</span>
+                  </span>
+                </label>
+              </div>
               <div class="form-control">
                 <label class="label cursor-pointer justify-start gap-4">
                   <input v-model="formData.allowDirect" type="checkbox" class="checkbox checkbox-primary" />
@@ -201,12 +215,12 @@ onMounted(() => { if (isEdit.value) loadStream() })
               </div>
               <div class="form-control">
                 <label class="label"><span class="label-text">Max Bytes</span></label>
-                <input v-model="formData.maxBytes" type="number" class="input input-bordered font-mono" />
-                <label v-if="natsStore.hosted" class="label"><span class="label-text-alt">Required with Synadia Cloud. 104857600 is 100 MiB. It counts against your plan even while empty.</span></label>
+                <UnitInput v-model="formData.maxBytes" label="Max bytes" :units="BYTE_UNITS" :none="-1" default-unit="MB" />
+                <label v-if="natsStore.hosted" class="label"><span class="label-text-alt">Required with Synadia Cloud. It counts against your plan even while empty.</span></label>
               </div>
               <div class="form-control">
                 <label class="label"><span class="label-text">Max Message Size</span></label>
-                <input v-model="formData.maxMsgSize" type="number" class="input input-bordered font-mono" />
+                <UnitInput v-model="formData.maxMsgSize" label="Max message size" :units="BYTE_UNITS" :none="-1" default-unit="KB" />
               </div>
               <div class="form-control">
                 <label class="label"><span class="label-text">Max Messages Per Subject</span></label>
@@ -218,15 +232,14 @@ onMounted(() => { if (isEdit.value) loadStream() })
               </div>
               <div class="form-control">
                 <label class="label"><span class="label-text">Max Age</span></label>
-                <input v-model="formData.maxAge" type="text" class="input input-bordered font-mono" placeholder="0 (unlimited)" />
-                <label class="label"><span class="label-text-alt">e.g. 30s, 5m, 24h, 7d</span></label>
+                <UnitInput v-model="formData.maxAge" label="Max age" :units="DURATION_UNITS" :none="0" default-unit="Days" />
+                <label class="label"><span class="label-text-alt">With a size and an age, whichever is reached first applies</span></label>
               </div>
               <div class="form-control">
                 <label class="label"><span class="label-text">Duplicate Window</span></label>
-                <input v-model="formData.duplicateWindow" type="text" class="input input-bordered font-mono" placeholder="2m" />
-                <label class="label"><span class="label-text-alt">e.g. 2m, 5m</span></label>
+                <UnitInput v-model="formData.duplicateWindow" label="Duplicate window" :units="DURATION_UNITS" :none="0" default-unit="Minutes" placeholder="Server default" />
               </div>
-              <p class="text-[10px] text-base-content/50 italic px-1">-1 = Unlimited, 0 = Default/None</p>
+              <p class="text-[10px] text-base-content/50 italic px-1">-1 = Unlimited</p>
             </div>
           </BaseCard>
         </div>

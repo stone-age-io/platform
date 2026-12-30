@@ -11,6 +11,22 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+### Added
+
+- **The stream form can compress a stream**, and does by default for a new one
+  on file storage. It saves disk on the server. An organization's storage limit
+  still counts the uncompressed size. An existing stream stays as it is until
+  you tick the box.
+- **Sizes and ages take a number and a unit** in the stream and bucket forms, in
+  place of a byte count and a typed duration.
+
+### Fixed
+
+- **A Max Age or TTL of `1mo` meant one minute, and `1w` meant no limit.** The
+  forms no longer take typed durations. A dashboard's time window now takes
+  weeks, and refuses a unit it does not know.
+- The bucket list showed a TTL a million times too short.
+
 ### Changed
 
 - **Built on kit v0.5.0** (from v0.3.0). The generator for Thing and Location

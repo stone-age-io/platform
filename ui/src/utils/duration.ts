@@ -6,44 +6,30 @@ export const NANOS_PER_MIN = 60 * NANOS_PER_SEC
 export const NANOS_PER_HOUR = 60 * NANOS_PER_MIN
 export const NANOS_PER_DAY = 24 * NANOS_PER_HOUR
 
-/**
- * Parse a duration to nanoseconds. A plain number is read as nanoseconds
- * (stream config convention).
- */
-export function parseHumanDuration(str: string): number {
-  if (!str || str === '0') return 0
-  const trimmed = str.trim()
-
-  if (/^\d+$/.test(trimmed)) return parseInt(trimmed, 10)
-
-  let total = 0
-  // Two-letter units first: in an alternation `m` would otherwise win over `ms`.
-  const regex = /(\d+(?:\.\d+)?)\s*(ms|us|ns|d|h|m|s)/gi
-  let match
-  while ((match = regex.exec(trimmed)) !== null) {
-    const val = parseFloat(match[1])
-    switch (match[2].toLowerCase()) {
-      case 'd': total += val * NANOS_PER_DAY; break
-      case 'h': total += val * NANOS_PER_HOUR; break
-      case 'm': total += val * NANOS_PER_MIN; break
-      case 's': total += val * NANOS_PER_SEC; break
-      case 'ms': total += val * NANOS_PER_MS; break
-      case 'us': total += val * 1_000; break
-      case 'ns': total += val; break
-    }
-  }
-  return Math.round(total)
-}
+const UNIT_NANOS: [RegExp, number][] = [
+  [/^(ms|millis(econds?)?)$/, NANOS_PER_MS],
+  [/^(s|secs?|seconds?)$/, NANOS_PER_SEC],
+  [/^(m|mins?|minutes?)$/, NANOS_PER_MIN],
+  [/^(h|hrs?|hours?)$/, NANOS_PER_HOUR],
+  [/^(d|days?)$/, NANOS_PER_DAY],
+  [/^(w|weeks?)$/, 7 * NANOS_PER_DAY],
+]
 
 /**
- * Parse a dashboard duration ("10m", "1h30m") to milliseconds, or null for
- * empty or unparseable input so each caller picks its own fallback. A plain
- * number is rejected: parseHumanDuration would read it as nanoseconds.
+ * Parse a dashboard duration ("10m", "1h30m", "2 weeks") to milliseconds, or
+ * null when it is empty, zero, or has any part this does not know, so each
+ * caller picks its own fallback. It never guesses: "1mo" is not one minute, and
+ * a number with no unit is not a duration.
  */
 export function parseDurationMs(str: string | undefined | null): number | null {
-  if (!str) return null
-  const trimmed = str.trim()
-  if (!trimmed || /^\d+$/.test(trimmed)) return null
-  const ms = parseHumanDuration(trimmed) / NANOS_PER_MS
-  return ms > 0 ? ms : null
+  const s = (str ?? '').trim().toLowerCase()
+  if (!/^(\d+(\.\d+)?\s*[a-z]+\s*)+$/.test(s)) return null
+
+  let nanos = 0
+  for (const [, amount, name] of s.matchAll(/(\d+(?:\.\d+)?)\s*([a-z]+)/g)) {
+    const unit = UNIT_NANOS.find(([re]) => re.test(name))
+    if (!unit) return null
+    nanos += parseFloat(amount) * unit[1]
+  }
+  return nanos > 0 ? Math.round(nanos) / NANOS_PER_MS : null
 }
