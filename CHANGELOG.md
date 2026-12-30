@@ -11,6 +11,12 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-30
+
+An edit to a large NATS role could look saved and never take effect. Search your
+server log for `Must be no more than 5000 character(s)`: if it is there, save
+that role again after the upgrade. There is nothing else to do.
+
 ### Fixed
 
 - **An edit to a large NATS role could be shown as saved and never take effect.**
