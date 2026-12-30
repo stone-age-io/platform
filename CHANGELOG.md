@@ -26,6 +26,14 @@ and this file starts where the versioned releases do.
   forms no longer take typed durations. A dashboard's time window now takes
   weeks, and refuses a unit it does not know.
 - The bucket list showed a TTL a million times too short.
+- **The demo seed's `gateway` role blocked KV sync and edge streams.** With it,
+  the Agent's `sync:` buckets (`twin` and `twin_desired` included) did not cross
+  the leaf, and a hub stream could not source from a stream on the leaf. It now
+  also carries `$JS.*.API.>`, `$JSC.R.>`, `$JS.S.>` and `$JS.FC.>` on publish,
+  and `$JSC.R.>`, `$JS.M.>` and `$JS.FC.>` on subscribe. Re-running `demo-seed`
+  updates an existing install's role. A connected gateway picks it up only after
+  its agent re-fetches the leaf config and reconnects. Roles you wrote yourself
+  are not touched.
 
 ### Changed
 

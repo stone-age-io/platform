@@ -104,6 +104,10 @@ The numbers match the feature index in the root `CLAUDE.md`.
       connected leaf only when the agent re-fetches its leaf config and
       reconnects, because the permission travels in the user JWT the leaf
       presented. Changing the role and waiting is not enough.
+    - **KV sync and hub streams that source from a leaf need more than the API
+      subject**: replies, delivery and flow control each have their own
+      (`TestGatewayRoleCarriesJetStreamAcrossTheLeaf`). Without `$JS.FC.>` a
+      small test passes and a large catch-up stalls.
     - **Tenant roles carry no `$SYS` publish deny.** The account boundary already
       blocks the operator-wide endpoints, and a DENY beats an ALLOW, so a deny
       kills account monitoring with a bare timeout

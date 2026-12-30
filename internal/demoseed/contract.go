@@ -638,7 +638,18 @@ var roleTemplates = []roleFixture{
 		// Not on `device`: a gateway runs the edge services that own buckets, and
 		// `device` has no JetStream access, so `$KV.>` alone would be half a
 		// permission.
-		Publish: with(append(append([]string{}, deviceKinds...), gatewayKinds...), "acc.>", "kiosk.>", "agents.>", "_INBOX.>", "$JS.API.>", "$KV.>"),
+		//
+		// The rest is what a stream needs to cross the leaf, in both directions
+		// (TestGatewayRoleCarriesJetStreamAcrossTheLeaf). A missing one is
+		// silent: the mirror or source exists and receives nothing.
+		//
+		//	A leaf bucket mirrors the hub (`sync.mirrors`): publish `$JS.*.API.>`
+		//	and `$JS.FC.>`, subscribe `$JSC.R.>` and `$JS.M.>`.
+		//	The agent relays to a hub bucket (`sync.relays`): publish `$JS.*.API.>`.
+		//	A hub stream sources from the leaf: publish `$JSC.R.>` and `$JS.S.>`,
+		//	subscribe `$JS.*.API.>` and `$JS.FC.>`.
+		Publish: with(append(append([]string{}, deviceKinds...), gatewayKinds...), "acc.>", "kiosk.>", "agents.>", "_INBOX.>", "$JS.API.>", "$KV.>",
+			"$JS.*.API.>", "$JSC.R.>", "$JS.S.>", "$JS.FC.>"),
 		// `$JS.*.API.>` lets the hub reach the leaf's own JetStream, whose
 		// domain is the Thing's code, as `stone js pull --domain <code>` does
 		// through `$JS.<code>.API.>`. The gateway credential is the
@@ -659,7 +670,8 @@ var roleTemplates = []roleFixture{
 		// The same filter is why the device kinds are here: a command sent at
 		// the hub to a reefer behind the leaf crosses only if the uplink may
 		// subscribe to `reefer-unit.>`.
-		Subscribe:        with(append(append([]string{}, deviceKinds...), gatewayKinds...), "acc.>", "kiosk.>", "agents.>", "_INBOX.>", "$SRV.>", "$JS.*.API.>"),
+		Subscribe: with(append(append([]string{}, deviceKinds...), gatewayKinds...), "acc.>", "kiosk.>", "agents.>", "_INBOX.>", "$SRV.>",
+			"$JS.*.API.>", "$JSC.R.>", "$JS.M.>", "$JS.FC.>"),
 		MaxSubscriptions: 512, MaxPayload: 4194304},
 
 	{Name: "application",
