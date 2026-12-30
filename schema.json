@@ -850,7 +850,7 @@
         "autogeneratePattern": "",
         "hidden": false,
         "id": "text2056385908",
-        "max": 50000,
+        "max": 200000,
         "min": 0,
         "name": "config_yaml",
         "pattern": "",
