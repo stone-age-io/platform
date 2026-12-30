@@ -11,6 +11,12 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+### Changed
+
+- **Built on kit v0.5.0** (from v0.3.0). The generator for Thing and Location
+  codes moved there, so the applications can use it for people (ADR 0013 in
+  platform-docs). Codes look the same, and there is nothing to do on upgrade.
+
 ## [0.34.0] - 2026-12-28
 
 You can leave the platform and stay on Synadia Cloud: one command hands your

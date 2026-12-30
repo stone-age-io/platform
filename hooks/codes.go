@@ -1,11 +1,9 @@
 package hooks
 
 import (
-	"crypto/rand"
 	"database/sql"
 	"errors"
 	"fmt"
-	"math/big"
 	"regexp"
 	"strings"
 
@@ -14,6 +12,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
+	"github.com/stone-age-io/kit/codes"
 	"github.com/stone-age-io/kit/subjects"
 )
 
@@ -22,12 +21,10 @@ import (
 // A generated code is `PFX-XXX-XXX`, or `XXX-XXX` when the record's type has no
 // prefix: short, random, chunked, from an alphabet without look-alikes.
 //
-// Random because a sparse space is a free check digit: a typo almost always
-// matches nothing, where a sequential code's typo lands on the neighbouring
-// device.
-//
-// This is the only generator. Do not add a TypeScript copy: a code is frozen and
-// printed, so drift would be permanent. A client wanting a code leaves it blank.
+// The generator is the kit's codes.New, which the applications use for a
+// person's code (ADR 0013). It is the only one. Do not add a TypeScript copy: a
+// code is frozen and printed, so drift would be permanent. A client wanting a
+// code leaves it blank.
 
 const (
 	thingsCollection          = "things"
@@ -35,14 +32,6 @@ const (
 	thingTypesCollection      = "thing_types"
 	locationTypesCollection   = "location_types"
 	thingOperationsCollection = "thing_type_operations"
-)
-
-// codeLetters and codeDigits are A-Z and 0-9 without 0 O 1 I 2 Z: 23 letters
-// and 7 digits, 30 symbols in all.
-const (
-	codeLetters = "ABCDEFGHJKLMNPQRSTUVWXY"
-	codeDigits  = "3456789"
-	codeSymbols = codeLetters + codeDigits
 )
 
 // TypePrefixPattern mirrors the `pattern` on thing_types.prefix and
@@ -71,10 +60,6 @@ func ReservedCodeError(what, code string) error {
 	return nil
 }
 
-// codeAttempts bounds the collision retry. A second attempt is already rare;
-// the bound makes a bug fail loudly instead of looping.
-const codeAttempts = 8
-
 // codeKind names the pair of collections behind one kind of code.
 type codeKind struct {
 	collection     string
@@ -85,44 +70,6 @@ type codeKind struct {
 var codeKinds = []codeKind{
 	{thingsCollection, thingTypesCollection, "Thing"},
 	{locationsCollection, locationTypesCollection, "Location"},
-}
-
-// GenerateCode returns a fresh code under prefix, or a bare `XXX-XXX` when
-// prefix is empty. It does not check for collisions; NewUniqueCode does.
-func GenerateCode(prefix string) (string, error) {
-	first, err := codeChunk()
-	if err != nil {
-		return "", err
-	}
-	second, err := codeChunk()
-	if err != nil {
-		return "", err
-	}
-	code := first + "-" + second
-	if prefix != "" {
-		code = prefix + "-" + code
-	}
-	return code, nil
-}
-
-// codeChunk draws three symbols until the chunk holds at least one letter and
-// one digit, so it never spells a word. About half of all draws qualify.
-func codeChunk() (string, error) {
-	n := big.NewInt(int64(len(codeSymbols)))
-	for {
-		var b [3]byte
-		for i := range b {
-			v, err := rand.Int(rand.Reader, n)
-			if err != nil {
-				return "", err
-			}
-			b[i] = codeSymbols[v.Int64()]
-		}
-		chunk := string(b[:])
-		if strings.ContainsAny(chunk, codeLetters) && strings.ContainsAny(chunk, codeDigits) {
-			return chunk, nil
-		}
-	}
 }
 
 // codeInUse reports whether any Thing or Location in the organization already
@@ -148,20 +95,9 @@ func codeInUse(app core.App, orgID, code string) (bool, error) {
 // organization holds. POST /api/org/things calls it because it builds the
 // synthetic email and NATS username from the code before saving anything.
 func NewUniqueCode(app core.App, orgID, prefix string) (string, error) {
-	for range codeAttempts {
-		code, err := GenerateCode(prefix)
-		if err != nil {
-			return "", err
-		}
-		taken, err := codeInUse(app, orgID, code)
-		if err != nil {
-			return "", err
-		}
-		if !taken {
-			return code, nil
-		}
-	}
-	return "", fmt.Errorf("no free code under prefix %q after %d attempts", prefix, codeAttempts)
+	return codes.New(prefix, func(code string) (bool, error) {
+		return codeInUse(app, orgID, code)
+	})
 }
 
 // typePrefix returns the prefix of the type record typeID, scoped to orgID. A

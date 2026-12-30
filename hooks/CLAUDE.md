@@ -225,8 +225,9 @@ The numbers match the feature index in the root `CLAUDE.md`.
 
 16b. **Thing and Location codes** (ADR 0003, `codes.go`).
     - **A blank code is generated on create**: `PFX-XXX-XXX` under the type's
-      prefix, or `XXX-XXX`, from 30 symbols with `crypto/rand`. Random so a typo
-      lands on "not found", not a neighbour. Typed codes are kept as typed.
+      prefix, or `XXX-XXX`, from the kit's `codes.New`, which the applications
+      use for people too (ADR 0013). Random so a typo lands on "not found", not
+      a neighbour. Typed codes are kept as typed.
     - `POST /api/org/things` generates its own with the same `NewUniqueCode`,
       because the email and NATS username are built from it.
     - **No client-side generator**, and no way to get a code before its record
