@@ -232,8 +232,9 @@
 # rather than a limit: a cycle every second for three lines fills the console
 # widget faster than anyone can read it.
 #
-# `part` and `operator` are drawn with `{@random.choice(...)}`, which is what
-# gives a table on this subject more than one distinct row.
+# `part` and `user_code` are drawn with `{@random.choice(...)}`, which is what
+# gives a table on this subject more than one distinct row. `user_code` is the
+# person at the line, by code and never by badge (ADR 0013).
 # -----------------------------------------------------------------------------
 - trigger:
     schedule:
@@ -245,7 +246,7 @@
       mode: core
       headers:
         Nats-Msg-Id: "{@uuid7()}"
-      payload: '{"ts":"{@timestamp()}","seconds":{@random.float(39.4,46.2,1)},"good":true,"part":"{@random.choice(IB-4471-A,IB-4471-C,IB-5518-A)}","operator":"BADGE-{@random.choice(1180,1191,1207)}"}'
+      payload: '{"ts":"{@timestamp()}","seconds":{@random.float(39.4,46.2,1)},"good":true,"part":"{@random.choice(IB-4471-A,IB-4471-C,IB-5518-A)}","user_code":"{@random.choice(K4R-9TD,7HM-C3X,PW6-4AE)}"}'
 
 - trigger:
     schedule:
@@ -257,7 +258,7 @@
       mode: core
       headers:
         Nats-Msg-Id: "{@uuid7()}"
-      payload: '{"ts":"{@timestamp()}","seconds":{@random.float(54.8,62.7,1)},"good":true,"part":"{@random.choice(IB-4471-B,IB-5518-B)}","operator":"BADGE-{@random.choice(1204,1216)}"}'
+      payload: '{"ts":"{@timestamp()}","seconds":{@random.float(54.8,62.7,1)},"good":true,"part":"{@random.choice(IB-4471-B,IB-5518-B)}","user_code":"{@random.choice(9FJ-N5K,T3B-8QG)}"}'
 
 - trigger:
     schedule:
@@ -269,7 +270,7 @@
       mode: core
       headers:
         Nats-Msg-Id: "{@uuid7()}"
-      payload: '{"ts":"{@timestamp()}","seconds":{@random.float(86.1,97.9,1)},"good":true,"part":"{@random.choice(IB-4471-FA,IB-5518-FA)}","operator":"BADGE-{@random.choice(1219,1228)}"}'
+      payload: '{"ts":"{@timestamp()}","seconds":{@random.float(86.1,97.9,1)},"good":true,"part":"{@random.choice(IB-4471-FA,IB-5518-FA)}","user_code":"{@random.choice(D7Y-K4M,5XA-R9H)}"}'
 
 # A scrapped part every 13 minutes on Line B — the `good: false` cycles are the
 # quality term in OEE, and a demo where every cycle passes has nothing to
@@ -290,7 +291,7 @@
       mode: core
       headers:
         Nats-Msg-Id: "{@uuid7()}"
-      payload: '{"ts":"{@timestamp()}","seconds":{@random.float(58.2,68.4,1)},"good":false,"part":"{@random.choice(IB-4471-B,IB-5518-B)}","operator":"BADGE-{@random.choice(1204,1216)}"}'
+      payload: '{"ts":"{@timestamp()}","seconds":{@random.float(58.2,68.4,1)},"good":false,"part":"{@random.choice(IB-4471-B,IB-5518-B)}","user_code":"{@random.choice(9FJ-N5K,T3B-8QG)}"}'
 
 # -----------------------------------------------------------------------------
 # HEARTBEATS — the operation every device type here declares and none used to send
@@ -571,7 +572,7 @@
       reply: true
   action:
     respond:
-      payload: '{"ts":"{@timestamp()}","thing":"LC-LINE-A","plc":"Rockwell CompactLogix 5380","rack_slot":"1/0","uptime":{@random.int(2592000,2592200)},"mode":"run","scan_ms":{@random.int(8,14)},"io_ok":true,"faults":[],"cycles_today":{@random.int(310,430)}}'
+      payload: '{"ts":"{@timestamp()}","code":"LC-LINE-A","plc":"Rockwell CompactLogix 5380","rack_slot":"1/0","uptime":{@random.int(2592000,2592200)},"mode":"run","scan_ms":{@random.int(8,14)},"io_ok":true,"faults":[],"cycles_today":{@random.int(310,430)}}'
 
 - trigger:
     nats:
@@ -579,7 +580,7 @@
       reply: true
   action:
     respond:
-      payload: '{"ts":"{@timestamp()}","thing":"LC-LINE-B","plc":"Rockwell CompactLogix 5380","rack_slot":"1/0","uptime":{@random.int(2592000,2592200)},"mode":"run","scan_ms":{@random.int(9,16)},"io_ok":true,"faults":[],"cycles_today":{@random.int(280,395)}}'
+      payload: '{"ts":"{@timestamp()}","code":"LC-LINE-B","plc":"Rockwell CompactLogix 5380","rack_slot":"1/0","uptime":{@random.int(2592000,2592200)},"mode":"run","scan_ms":{@random.int(9,16)},"io_ok":true,"faults":[],"cycles_today":{@random.int(280,395)}}'
 
 # Line C is in changeover, which is why its reply carries no cycle count worth
 # reading and a `mode` that differs from the other two. Ask all three in a row
@@ -590,7 +591,7 @@
       reply: true
   action:
     respond:
-      payload: '{"ts":"{@timestamp()}","thing":"LC-LINE-C","plc":"Siemens S7-1500","rack_slot":"0/1","uptime":{@random.int(1814400,1814600)},"mode":"changeover","scan_ms":{@random.int(11,19)},"io_ok":true,"faults":[],"cycles_today":0}'
+      payload: '{"ts":"{@timestamp()}","code":"LC-LINE-C","plc":"Siemens S7-1500","rack_slot":"0/1","uptime":{@random.int(1814400,1814600)},"mode":"changeover","scan_ms":{@random.int(11,19)},"io_ok":true,"faults":[],"cycles_today":0}'
 
 - trigger:
     nats:
@@ -598,7 +599,7 @@
       reply: true
   action:
     respond:
-      payload: '{"ts":"{@timestamp()}","thing":"GW-PIT-01","version":"0.4.0","uptime":{@random.int(5184000,5184200)},"load":{@random.float(0.15,0.72,2)},"wan":"up","wan_type":"fibre","leaf":"connected","leaf_lag_s":{@random.int(0,2)},"disk_free_pct":{@random.int(38,59)},"oee_pipeline":"running","clients":{@random.int(12,18)}}'
+      payload: '{"ts":"{@timestamp()}","code":"GW-PIT-01","version":"0.4.0","uptime":{@random.int(5184000,5184200)},"load":{@random.float(0.15,0.72,2)},"wan":"up","wan_type":"fibre","leaf":"connected","leaf_lag_s":{@random.int(0,2)},"disk_free_pct":{@random.int(38,59)},"oee_pipeline":"running","clients":{@random.int(12,18)}}'
 
 # MES-CONN-01 declares `publish` and `request` and no `reply`, so it is not a
 # responder and nothing here answers for it. See the note at the end of the

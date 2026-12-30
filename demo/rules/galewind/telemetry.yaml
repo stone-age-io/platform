@@ -451,7 +451,7 @@
       reply: true
   action:
     respond:
-      payload: '{"ts":"{@timestamp()}","thing":"TC-114","make":"Vestas","model":"V112-3.0","scada_id":"N1-114","rated_kw":2800,"uptime":{@random.int(4320000,4320200)},"curtail_percent":100,"rotor_rpm":{@random.float(9.2,14.6,1)},"nacelle_deg":{@random.int(188,244)},"gearbox_c":{@random.float(58.4,71.2,1)},"alarms":[]}'
+      payload: '{"ts":"{@timestamp()}","code":"TC-114","make":"Vestas","model":"V112-3.0","scada_id":"N1-114","rated_kw":2800,"uptime":{@random.int(4320000,4320200)},"curtail_percent":100,"rotor_rpm":{@random.float(9.2,14.6,1)},"nacelle_deg":{@random.int(188,244)},"gearbox_c":{@random.float(58.4,71.2,1)},"alarms":[]}'
 
 - trigger:
     nats:
@@ -459,7 +459,7 @@
       reply: true
   action:
     respond:
-      payload: '{"ts":"{@timestamp()}","thing":"TC-118","make":"Vestas","model":"V112-3.0","scada_id":"N1-118","rated_kw":2800,"uptime":{@random.int(3888000,3888200)},"curtail_percent":100,"rotor_rpm":{@random.float(8.8,14.1,1)},"nacelle_deg":{@random.int(181,239)},"gearbox_c":{@random.float(60.1,73.8,1)},"alarms":[]}'
+      payload: '{"ts":"{@timestamp()}","code":"TC-118","make":"Vestas","model":"V112-3.0","scada_id":"N1-118","rated_kw":2800,"uptime":{@random.int(3888000,3888200)},"curtail_percent":100,"rotor_rpm":{@random.float(8.8,14.1,1)},"nacelle_deg":{@random.int(181,239)},"gearbox_c":{@random.float(60.1,73.8,1)},"alarms":[]}'
 
 - trigger:
     nats:
@@ -467,7 +467,7 @@
       reply: true
   action:
     respond:
-      payload: '{"ts":"{@timestamp()}","thing":"TC-207","make":"Nordex","model":"N133-3.6","scada_id":"S2-207","rated_kw":3200,"uptime":{@random.int(1555200,1555400)},"curtail_percent":100,"rotor_rpm":{@random.float(7.4,12.9,1)},"nacelle_deg":{@random.int(203,261)},"gearbox_c":{@random.float(55.7,68.9,1)},"alarms":[]}'
+      payload: '{"ts":"{@timestamp()}","code":"TC-207","make":"Nordex","model":"N133-3.6","scada_id":"S2-207","rated_kw":3200,"uptime":{@random.int(1555200,1555400)},"curtail_percent":100,"rotor_rpm":{@random.float(7.4,12.9,1)},"nacelle_deg":{@random.int(203,261)},"gearbox_c":{@random.float(55.7,68.9,1)},"alarms":[]}'
 
 # TC-211 IS ABSENT ON PURPOSE and it is the most useful rule in this section —
 # the one that is not written. The seed marks it inactive (gearbox replacement),
@@ -490,7 +490,7 @@
       reply: true
   action:
     respond:
-      payload: '{"ts":"{@timestamp()}","thing":"GW-N1-01","version":"0.4.0","uptime":{@random.int(1814400,1814600)},"load":{@random.float(0.12,0.68,2)},"wan":"cellular","rssi_dbm":{@random.int(-97,-71)},"apn":"iot.galewind","leaf":"connected","leaf_lag_s":{@random.int(0,6)},"disk_free_pct":{@random.int(44,66)},"clients":{@random.int(11,17)}}'
+      payload: '{"ts":"{@timestamp()}","code":"GW-N1-01","version":"0.4.0","uptime":{@random.int(1814400,1814600)},"load":{@random.float(0.12,0.68,2)},"wan":"cellular","rssi_dbm":{@random.int(-97,-71)},"apn":"iot.galewind","leaf":"connected","leaf_lag_s":{@random.int(0,6)},"disk_free_pct":{@random.int(44,66)},"clients":{@random.int(11,17)}}'
 
 - trigger:
     nats:
@@ -498,7 +498,7 @@
       reply: true
   action:
     respond:
-      payload: '{"ts":"{@timestamp()}","thing":"GW-S2-01","version":"0.4.0","uptime":{@random.int(1209600,1209800)},"load":{@random.float(0.08,0.54,2)},"wan":"cellular","rssi_dbm":{@random.int(-101,-78)},"apn":"iot.galewind","leaf":"connected","leaf_lag_s":{@random.int(0,9)},"disk_free_pct":{@random.int(51,73)},"clients":{@random.int(8,13)}}'
+      payload: '{"ts":"{@timestamp()}","code":"GW-S2-01","version":"0.4.0","uptime":{@random.int(1209600,1209800)},"load":{@random.float(0.08,0.54,2)},"wan":"cellular","rssi_dbm":{@random.int(-101,-78)},"apn":"iot.galewind","leaf":"connected","leaf_lag_s":{@random.int(0,9)},"disk_free_pct":{@random.int(51,73)},"clients":{@random.int(8,13)}}'
 
 # SCADA-BR-01 declares `request_forecast`, not a reply, so nothing here answers
 # for it — and a scheduler cannot play the requesting half of request/reply. The

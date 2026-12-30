@@ -677,7 +677,7 @@
       reply: true
   action:
     respond:
-      payload: '{"ts":"{@timestamp()}","thing":"REEFER-1180","firmware":"3.4.1","uptime":{@random.int(432000,432200)},"engine_hrs":{@random.int(14820,14823)},"setpoint_c":-18.0,"supply_c":{@random.float(-20.4,-19.2,1)},"return_c":{@random.float(-19.3,-18.4,1)},"defrost":"{@random.choice(idle,pending)}","fuel_percent":{@random.int(58,74)},"alarms":[],"requested_by":"{requested_by}"}'
+      payload: '{"ts":"{@timestamp()}","code":"REEFER-1180","firmware":"3.4.1","uptime":{@random.int(432000,432200)},"engine_hrs":{@random.int(14820,14823)},"setpoint_c":-18.0,"supply_c":{@random.float(-20.4,-19.2,1)},"return_c":{@random.float(-19.3,-18.4,1)},"defrost":"{@random.choice(idle,pending)}","fuel_percent":{@random.int(58,74)},"alarms":[],"requested_by":"{requested_by}"}'
 
 - trigger:
     nats:
@@ -685,7 +685,7 @@
       reply: true
   action:
     respond:
-      payload: '{"ts":"{@timestamp()}","thing":"REEFER-1184","firmware":"3.4.1","uptime":{@random.int(259100,259300)},"engine_hrs":{@random.int(9310,9313)},"setpoint_c":2.0,"supply_c":{@random.float(0.4,1.6,1)},"return_c":{@random.float(1.4,2.6,1)},"defrost":"{@random.choice(idle,pending)}","fuel_percent":{@random.int(40,55)},"alarms":[],"requested_by":"{requested_by}"}'
+      payload: '{"ts":"{@timestamp()}","code":"REEFER-1184","firmware":"3.4.1","uptime":{@random.int(259100,259300)},"engine_hrs":{@random.int(9310,9313)},"setpoint_c":2.0,"supply_c":{@random.float(0.4,1.6,1)},"return_c":{@random.float(1.4,2.6,1)},"defrost":"{@random.choice(idle,pending)}","fuel_percent":{@random.int(40,55)},"alarms":[],"requested_by":"{requested_by}"}'
 
 # The gateways answer on `edge-gateway.{thing}.cmd.diag`, and what they report
 # is the box rather than the cargo: leaf-node link, disk, connected clients.
@@ -698,7 +698,7 @@
       reply: true
   action:
     respond:
-      payload: '{"ts":"{@timestamp()}","thing":"GW-KC-01","version":"0.4.0","uptime":{@random.int(2419200,2419400)},"load":{@random.float(0.10,0.85,2)},"wan":"up","wan_type":"fibre","leaf":"connected","leaf_lag_s":{@random.int(0,2)},"disk_free_pct":{@random.int(41,63)},"clients":{@random.int(28,34)},"rules":34}'
+      payload: '{"ts":"{@timestamp()}","code":"GW-KC-01","version":"0.4.0","uptime":{@random.int(2419200,2419400)},"load":{@random.float(0.10,0.85,2)},"wan":"up","wan_type":"fibre","leaf":"connected","leaf_lag_s":{@random.int(0,2)},"disk_free_pct":{@random.int(41,63)},"clients":{@random.int(28,34)},"rules":34}'
 
 - trigger:
     nats:
@@ -706,7 +706,7 @@
       reply: true
   action:
     respond:
-      payload: '{"ts":"{@timestamp()}","thing":"GW-SGF-01","version":"0.4.0","uptime":{@random.int(1209600,1209800)},"load":{@random.float(0.05,0.60,2)},"wan":"up","wan_type":"cable","leaf":"connected","leaf_lag_s":{@random.int(0,3)},"disk_free_pct":{@random.int(55,71)},"clients":{@random.int(9,14)}}'
+      payload: '{"ts":"{@timestamp()}","code":"GW-SGF-01","version":"0.4.0","uptime":{@random.int(1209600,1209800)},"load":{@random.float(0.05,0.60,2)},"wan":"up","wan_type":"cable","leaf":"connected","leaf_lag_s":{@random.int(0,3)},"disk_free_pct":{@random.int(55,71)},"clients":{@random.int(9,14)}}'
 
 # WHAT IS DELIBERATELY NOT HERE: `request_inventory` on WMS-CONN-01. A `request`
 # capability is the mirror image of a `reply` — the thing PUBLISHES on the
