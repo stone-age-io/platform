@@ -248,8 +248,7 @@ func main() {
 	validateEncryptionKey(nebulaOptions.EncryptionKey, "nebula.encryption_key")
 
 	auditOptions := pbaudit.DefaultOptions()
-	// audit.log_console is the legacy spelling, still honoured.
-	auditOptions.LogToConsole = viper.GetBool("audit.log_to_console") || viper.GetBool("audit.log_console")
+	auditOptions.LogToConsole = viper.GetBool("audit.log_to_console")
 
 	// Never audit the root operator: its seed signs every JWT on the platform,
 	// and hidden fields are the primary defence. The activity feed is derived

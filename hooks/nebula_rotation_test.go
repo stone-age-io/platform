@@ -165,7 +165,6 @@ func TestMintedHostCertificateIsNotStale(t *testing.T) {
 	network.Set("cidr_range", cidr)
 	network.Set("ca_id", ca.Id)
 	network.Set("organization", ca.GetString("organization"))
-	network.Set("active", true)
 	if err := app.Save(network); err != nil {
 		t.Fatal(err)
 	}

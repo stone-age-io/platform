@@ -617,7 +617,6 @@ func (s *seeder) seedNetworks() error {
 				r.Set("description", n.Description)
 				r.Set("cidr_range", byOrg[n.Org].NebulaCIDR)
 				r.Set("ca_id", s.cas[n.Org])
-				r.Set("active", true)
 			})
 		if err != nil {
 			return err

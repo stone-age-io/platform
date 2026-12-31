@@ -108,13 +108,7 @@ onMounted(() => {
           </ul>
         </div>
         <div class="flex flex-col sm:flex-row justify-between items-start gap-4">
-          <div class="flex items-center gap-3">
-            <h1 class="text-3xl font-bold break-words">{{ network.name }}</h1>
-            <div class="flex items-center gap-1.5 px-3 py-1 bg-base-200 rounded-full">
-              <span class="w-2 h-2 rounded-full" :class="network.active ? 'bg-success' : 'bg-error'"></span>
-              <span class="text-xs font-medium">{{ network.active ? 'Active' : 'Inactive' }}</span>
-            </div>
-          </div>
+          <h1 class="text-3xl font-bold break-words">{{ network.name }}</h1>
           <div class="flex gap-2 w-full sm:w-auto">
             <router-link :to="`/nebula/networks/${network.id}/edit`" class="btn btn-primary flex-1 sm:flex-initial">
               Edit

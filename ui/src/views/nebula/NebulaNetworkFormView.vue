@@ -22,7 +22,6 @@ const formData = ref({
   description: '',
   cidr_range: '',
   ca_id: '',
-  active: true,
 })
 
 const cas = ref<NebulaCA[]>([])
@@ -69,7 +68,6 @@ async function loadNetwork() {
       description: network.description || '',
       cidr_range: network.cidr_range,
       ca_id: network.ca_id,
-      active: network.active ?? true,
     }
   } catch (err: any) {
     toast.error('Failed to load network')
@@ -87,7 +85,6 @@ async function handleSubmit() {
       name: formData.value.name,
       description: formData.value.description || null,
       ca_id: formData.value.ca_id,
-      active: formData.value.active,
     }
     
     if (isEdit.value) {
@@ -166,24 +163,6 @@ onMounted(() => {
                   placeholder="Optional description"
                 ></textarea>
               </div>
-            </div>
-          </BaseCard>
-
-          <BaseCard title="Status">
-            <div class="form-control">
-              <label class="label cursor-pointer justify-start gap-4">
-                <input 
-                  v-model="formData.active"
-                  type="checkbox" 
-                  class="toggle toggle-success"
-                />
-                <span class="label-text">
-                  <span class="font-medium">Active Status</span>
-                  <span class="block text-sm text-base-content/70">
-                    Enable or disable this network overlay
-                  </span>
-                </span>
-              </label>
             </div>
           </BaseCard>
         </div>

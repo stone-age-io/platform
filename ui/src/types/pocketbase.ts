@@ -266,7 +266,6 @@ export interface NebulaNetwork extends BaseRecord {
   name: string
   description?: string
   cidr_range: string
-  active?: boolean
   ca_id: string
   organization?: string
 }

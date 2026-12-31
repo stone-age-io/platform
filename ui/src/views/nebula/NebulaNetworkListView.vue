@@ -11,7 +11,6 @@ import type { Column } from '@/components/ui/ResponsiveList.vue'
 import BaseCard from '@/components/ui/BaseCard.vue'
 import ResponsiveList from '@/components/ui/ResponsiveList.vue'
 import ListPager from '@/components/ui/ListPager.vue'
-import StatusBadge from '@/components/common/StatusBadge.vue'
 
 const router = useRouter()
 
@@ -67,13 +66,6 @@ const columns: Column<NebulaNetwork>[] = [
     sortable: 'ca_id.name',
     label: 'Certificate Authority',
     mobileLabel: 'CA',
-  },
-  {
-    key: 'active',
-    width: '7rem',
-    label: 'Status',
-    mobileLabel: 'Status',
-    format: (value) => value ? 'Active' : 'Inactive',
   },
   {
     key: 'created',
@@ -191,14 +183,6 @@ onMounted(() => {
         
         <template #cell-cidr_range="{ item }">
           <code class="text-sm">{{ item.cidr_range }}</code>
-        </template>
-        
-        <template #cell-active="{ item }">
-          <StatusBadge :active="item.active" />
-        </template>
-        
-        <template #card-active="{ item }">
-          <StatusBadge :active="item.active" />
         </template>
         
         <template #actions="{ item }">

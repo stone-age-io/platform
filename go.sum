@@ -203,8 +203,8 @@ github.com/skeeeon/pb-audit v0.4.0 h1:U54p/NJEpzakSQ6gH4iIdqPII2+eZhyeGVl0A62A1D
 github.com/skeeeon/pb-audit v0.4.0/go.mod h1:hH5C/HvoT+ViQ9J+p8TpwUKE8xk3mjc8YN5QfirbKFQ=
 github.com/skeeeon/pb-nats v0.9.0 h1:yIB/9WWyguxqbVYvH9mxaOK3bLz0TwQvNIU6JHZXfkY=
 github.com/skeeeon/pb-nats v0.9.0/go.mod h1:E9q0oIerre0pb0Z6IVz6esbMBtbux8kgNHIJuv/H3ZQ=
-github.com/skeeeon/pb-nebula v0.10.0 h1:y+g2C8/K89S6Itn5ANYscU9ku61m8+BN+Ytl87NbrZA=
-github.com/skeeeon/pb-nebula v0.10.0/go.mod h1:GkFAXsrt1x9Yr1+oCOvap47TCvHr3eXDj6/cBFDa42c=
+github.com/skeeeon/pb-nebula v0.11.0 h1:bQqHMeFcoLDBDP0Crc73HWa5V88PbghmQwMl2X8CYTQ=
+github.com/skeeeon/pb-nebula v0.11.0/go.mod h1:GkFAXsrt1x9Yr1+oCOvap47TCvHr3eXDj6/cBFDa42c=
 github.com/slackhq/nebula v1.12.0 h1:MNiemg4HtLIwYuAvLFjHy7cVvRK4SMcvHFH/Jtg4p3I=
 github.com/slackhq/nebula v1.12.0/go.mod h1:n6vFhyPXPWkNNv9dBnVsQtq/Wh+U2gZgVc2vmnOfuWM=
 github.com/spf13/afero v1.15.0 h1:b/YBCLWAJdFWJTN9cLhiXXcD7mzKn9Dm86dNnfyQw1I=

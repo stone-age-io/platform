@@ -11,6 +11,17 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+**There is nothing to do, unless your config says `audit.log_console`.**
+
+### Removed
+
+- **The Active switch on a Nebula network.** It said "Enable or disable this
+  network overlay" and did nothing: the hosts of an inactive network kept
+  working. To take a host off the mesh, deactivate the host. The upgrade drops
+  `nebula_networks.active`.
+- **`audit.log_console`.** Use `audit.log_to_console`. The old name is now
+  ignored.
+
 ## [0.37.0] - 2026-12-30
 
 Deactivating a Nebula host now always reaches the other hosts, or is refused, and

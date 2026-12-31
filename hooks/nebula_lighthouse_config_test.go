@@ -39,7 +39,6 @@ func TestLighthouseAddressColumnsReachTheGeneratedConfig(t *testing.T) {
 	network.Set("cidr_range", "10.43.0.0/16")
 	network.Set("ca_id", ca.Id)
 	network.Set("organization", org)
-	network.Set("active", true)
 	if err := app.Save(network); err != nil {
 		t.Fatal(err)
 	}

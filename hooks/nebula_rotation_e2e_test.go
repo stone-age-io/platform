@@ -175,7 +175,7 @@ func TestCARotationKeepsALiveMeshTogether(t *testing.T) {
 			t.Fatalf("%s: provisioning should have created a Nebula CA: %v", name, err)
 		}
 		network := newRec("nebula_networks", org, map[string]any{
-			"name": slug + "-net", "cidr_range": cidr, "active": true, "ca_id": ca.Id,
+			"name": slug + "-net", "cidr_range": cidr, "ca_id": ca.Id,
 		})
 		return site{org: org, ca: ca, network: network}
 	}
