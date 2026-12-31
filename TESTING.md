@@ -41,7 +41,7 @@ behind the Go and script suites, and the traps in them.
 
 ## `e2e/`
 
-- `go test -tags e2e -count=1 ./e2e/` — **~2min. Builds the binary, runs
+- `go test -tags e2e -count=1 ./e2e/` — **~4min. Builds the binary, runs
   `init` and `serve --nats`, and asks the real NATS server and Nebula's own
   config loader whether what the platform issued works.** The build tag keeps
   it out of `go test ./...`. `E2E_KEEP=1` keeps the temp dir and server log.
@@ -51,7 +51,13 @@ behind the Go and script suites, and the traps in them.
   v0.5.0, its tests fail on exactly those two.
 - **Add a test here when a bug gets past the unit tests**, and not before. A
   test for a bug that has not happened is maintenance with no evidence behind
-  it.
+  it. The one exception is a promise nothing else checks: the upgrade test.
+- **`TestUpgradeFromTheFloor` downloads the v0.21.0 release**, uses it, and
+  starts this build on its data. It fails when a record or a value is lost, when
+  the schema or a rule differs from a fresh install, or when an old credential
+  stops working. If you meant to change or drop a field, add it to
+  `changedByUpgrade` and say so in the CHANGELOG. It needs the network, and
+  takes about 95 s.
 - **Wait with `eventually`, never `time.Sleep`.** pb-nats publishes after a 3s
   debounce, and in the first ~30s after a start it holds every publish until
   its queue ticker, which is why `connect` waits 45s. Where the bug is

@@ -192,7 +192,8 @@ jobs:
       # Builds the binary, runs init and serve --nats, and asks the real NATS
       # server and Nebula's own config loader whether what the platform issued
       # works. v0.19.1 fixed two bugs every other step here passed: no issued
-      # Nebula host could start, and a member could undo a suspension. ~2 min,
+      # Nebula host could start, and a member could undo a suspension. It also
+      # upgrades a used v0.21.0 install, the floor for all of 1.x. ~4 min,
       # about 30s of it pb-nats's startup delay (plans/e2e-suite.md).
       - name: End-to-end
         run: go test -tags e2e -count=1 ./e2e/

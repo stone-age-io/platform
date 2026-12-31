@@ -81,21 +81,26 @@ type Platform struct {
 }
 
 func startPlatform(work string) (*Platform, error) {
-	p := &Platform{
-		Dir:     work,
-		bin:     filepath.Join(work, "stone-age"+exeSuffix()), // .exe on Windows (see exeSuffix)
-		logPath: filepath.Join(work, "server.log"),
-	}
-
-	build := exec.Command("go", "build", "-o", p.bin, ".")
+	bin := filepath.Join(work, "stone-age"+exeSuffix()) // .exe on Windows (see exeSuffix)
+	build := exec.Command("go", "build", "-o", bin, ".")
 	build.Dir = ".."
 	if out, err := build.CombinedOutput(); err != nil {
 		return nil, fmt.Errorf("go build: %v\n%s", err, out)
 	}
-
 	ports, err := freePorts(4)
 	if err != nil {
 		return nil, err
+	}
+	return servePlatform(bin, work, ports)
+}
+
+// servePlatform serves bin on the data in work, and runs `init` first when
+// there is none. seed is extra commands to run after init.
+func servePlatform(bin, work string, ports []int, seed ...[]string) (*Platform, error) {
+	p := &Platform{
+		Dir:     work,
+		bin:     bin,
+		logPath: filepath.Join(work, filepath.Base(bin)+".log"),
 	}
 	httpPort, natsPort, wsPort, leafPort := ports[0], ports[1], ports[2], ports[3]
 	p.API = fmt.Sprintf("http://127.0.0.1:%d/api", httpPort)
@@ -113,18 +118,25 @@ func startPlatform(work string) (*Platform, error) {
 	)
 	dirFlag := "--dir=" + filepath.Join(work, "pb_data")
 
-	// The first-run path a customer takes.
-	if err := p.run(env, dirFlag, "init", "--email", suEmail, "--operator-org", "E2E Operator"); err != nil {
-		return nil, err
-	}
-	// init always exports the default ports, so export again onto free ones.
-	// Same operator and account JWTs; only the listeners in nats.conf change.
-	if err := p.run(env, dirFlag, "nats", "export", "--output", natsDir,
-		"--port", fmt.Sprint(natsPort),
-		"--websocket-port", fmt.Sprint(wsPort),
-		"--leafnode-port", fmt.Sprint(leafPort),
-	); err != nil {
-		return nil, err
+	if _, err := os.Stat(filepath.Join(work, "pb_data")); os.IsNotExist(err) {
+		// The first-run path a customer takes.
+		if err := p.run(env, dirFlag, "init", "--email", suEmail, "--operator-org", "E2E Operator"); err != nil {
+			return nil, err
+		}
+		// init always exports the default ports, so export again onto free ones.
+		// Same operator and account JWTs; only the listeners in nats.conf change.
+		if err := p.run(env, dirFlag, "nats", "export", "--output", natsDir,
+			"--port", fmt.Sprint(natsPort),
+			"--websocket-port", fmt.Sprint(wsPort),
+			"--leafnode-port", fmt.Sprint(leafPort),
+		); err != nil {
+			return nil, err
+		}
+		for _, args := range seed {
+			if err := p.run(env, append([]string{dirFlag}, args...)...); err != nil {
+				return nil, err
+			}
+		}
 	}
 
 	logFile, err := os.Create(p.logPath)
@@ -136,7 +148,9 @@ func startPlatform(work string) (*Platform, error) {
 	p.cmd.Env = env
 	p.cmd.Stdout = logFile
 	p.cmd.Stderr = logFile
-	if err := p.cmd.Start(); err != nil {
+	err = p.cmd.Start()
+	logFile.Close() // the process has its own handle, and Windows cannot delete an open file
+	if err != nil {
 		return nil, err
 	}
 
