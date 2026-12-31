@@ -11,6 +11,8 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-31
+
 **There is nothing to do.** To go back to an older version later, first give an
 email to each NATS user and Nebula host that has none: the older version refuses
 to save one without it.
