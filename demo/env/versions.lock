@@ -16,9 +16,9 @@
 # PLATFORM_SRC, STONE_CLI_SRC, RULE_ROUTER_SRC, ACCESS_CONTROL_SRC,
 # SERVICES_SRC, HELPDESK_SRC. See README.md.
 
-stone-age          release  v0.39.0   https://github.com/stone-age-io/platform/releases/download/v0.39.0/stone-age_0.39.0_linux_amd64.tar.gz                          sha256:ef420376c8eadcdb7b31f1b1528da3275b42df4831771784e6722d1bca8eb602
-stone              release  v0.16.0   https://github.com/stone-age-io/stone-cli/releases/download/v0.16.0/stone_0.16.0_linux_amd64.tar.gz                           sha256:b4063fc5daa7e9a2832db675735be6abc7a96813dd7c506d5b0a56e9024f5ce7
-rule-router        release  v0.30.0   https://github.com/skeeeon/rule-router/releases/download/v0.30.0/rule-router_0.30.0_linux_amd64.tar.gz                        sha256:9cd28b9baa701a4372d17db48703c10e1a47453561af5100691734a6d83f0b52
+stone-age          release  v1.0.0-rc.1  https://github.com/stone-age-io/platform/releases/download/v1.0.0-rc.1/stone-age_1.0.0-rc.1_linux_amd64.tar.gz                          sha256:6ef306f1f8c9c460fc4581f13fd6acb2ecd8ae1bd41fe3b91831e681bcf94e00
+stone              release  v1.0.0-rc.1  https://github.com/stone-age-io/stone-cli/releases/download/v1.0.0-rc.1/stone_1.0.0-rc.1_linux_amd64.tar.gz                           sha256:fd70fe2edcdcb1c3b028f7e5a5e4c73f42107345b94739d23134f8a9480e694d
+rule-router        release  v1.0.0-rc.1  https://github.com/skeeeon/rule-router/releases/download/v1.0.0-rc.1/rule-router_1.0.0-rc.1_linux_amd64.tar.gz                        sha256:75757731ec8504325af701d640bef8e955c0a9ac5ad09ed01b1ceecb136e4504
 accessd            release  v0.11.1   https://github.com/stone-age-io/access-control/releases/download/v0.11.1/accessd_0.11.1_linux_amd64.tar.gz                     sha256:9c55305410bddf4016587d4dad37a0f4c4915dd5f84a6712f00784165cc01847
 access-controller  release  v0.11.1   https://github.com/stone-age-io/access-control/releases/download/v0.11.1/access-controller_0.11.1_linux_amd64.tar.gz           sha256:918816fb78036b6c3fa4b409e66023cfa095535f562a45c5e84bc8817243860c
 history            release  v0.8.0    https://github.com/stone-age-io/services/releases/download/v0.8.0/history_0.8.0_linux_amd64.tar.gz                            sha256:37e50cc512a3de59c553dccfcaa9b68575dafd9e014b633d391065e94aee3473
