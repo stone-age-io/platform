@@ -26,8 +26,9 @@ notification was missed, not that it was judged unimportant.
 
 ## Supported versions
 
-Pre-1.0. Only the most recent tag receives fixes; there are no maintenance
-branches. Treat minor versions as potentially breaking and pin what you deploy.
+Only the newest release gets fixes. There are no maintenance branches, before or
+after 1.0, so upgrade to get a fix. Before 1.0 a minor version can break
+something, so pin what you deploy.
 
 ## What to look at first
 
