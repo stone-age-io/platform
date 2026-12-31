@@ -11,6 +11,11 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+## [0.38.1] - 2026-12-30
+
+**There is nothing to do.** If this version does not start, its message names the
+encryption key to correct.
+
 ### Fixed
 
 - **A wrong or missing encryption key stops the platform at startup.** After a
