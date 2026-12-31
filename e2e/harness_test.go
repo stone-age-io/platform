@@ -27,6 +27,9 @@ import (
 const (
 	suEmail    = "su@e2e.test"
 	suPassword = "e2e-password-123"
+
+	natsEncryptionKey   = "e2e-nats-key-0123456789abcdef012"
+	nebulaEncryptionKey = "e2e-nebula-key-0123456789abcdef0"
 )
 
 // platform is the one server every test in the package shares. Each test makes
@@ -101,8 +104,8 @@ func startPlatform(work string) (*Platform, error) {
 	natsDir := filepath.Join(work, "nats-config")
 	env := append(os.Environ(),
 		"STONE_AGE_BOOTSTRAP_PASSWORD="+suPassword,
-		"STONE_AGE_NATS_ENCRYPTION_KEY=e2e-nats-key-0123456789abcdef012",
-		"STONE_AGE_NEBULA_ENCRYPTION_KEY=e2e-nebula-key-0123456789abcdef0",
+		"STONE_AGE_NATS_ENCRYPTION_KEY="+natsEncryptionKey,
+		"STONE_AGE_NEBULA_ENCRYPTION_KEY="+nebulaEncryptionKey,
 		"STONE_AGE_NATS_LOG_TO_CONSOLE=true",
 		"STONE_AGE_NATS_SERVER_URL="+p.NatsURL,
 		"STONE_AGE_NATS_EMBEDDED_CONFIG="+filepath.Join(natsDir, "nats.conf"),

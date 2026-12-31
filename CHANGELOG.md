@@ -11,6 +11,16 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A wrong or missing encryption key stops the platform at startup.** After a
+  restore without the original `STONE_AGE_*_ENCRYPTION_KEY` values, it started and
+  `/api/ready` answered 200, but nothing could be signed: devices could not
+  connect, and a new NATS user or a renewed Nebula host was saved with no
+  credential and no error. The message names the variable to set. An installation
+  whose key was changed at some point still starts, as long as the key opens some
+  of its private keys.
+
 ## [0.38.0] - 2026-12-30
 
 **There is nothing to do, unless your config says `audit.log_console`.**

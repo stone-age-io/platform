@@ -324,6 +324,7 @@ One line each. The `CLAUDE.md` in each file's directory says more.
 - `hooks/codes.go` / `hooks/location_path.go` - generated codes and `locations.path` (ADRs 0003 and 0004 in platform-docs)
 - `hooks/nebula_routes.go` - Nebula CA rotation
 - `hooks/activity.go` - the tenant activity feed
+- `hooks/encryption_keys.go` - refuses to start when an encryption key does not open the database
 - `hooks/schema_fields.go` - the fields that exist only after `schema.json` is imported
 - `hooks/client_config_routes.go` - `GET /api/client-config` (the NATS URLs a browser dials)
 - `internal/health/`, `internal/metrics/`, `hooks/{observability,readiness,metrics,cert_expiry}.go` - readiness and metrics

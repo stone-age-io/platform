@@ -290,6 +290,19 @@ func main() {
 		log.Fatalf("Failed to register Nebula setup: %v", err)
 	}
 
+	// After both libraries: the last bootstrap handler runs before theirs.
+	hooks.RegisterEncryptionKeyCheck(app,
+		hooks.EncryptionKeyCheck{Setting: "nats.encryption_key", Key: natsOptions.EncryptionKey, Columns: []hooks.EncryptedColumn{
+			{Collection: "nats_system_operator", Field: "seed"},
+			{Collection: natsOptions.AccountCollectionName, Field: "seed"},
+			{Collection: natsOptions.UserCollectionName, Field: "seed"}, // the only ones with Synadia Cloud
+		}},
+		hooks.EncryptionKeyCheck{Setting: "nebula.encryption_key", Key: nebulaOptions.EncryptionKey, Columns: []hooks.EncryptedColumn{
+			{Collection: nebulaOptions.CACollectionName, Field: "private_key"},
+			{Collection: nebulaOptions.HostCollectionName, Field: "private_key"},
+		}},
+	)
+
 	// `nats export` writes a leafnode listener and the hub's JetStream domain,
 	// which edge sites need. The domain comes from nats.jetstream_domain, the
 	// key GET /api/me/leaf-config serves as hub_domain: keep both on one key.
