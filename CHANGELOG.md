@@ -11,6 +11,8 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-12-30
+
 **There is nothing to do, unless your config says `audit.log_console`.**
 
 ### Removed
