@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Inbox, Mail } from '@lucide/vue'
+import { Inbox, Mail, RadioTower } from '@lucide/vue'
 import { ref, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useNatsStore } from '@/stores/nats'
@@ -41,6 +41,12 @@ const messageLimit = ref(25)
 const selectedMessage = ref<StoredMessageView | null>(null)
 
 async function loadData() {
+  // On a refresh or a deep link this runs before the connection is up. The
+  // watcher below loads it then.
+  if (!natsStore.isConnected) {
+    loading.value = false
+    return
+  }
   loading.value = true
   try {
     streamInfo.value = await getStreamInfo(streamName)
@@ -452,6 +458,15 @@ useEscapeKey(() => !!selectedMessage.value, () => { selectedMessage.value = null
         </div>
       </BaseCard>
     </template>
+
+    <!-- Not Connected -->
+    <BaseCard v-else-if="!natsStore.isConnected">
+      <div class="text-center py-12">
+        <RadioTower :size="48" :stroke-width="1.5" class="mx-auto text-base-content/30" />
+        <h3 class="text-xl font-bold mt-4">Not connected to NATS</h3>
+        <p class="text-base-content/70 mt-2">Connect to NATS to see this stream.</p>
+      </div>
+    </BaseCard>
 
     <!-- Purge Modal -->
     <dialog class="modal" :class="{ 'modal-open': showPurgeModal }">

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { RadioTower } from '@lucide/vue'
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useNatsStore } from '@/stores/nats'
 import { useJetStreamManager } from '@/composables/useJetStreamManager'
@@ -40,6 +40,8 @@ const formData = ref<StreamFormData>({
   compress: true,
 })
 
+let loaded = false
+
 async function loadStream() {
   if (!streamName) return
   loading.value = true
@@ -64,6 +66,7 @@ async function loadStream() {
       allowDirect: c.allow_direct,
       compress: c.compression === 's2',
     }
+    loaded = true
   } catch {
     router.push('/nats/streams')
   } finally {
@@ -96,7 +99,11 @@ async function handleSubmit() {
   }
 }
 
-onMounted(() => { if (isEdit.value) loadStream() })
+// A refresh or a deep link opens this before the connection is up. Load once
+// only: a reconnect must not overwrite what the user has typed.
+watch(() => natsStore.isConnected, (connected) => {
+  if (connected && isEdit.value && !loaded) loadStream()
+}, { immediate: true })
 </script>
 
 <template>

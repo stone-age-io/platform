@@ -11,6 +11,12 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A stream or KV bucket page survives a refresh.** Refreshing it, or opening a
+  link to it, showed "Not connected to NATS" and went back to the list, because
+  the page did not wait for the connection. Editing a stream did the same.
+
 ## [0.39.0] - 2026-12-31
 
 **There is nothing to do. Upgrade if you run v0.38.0 or v0.38.1** and add

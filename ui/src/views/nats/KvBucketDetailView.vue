@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { RadioTower } from '@lucide/vue'
 import { ref, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useNatsStore } from '@/stores/nats'
@@ -6,6 +7,7 @@ import { useJetStreamManager, formatNanos } from '@/composables/useJetStreamMana
 import { useConfirm } from '@/composables/useConfirm'
 import { formatBytes, formatDate } from '@/utils/format'
 import type { KvStatus } from '@nats-io/kv'
+import BaseCard from '@/components/ui/BaseCard.vue'
 import KvDashboard from '@/components/nats/KvDashboard.vue'
 
 const router = useRouter()
@@ -21,6 +23,12 @@ const loading = ref(true)
 const deleting = ref(false)
 
 async function loadData() {
+  // On a refresh or a deep link this runs before the connection is up. The
+  // watcher below loads it then.
+  if (!natsStore.isConnected) {
+    loading.value = false
+    return
+  }
   loading.value = true
   try {
     status.value = await getKvBucketStatus(bucketName)
@@ -135,6 +143,15 @@ watch(() => natsStore.isConnected, (connected) => {
       <!-- Full-width KV Dashboard -->
       <KvDashboard :bucket="bucketName" />
     </template>
+
+    <!-- Not Connected -->
+    <BaseCard v-else-if="!natsStore.isConnected">
+      <div class="text-center py-12">
+        <RadioTower :size="48" :stroke-width="1.5" class="mx-auto text-base-content/30" />
+        <h3 class="text-xl font-bold mt-4">Not connected to NATS</h3>
+        <p class="text-base-content/70 mt-2">Connect to NATS to see this bucket.</p>
+      </div>
+    </BaseCard>
   </div>
 </template>
 
