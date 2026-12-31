@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 #
-# Regression guard for the `sortable:` fields on list-view columns.
+# Regression guard for the `sortable:` fields on list-view columns, and for the
+# fields that a literal filter names (see "the filters" below).
 #
 # A sort term is a string in a .vue file. Nothing type-checks it against the
 # collection it is aimed at, and getting it wrong does not look like a sorting
@@ -124,6 +125,50 @@ for (const file of walk(root).filter(f => f.endsWith('.vue'))) {
 }
 ENDNODE
 
+# ---------------------------------------------------------------- the filters
+#
+# The same failure, from a filter. v0.38.0 dropped nebula_networks.active while
+# two forms still filtered on it, and the Nebula host and Thing forms could not
+# load. The unit tests mock PocketBase, so only a real server notices.
+#
+# Only a filter written next to its collection is found, which is how a form
+# loads its options. Placeholders become empty strings: the field names are what
+# the server is asked about.
+
+node > "$WORK/filters.txt" <<'ENDNODE'
+const fs = require('fs'), path = require('path')
+const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e =>
+  e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)])
+const seen = new Set()
+for (const file of walk('ui/src').filter(f => /\.(vue|ts)$/.test(f) && !/\.spec\.ts$/.test(f))) {
+  const src = fs.readFileSync(file, 'utf8')
+  for (const m of src.matchAll(/collection\('([a-z_]+)'\)/g)) {
+    // Up to the next collection() call, so a filter is never paired with the wrong one.
+    const call = src.slice(m.index + m[0].length, m.index + m[0].length + 600).split('collection(')[0]
+    const f = call.match(/(?:filter:|^\s*\.getFirstListItem(?:<[^>]*>)?\()\s*(?:pb\.filter\(\s*)?(?:'([^'\n]*)'|`([^`]*)`)/)
+    // A filter that starts with a placeholder has a variable for its field name.
+    if (!f || (f[2] ?? '').startsWith('${')) continue
+    const filter = (f[1] ?? f[2]).replace(/\$\{[^}]*\}/g, '').replace(/\{:\w+\}/g, '""').trim()
+    if (filter) seen.add(`${m[1]}\t${encodeURIComponent(filter)}\t${file}`)
+  }
+}
+for (const line of seen) console.log(line)
+ENDNODE
+
+[ -s "$WORK/filters.txt" ] || die "found no filters to check -- did the extraction break?"
+
+echo "=== checking $(wc -l <"$WORK/filters.txt" | tr -d ' ') filters against the server ==="
+
+while IFS=$'\t' read -r coll filter file; do
+  code=$(curl -s -o /dev/null -w "%{http_code}" "$API/collections/$coll/records?perPage=1&filter=$filter")
+  if [ "$code" = "200" ]; then
+    PASS=$((PASS + 1))
+  else
+    echo "  FAIL  $coll filter ($code) $(node -p 'decodeURIComponent(process.argv[1])' "$filter") -- $file"
+    FAIL=$((FAIL + 1))
+  fi
+done < "$WORK/filters.txt"
+
 [ -s "$WORK/terms.txt" ] || die "found no sortable columns to check -- did the extraction break?"
 
 echo "=== checking $(awk -F'\t' '$1 != "-"' "$WORK/terms.txt" | wc -l | tr -d ' ') sort terms against the server ==="
@@ -151,8 +196,8 @@ done < "$WORK/terms.txt"
 
 echo
 if [ "$FAIL" -eq 0 ]; then
-  echo "OK: $PASS sort terms all resolve ($SKIP client-sorted, not checkable here)"
+  echo "OK: $PASS sort terms and filters all resolve ($SKIP client-sorted, not checkable here)"
   exit 0
 fi
-echo "$FAIL of $((PASS + FAIL)) sort terms are not fields of their collection"
+echo "$FAIL of $((PASS + FAIL)) sort terms and filters name something that is not a field of their collection"
 exit 1

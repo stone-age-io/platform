@@ -77,8 +77,8 @@ The edge agent is a separate repo — [stone-age-io/agent](https://github.com/st
   CI, so you check anything visual by hand.
 - `./scripts/test-authz.sh` - after **any** API-rule change. Add a check and bump
   `EXPECTED_CHECKS`.
-- `./scripts/check-sort-fields.sh` - after you add a `sortable:` column to a list
-  view.
+- `./scripts/check-sort-fields.sh` - after you add a `sortable:` column or a filter
+  to a view, or remove a field.
 - If `gofmt -l .` lists files on a Windows checkout, they predate the LF pin.
   `TESTING.md` says how to refresh them.
 

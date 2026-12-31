@@ -95,7 +95,6 @@ async function loadOptions() {
   try {
     networks.value = await pb.collection('nebula_networks').getFullList<NebulaNetwork>({ 
       sort: 'name',
-      filter: 'active = true'
     })
     
     if (!isEdit.value && networks.value.length === 1) {

@@ -192,7 +192,7 @@ async function loadOptions() {
       pb.collection('nats_users').getFullList<NatsUser>({ sort: 'nats_username' }),
       pb.collection('nebula_hosts').getFullList<NebulaHost>({ sort: 'hostname' }),
       pb.collection('nats_roles').getFullList<NatsRole>({ sort: 'name' }),
-      pb.collection('nebula_networks').getFullList<NebulaNetwork>({ sort: 'name', filter: 'active = true' }),
+      pb.collection('nebula_networks').getFullList<NebulaNetwork>({ sort: 'name' }),
     ])
 
     natsUsers.value = natsRes

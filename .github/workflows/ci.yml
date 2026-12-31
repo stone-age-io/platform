@@ -186,7 +186,7 @@ jobs:
       # Invitations screens for every caller once already. This script asks a
       # real server about every `sortable:` term in the console, needs the
       # same go/curl/node as the step above, and until now nothing ran it.
-      - name: Sortable columns resolve
+      - name: Sortable columns and filters resolve
         run: ./scripts/check-sort-fields.sh
 
       # Builds the binary, runs init and serve --nats, and asks the real NATS
