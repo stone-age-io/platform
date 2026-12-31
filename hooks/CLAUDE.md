@@ -197,6 +197,12 @@ The numbers match the feature index in the root `CLAUDE.md`.
       for an inactive identity.
     - `hooks/key_routes_test.go`, `scripts/test-authz.sh` section 29.
 
+    **No email, no password.** Nothing signs in as a `nats_users` or
+    `nebula_hosts` record: password sign-in is off on both, and only a Thing
+    authenticates. They stay auth collections because PocketBase cannot change
+    a collection's type. The email is optional, and `identity_password.go` sets
+    the password PocketBase insists on. Never look an identity up by email.
+
 15d. **Suspending an organization** - `organizations.active`, operator-only.
     `org_active_flag.go` mirrors it onto `nats_accounts.active`, which withdraws
     the account claim, so the tenant disconnects from the hub and stays off

@@ -446,6 +446,10 @@ func main() {
 		NebulaNetworkCollection: nebulaOptions.NetworkCollectionName,
 	})
 
+	// Nothing signs in as a NATS user or a Nebula host, so nobody has to invent
+	// a password for one.
+	hooks.RegisterIdentityPassword(app, natsOptions.UserCollectionName, nebulaOptions.HostCollectionName)
+
 	// Browser NATS URLs, served at runtime so the embedded UI needs no rebuild
 	// per operator. Validated here because viper splits an env value on
 	// whitespace, so comma-separated URLs arrive as one entry.

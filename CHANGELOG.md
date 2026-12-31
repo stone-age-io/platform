@@ -11,6 +11,28 @@ and this file starts where the versioned releases do.
 
 ## [Unreleased]
 
+**There is nothing to do.** To go back to an older version later, first give an
+email to each NATS user and Nebula host that has none: the older version refuses
+to save one without it.
+
+### Changed
+
+- **A NATS user and a Nebula host no longer need an email or a password.**
+  Nothing signs in as either one: a device signs in as its Thing. The console no
+  longer asks for them, the API makes them optional, and the platform sets a
+  random password that nobody sees. `POST /api/org/things` no longer invents
+  `@….nats.local` and `@….nebula.local` addresses. Existing emails stay, and a
+  script that sends either field still works. Things keep both, because they do
+  sign in.
+
+### Fixed
+
+- **The console can attach identities to a Thing and add Nebula hosts again.**
+  v0.38.0 removed the Active switch from Nebula networks, but two forms still
+  asked for it. An owner or admin saw "Failed to load form options" on the Thing
+  form, with no NATS or Nebula identity to choose, and "Failed to load networks"
+  on the Nebula host form. The API and the CLI were not affected.
+
 ## [0.38.1] - 2026-12-30
 
 **There is nothing to do.** If this version does not start, its message names the

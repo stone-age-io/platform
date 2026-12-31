@@ -33,10 +33,6 @@ const formData = ref({
   nats_username: '',
   description: '',
 
-  email: '',
-  password: '',
-  passwordConfirm: '',
-
   account_id: '',
   role_id: '',
 
@@ -120,9 +116,6 @@ async function loadUser() {
     formData.value = {
       nats_username: user.nats_username,
       description: user.description || '',
-      email: user.email,
-      password: '',
-      passwordConfirm: '',
       account_id: user.account_id,
       role_id: user.role_id,
       publish_permissions: formatForInput(user.publish_permissions),
@@ -141,16 +134,6 @@ async function loadUser() {
 }
 
 async function handleSubmit() {
-  if (!isEdit.value && !formData.value.password) {
-    toast.error('Password is required for new users')
-    return
-  }
-  
-  if (formData.value.password && formData.value.password !== formData.value.passwordConfirm) {
-    toast.error('Passwords do not match')
-    return
-  }
-
   // Say so here rather than fail on a rule the user cannot see.
   if (!formData.value.account_id) {
     toast.error('This organization has no NATS account yet')
@@ -163,8 +146,6 @@ async function handleSubmit() {
     const data: any = {
       nats_username: formData.value.nats_username,
       description: formData.value.description || null,
-      email: formData.value.email,
-      emailVisibility: true,
       account_id: formData.value.account_id,
       role_id: formData.value.role_id,
       publish_permissions: formatForApi(formData.value.publish_permissions),
@@ -178,11 +159,6 @@ async function handleSubmit() {
         : '',
     }
 
-    if (formData.value.password) {
-      data.password = formData.value.password
-      data.passwordConfirm = formData.value.passwordConfirm
-    }
-    
     let record: NatsUser
 
     if (isEdit.value) {
@@ -282,53 +258,6 @@ onMounted(() => {
                   rows="3"
                   placeholder="Optional description"
                 ></textarea>
-              </div>
-            </div>
-          </BaseCard>
-
-          <BaseCard title="Authentication">
-            <div class="space-y-4">
-              <div class="form-control">
-                <label class="label">
-                  <span class="label-text">Email (Identity) *</span>
-                </label>
-                <input 
-                  v-model="formData.email"
-                  type="email" 
-                  placeholder="device-uuid@nats.local"
-                  class="input input-bordered"
-                  required
-                />
-                <label class="label">
-                  <span class="label-text-alt">Unique email used for PocketBase authentication record.</span>
-                </label>
-              </div>
-              
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div class="form-control">
-                  <label class="label">
-                    <span class="label-text">Password {{ isEdit ? '(Optional)' : '*' }}</span>
-                  </label>
-                  <input 
-                    v-model="formData.password"
-                    type="password" 
-                    class="input input-bordered"
-                    :required="!isEdit"
-                    minlength="8"
-                  />
-                </div>
-                
-                <div class="form-control">
-                  <label class="label">
-                    <span class="label-text">Confirm Password {{ isEdit ? '(Optional)' : '*' }}</span>
-                  </label>
-                  <input 
-                    v-model="formData.passwordConfirm"
-                    type="password" 
-                    class="input input-bordered"
-                    :required="!!formData.password"
-                  />
-                </div>
               </div>
             </div>
           </BaseCard>

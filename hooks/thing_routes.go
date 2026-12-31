@@ -197,12 +197,12 @@ func RegisterThingRoutes(app *pocketbase.PocketBase, opts ThingRoutesOptions) {
 			var created *core.Record
 
 			txErr := re.App.RunInTransaction(func(txApp core.App) error {
-				natsUserID, err := resolveNatsUser(re, txApp, opts, natsMode, body, orgID, orgSlug)
+				natsUserID, err := resolveNatsUser(re, txApp, opts, natsMode, body, orgID)
 				if err != nil {
 					return err
 				}
 
-				nebulaHostID, err := resolveNebulaHost(re, txApp, opts, nebulaMode, body, orgID, orgSlug)
+				nebulaHostID, err := resolveNebulaHost(re, txApp, opts, nebulaMode, body, orgID)
 				if err != nil {
 					return err
 				}
@@ -337,7 +337,7 @@ func orgSlugFor(re *core.RequestEvent, opts ThingRoutesOptions, orgID string) (s
 // read the credential of its own linked identity.
 func resolveNatsUser(
 	re *core.RequestEvent, txApp core.App, opts ThingRoutesOptions,
-	mode string, body createThingRequest, orgID, orgSlug string,
+	mode string, body createThingRequest, orgID string,
 ) (string, error) {
 	switch mode {
 	case modeNone:
@@ -398,24 +398,6 @@ func resolveNatsUser(
 		return "", re.BadRequestError(fmt.Sprintf("NATS username %q is already used in this organization", body.Code), nil)
 	}
 
-	// The synthetic email has a global unique index. The domain half cannot
-	// collide, but the local half can if assertThingCodeFree was bypassed, so
-	// this says what happened instead of a bare "failed to create" from Save().
-	email := fmt.Sprintf("%s@%s.nats.local", body.Code, orgSlug)
-	clash, err := findFirst(txApp,
-		opts.NatsUserCollection,
-		"email = {:e}",
-		dbx.Params{"e": email},
-	)
-	if err != nil {
-		return "", re.InternalServerError("failed to check the NATS identity email", err)
-	}
-	if clash != nil {
-		return "", re.BadRequestError(fmt.Sprintf(
-			"identifier %q is already in use — a Thing with code %q already has a NATS identity in this organization",
-			email, body.Code), nil)
-	}
-
 	col, err := txApp.FindCollectionByNameOrId(opts.NatsUserCollection)
 	if err != nil {
 		return "", re.InternalServerError("nats user collection not found", err)
@@ -427,8 +409,6 @@ func resolveNatsUser(
 
 	u := core.NewRecord(col)
 	u.Set("nats_username", body.Code)
-	u.Set("email", email)
-	u.Set("emailVisibility", true)
 	u.SetPassword(pw)
 	u.Set("account_id", account.Id)
 	u.Set("role_id", roleID)
@@ -446,7 +426,7 @@ func resolveNatsUser(
 // is caller-supplied; this route does not allocate one.
 func resolveNebulaHost(
 	re *core.RequestEvent, txApp core.App, opts ThingRoutesOptions,
-	mode string, body createThingRequest, orgID, orgSlug string,
+	mode string, body createThingRequest, orgID string,
 ) (string, error) {
 	switch mode {
 	case modeNone:
@@ -499,8 +479,6 @@ func resolveNebulaHost(
 
 	h := core.NewRecord(col)
 	h.Set("hostname", body.Code)
-	h.Set("email", fmt.Sprintf("%s@%s.nebula.local", body.Code, orgSlug))
-	h.Set("emailVisibility", true)
 	h.SetPassword(pw)
 	h.Set("network_id", body.Nebula.NetworkID)
 	h.Set("overlay_ip", body.Nebula.OverlayIP)

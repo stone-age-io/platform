@@ -274,7 +274,7 @@
         "name": "email",
         "onlyDomains": null,
         "presentable": false,
-        "required": true,
+        "required": false,
         "system": true,
         "type": "email"
       },
@@ -666,7 +666,7 @@
         "id": "bool1547992806",
         "name": "emailVisibility",
         "presentable": false,
-        "required": true,
+        "required": false,
         "system": true,
         "type": "bool"
       },
@@ -686,7 +686,7 @@
         "name": "email",
         "onlyDomains": null,
         "presentable": false,
-        "required": true,
+        "required": false,
         "system": true,
         "type": "email"
       },

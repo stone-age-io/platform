@@ -192,11 +192,6 @@ onMounted(() => {
           <BaseCard title="Identity & Network">
             <dl class="space-y-4">
               <div>
-                <dt class="text-sm font-medium text-base-content/70">Email (Identity)</dt>
-                <dd class="mt-1 text-sm">{{ host.email }}</dd>
-              </div>
-              
-              <div>
                 <dt class="text-sm font-medium text-base-content/70">Network</dt>
                 <dd class="mt-1">
                   <router-link 

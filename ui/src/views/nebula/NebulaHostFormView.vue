@@ -29,10 +29,6 @@ const isEdit = computed(() => !!hostId && !props.embedded)
 
 const formData = ref({
   hostname: '',
-  email: '',
-  password: '',
-  passwordConfirm: '',
-  
   network_id: '',
   groups: '', // comma-separated in the form
   overlay_ip: '',
@@ -119,9 +115,6 @@ async function loadHost() {
     
     formData.value = {
       hostname: host.hostname,
-      email: host.email,
-      password: '',
-      passwordConfirm: '',
       network_id: host.network_id,
       groups: groupsStr,
       overlay_ip: host.overlay_ip || '',
@@ -160,16 +153,6 @@ const linkedThing = ref<LinkedThing | null>(null)
 const heldByDeactivatedThing = computed(() => linkedThing.value?.active === false)
 
 async function handleSubmit() {
-  if (!isEdit.value && !formData.value.password) {
-    toast.error('Password is required for new hosts')
-    return
-  }
-  
-  if (formData.value.password && formData.value.password !== formData.value.passwordConfirm) {
-    toast.error('Passwords do not match')
-    return
-  }
-
   // Parsed here: the server reports a bad allow list only as a generic 400.
   let localAllowList: Record<string, any> = {}
   if (formData.value.local_allow_list.trim()) {
@@ -196,8 +179,6 @@ async function handleSubmit() {
 
     const data: any = {
       hostname: formData.value.hostname,
-      email: formData.value.email,
-      emailVisibility: true,
       network_id: formData.value.network_id,
       groups: groupsArray,
       is_lighthouse: formData.value.is_lighthouse,
@@ -227,11 +208,6 @@ async function handleSubmit() {
       data.validity_years = parseInt(formData.value.validity_years, 10)
     }
 
-    if (formData.value.password) {
-      data.password = formData.value.password
-      data.passwordConfirm = formData.value.passwordConfirm
-    }
-    
     let record: NebulaHost
 
     if (isEdit.value) {
@@ -312,53 +288,6 @@ onMounted(() => {
                     Unique identifier for this host in the Nebula network
                   </span>
                 </label>
-              </div>
-            </div>
-          </BaseCard>
-
-          <BaseCard title="Authentication">
-            <div class="space-y-4">
-              <div class="form-control">
-                <label class="label">
-                  <span class="label-text">Email (Identity) *</span>
-                </label>
-                <input 
-                  v-model="formData.email"
-                  type="email" 
-                  placeholder="host-uuid@nebula.local"
-                  class="input input-bordered"
-                  required
-                />
-                <label class="label">
-                  <span class="label-text-alt">Unique email used for PocketBase authentication record.</span>
-                </label>
-              </div>
-              
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div class="form-control">
-                  <label class="label">
-                    <span class="label-text">Password {{ isEdit ? '(Optional)' : '*' }}</span>
-                  </label>
-                  <input 
-                    v-model="formData.password"
-                    type="password" 
-                    class="input input-bordered"
-                    :required="!isEdit"
-                    minlength="8"
-                  />
-                </div>
-                
-                <div class="form-control">
-                  <label class="label">
-                    <span class="label-text">Confirm Password {{ isEdit ? '(Optional)' : '*' }}</span>
-                  </label>
-                  <input 
-                    v-model="formData.passwordConfirm"
-                    type="password" 
-                    class="input input-bordered"
-                    :required="!!formData.password"
-                  />
-                </div>
               </div>
             </div>
           </BaseCard>

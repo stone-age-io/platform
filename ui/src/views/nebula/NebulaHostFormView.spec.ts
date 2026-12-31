@@ -142,7 +142,7 @@ describe('NebulaHostFormView renders', () => {
     const text = wrapper.text()
 
     expect(wrapper.find('form').exists()).toBe(true)
-    for (const label of ['Hostname *', 'Email (Identity) *', 'Network *', 'Overlay IP *']) {
+    for (const label of ['Hostname *', 'Network *', 'Overlay IP *']) {
       expect(text).toContain(label)
     }
     expect(wrapper.find('button[type="submit"]').exists()).toBe(true)
@@ -153,10 +153,7 @@ describe('NebulaHostFormView renders', () => {
     const wrapper = await mountForm()
 
     await fill(wrapper, 'Hostname *', 'gw-s02')
-    await fill(wrapper, 'Email (Identity) *', 'gw-s02@nebula.local')
     await fill(wrapper, 'Overlay IP *', '10.100.0.9')
-    await wrapper.find('input[type="password"]').setValue('a-long-password')
-    await wrapper.findAll('input[type="password"]')[1].setValue('a-long-password')
     await wrapper.find('form').trigger('submit')
     await flushPromises()
 
@@ -165,16 +162,18 @@ describe('NebulaHostFormView renders', () => {
 })
 
 describe('NebulaHostFormView submits', () => {
-  it('refuses to create a host with no password, before the round trip', async () => {
+  it('asks for no email or password, and sends neither', async () => {
     signIn()
     const wrapper = await mountForm()
 
+    expect(wrapper.find('input[type="email"], input[type="password"]').exists()).toBe(false)
     await fill(wrapper, 'Hostname *', 'gw-s02')
     await wrapper.find('form').trigger('submit')
     await flushPromises()
 
-    expect(create).not.toHaveBeenCalled()
-    expect(toast.error).toHaveBeenCalled()
+    expect(create).toHaveBeenCalledOnce()
+    expect(submitted()).not.toHaveProperty('email')
+    expect(submitted()).not.toHaveProperty('password')
   })
 
   it('turns the text boxes back into the arrays, integers and object pb-nebula wants', async () => {
