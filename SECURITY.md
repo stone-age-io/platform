@@ -27,8 +27,7 @@ notification was missed, not that it was judged unimportant.
 ## Supported versions
 
 Only the newest release gets fixes. There are no maintenance branches, before or
-after 1.0, so upgrade to get a fix. Before 1.0 a minor version can break
-something, so pin what you deploy.
+after 1.0, so upgrade to get a fix.
 
 ## What to look at first
 

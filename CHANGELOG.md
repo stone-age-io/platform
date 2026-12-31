@@ -2,14 +2,23 @@
 
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
-[Semantic Versioning](https://semver.org/spec/v2.0.0.html) — with the pre-1.0
-caveat that a minor version may break something. Pin what you deploy.
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html) from 1.0.0. Before
+that, a minor version could break something.
 
 History before `0.1.0` is not reconstructed here. Roughly three hundred commits
 of pre-release development preceded it; `git log` is the record for that period,
 and this file starts where the versioned releases do.
 
 ## [Unreleased]
+
+**There is nothing to do.**
+
+### Changed
+
+- **From 1.0, what your scripts, devices and
+  applications depend on stays stable.** [Stability](https://github.com/stone-age-io/platform-docs/blob/main/docs/stability.md) lists
+  the surfaces. A minor or patch release only adds to them, and only a major
+  release removes or changes one. A security fix is the one exception.
 
 ### Fixed
 
@@ -4299,7 +4308,13 @@ repository public. Each of these was reproduced before being fixed.
 - `scripts/test-authz.sh` grew from 135 to 147 checks, covering the membership
   lifecycle, the code uniqueness constraint, and the frozen leaf-node code.
 
-[Unreleased]: https://github.com/stone-age-io/platform/compare/v0.34.0...HEAD
+[Unreleased]: https://github.com/stone-age-io/platform/compare/v0.39.0...HEAD
+[0.39.0]: https://github.com/stone-age-io/platform/compare/v0.38.1...v0.39.0
+[0.38.1]: https://github.com/stone-age-io/platform/compare/v0.38.0...v0.38.1
+[0.38.0]: https://github.com/stone-age-io/platform/compare/v0.37.0...v0.38.0
+[0.37.0]: https://github.com/stone-age-io/platform/compare/v0.36.0...v0.37.0
+[0.36.0]: https://github.com/stone-age-io/platform/compare/v0.35.0...v0.36.0
+[0.35.0]: https://github.com/stone-age-io/platform/compare/v0.34.0...v0.35.0
 [0.34.0]: https://github.com/stone-age-io/platform/compare/v0.33.0...v0.34.0
 [0.33.0]: https://github.com/stone-age-io/platform/compare/v0.32.0...v0.33.0
 [0.32.0]: https://github.com/stone-age-io/platform/compare/v0.31.0...v0.32.0

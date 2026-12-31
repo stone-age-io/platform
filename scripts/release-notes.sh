@@ -61,6 +61,17 @@ if [ -z "$(printf '%s' "$SECTION" | tr -d '[:space:]')" ]; then
   exit 1
 fi
 
+# From 1.0 the footer says what a version number promises. A release candidate
+# says what it is for instead.
+case "$TAG" in
+  *-*) PROMISE="**This is a release candidate, for testing.** Only bug fixes go in between it
+and the final version. The \`latest\` image and the install guides stay on the newest
+final release. Please
+[report what breaks](https://github.com/stone-age-io/platform/issues)." ;;
+  *)   PROMISE="[Stability](https://github.com/stone-age-io/platform-docs/blob/main/docs/stability.md)
+lists what stays the same for all of 1.x." ;;
+esac
+
 cat <<EOF
 ## Stone Age Platform $TAG
 
@@ -87,8 +98,7 @@ $SECTION
 
 ---
 
-Pre-1.0: treat a minor version as potentially breaking, and pin what you
-deploy.
+$PROMISE
 
 **Full changelog**: https://github.com/stone-age-io/platform/commits/$TAG
 EOF
