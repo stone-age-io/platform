@@ -305,7 +305,11 @@ changing it.
 - `cd ui && npm test` — Vitest: pure logic in a node environment, plus the few
   mounted components listed at the top of `vitest.config.ts` (keep that list
   short). A spec that needs a DOM starts with `// @vitest-environment jsdom`.
-  Nothing renders a component in CI, so anything visual is checked by hand.
+  `scripts/check-console.mjs` opens every screen in a browser and fails on an
+  error, but does not look at one, so anything visual is checked by hand.
+- **A page that needs NATS must wait for it.** On a refresh `onMounted` runs
+  before the connection is up: return early, and load from a watcher on
+  `natsStore.isConnected`, as `StreamListView.vue` does.
 - **A form that edits a document needs a round-trip test, not a render test.**
   `SchemaBuilder` reads a JSON Schema into `Field` and writes it back, so a
   keyword `schemaToFields` does not read is deleted on the next save. A new

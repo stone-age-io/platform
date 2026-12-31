@@ -73,8 +73,10 @@ The edge agent is a separate repo — [stone-age-io/agent](https://github.com/st
 - `go test -tags e2e -count=1 ./e2e/` - the built binary against the real NATS
   server and Nebula's config loader (~4 min). Add a test when a bug gets past
   the unit tests, not before. `TESTING.md` says how.
-- `cd ui && npm test` - Vitest, pure logic only. Nothing renders a component in
-  CI, so you check anything visual by hand.
+- `cd ui && npm test` - Vitest, pure logic only.
+- `node scripts/check-console.mjs` - after a console change, once it is built:
+  every screen loads, for every role, on a real server (~2 min). It does not
+  click or look, so you check behaviour and anything visual by hand.
 - `./scripts/test-authz.sh` - after **any** API-rule change. Add a check and bump
   `EXPECTED_CHECKS`.
 - `./scripts/check-sort-fields.sh` - after you add a `sortable:` column or a filter
@@ -116,7 +118,7 @@ platform/
 ├── internal/               # health, metrics, natsd (embedded NATS), demoseed, version, testutil
 ├── e2e/                    # The built binary against real NATS and Nebula (TESTING.md)
 ├── migrations/             # Schema migrations (re-import schema.json)
-├── scripts/                # test-authz.sh, check-sort-fields.sh
+├── scripts/                # test-authz.sh, check-sort-fields.sh, check-console.mjs
 ├── demo/                   # Demo rules, dashboards, camera pictures, history, OwnTracks, and env/ (the whole demo on one box)
 ├── branding.example/       # A sample branding overlay
 ├── docs/                   # Screenshots the docs use

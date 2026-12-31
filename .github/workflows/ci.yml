@@ -189,6 +189,12 @@ jobs:
       - name: Sortable columns and filters resolve
         run: ./scripts/check-sort-fields.sh
 
+      # Opens every console screen in the runner's Chrome, as each role, on the
+      # demo data. v0.38.0 shipped two forms that could not load, and every
+      # other step here passed. ~2 min.
+      - name: Every console screen loads
+        run: node scripts/check-console.mjs
+
       # Builds the binary, runs init and serve --nats, and asks the real NATS
       # server and Nebula's own config loader whether what the platform issued
       # works. v0.19.1 fixed two bugs every other step here passed: no issued

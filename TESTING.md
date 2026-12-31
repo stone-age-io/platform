@@ -91,3 +91,23 @@ behind the Go and script suites, and the traps in them.
   (`regenerateUserJWT` reuses the seed, and `iat` is whole seconds), so "did the
   creds change" is a race. Assert a side effect with no clock in it instead, such
   as pb-nats clearing `regenerate`.
+
+## `scripts/check-console.mjs`
+
+- `cd ui && npm run build && cd .. && node scripts/check-console.mjs` - **~2 min.
+  Opens every console screen in Chrome or Edge, as each of the roles, on a real
+  server with the demo data.** It fails on an error toast, a refused API request,
+  a console error, a screen that never finishes loading, and a redirect the owner
+  should not get.
+- **It exists because v0.38.0 shipped two forms that could not load.** A removed
+  field was still in a filter, and the unit tests mock PocketBase. Run against
+  that release (`BIN=<path>`), it fails on those forms.
+- **The screens come from the console's own router**, so a new one is covered. A
+  new path with a parameter fails until `RECORDS` or `NAMES` says where its value
+  comes from.
+- **Every screen is a full page load**, so it also finds a page that breaks on a
+  refresh because it does not wait for the NATS connection.
+- It clicks nothing and compares no pictures. A workflow that breaks belongs in
+  `e2e/` if the API can show it.
+- Requests that leave the machine get an empty answer, so a slow tile server
+  cannot fail it. `ONLY=/nebula` runs part of it, and `KEEP=1` keeps the log.
