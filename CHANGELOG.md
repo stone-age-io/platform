@@ -25,6 +25,8 @@ and this file starts where the versioned releases do.
 - **A stream or KV bucket page survives a refresh.** Refreshing it, or opening a
   link to it, showed "Not connected to NATS" and went back to the list, because
   the page did not wait for the connection. Editing a stream did the same.
+- **The NATS user and Nebula host forms have no large gaps.** v0.39.0 removed the
+  email and password fields, and that left one column almost empty.
 
 ## [0.39.0] - 2026-12-31
 

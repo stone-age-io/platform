@@ -224,165 +224,156 @@ onMounted(() => {
     <form v-else @submit.prevent="handleSubmit" class="space-y-6">
       
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-        
-        <!-- Left Column -->
-        <div class="space-y-6">
-          <BaseCard title="Identity">
-            <div class="space-y-4">
-              <div class="form-control">
-                <label class="label">
-                  <span class="label-text">NATS Username *</span>
-                </label>
-                <input 
-                  v-model="formData.nats_username"
-                  type="text" 
-                  placeholder="user.device.sensor1"
-                  class="input input-bordered font-mono"
-                  required
-                  :disabled="isEdit"
-                />
-                <label class="label">
-                  <span class="label-text-alt">
-                    {{ isEdit ? 'Username cannot be changed after creation' : 'Use dot notation for hierarchical naming' }}
-                  </span>
-                </label>
-              </div>
+        <BaseCard title="Identity">
+          <div class="space-y-4">
+            <div class="form-control">
+              <label class="label">
+                <span class="label-text">NATS Username *</span>
+              </label>
+              <input 
+                v-model="formData.nats_username"
+                type="text" 
+                placeholder="user.device.sensor1"
+                class="input input-bordered font-mono"
+                required
+                :disabled="isEdit"
+              />
+              <label class="label">
+                <span class="label-text-alt">
+                  {{ isEdit ? 'Username cannot be changed after creation' : 'Use dot notation for hierarchical naming' }}
+                </span>
+              </label>
+            </div>
               
-              <div class="form-control">
-                <label class="label">
-                  <span class="label-text">Description</span>
-                </label>
-                <textarea 
-                  v-model="formData.description"
-                  class="textarea textarea-bordered"
-                  rows="3"
-                  placeholder="Optional description"
-                ></textarea>
-              </div>
+            <div class="form-control">
+              <label class="label">
+                <span class="label-text">Description</span>
+              </label>
+              <textarea 
+                v-model="formData.description"
+                class="textarea textarea-bordered"
+                rows="2"
+                placeholder="Optional description"
+              ></textarea>
             </div>
-          </BaseCard>
-        </div>
+          </div>
+        </BaseCard>
 
-        <!-- Right Column -->
-        <div class="space-y-6">
-          <BaseCard title="Account & Permissions">
-            <div class="space-y-4">
-              <div class="form-control">
-                <label class="label">
-                  <span class="label-text">NATS Account</span>
-                </label>
-                <div class="input input-bordered bg-base-200/50 flex items-center overflow-hidden">
-                  <span v-if="orgAccount" class="truncate">{{ orgAccount.name }}</span>
-                  <span
-                    v-else-if="formData.account_id"
-                    class="truncate font-mono text-xs text-base-content/60"
-                  >{{ formData.account_id }}</span>
-                  <span v-else class="text-sm text-base-content/50">
-                    No NATS account provisioned for this organization
-                  </span>
-                </div>
-                <label class="label">
-                  <span class="label-text-alt text-base-content/60">
-                    Every organization has one account. Switch organization to provision a
-                    user in a different one.
-                  </span>
-                </label>
+        <BaseCard title="Account & Permissions">
+          <div class="space-y-4">
+            <div class="form-control">
+              <label class="label">
+                <span class="label-text">NATS Account</span>
+              </label>
+              <div class="input input-bordered bg-base-200/50 flex items-center overflow-hidden">
+                <span v-if="orgAccount" class="truncate">{{ orgAccount.name }}</span>
+                <span
+                  v-else-if="formData.account_id"
+                  class="truncate font-mono text-xs text-base-content/60"
+                >{{ formData.account_id }}</span>
+                <span v-else class="text-sm text-base-content/50">
+                  No NATS account provisioned for this organization
+                </span>
               </div>
-
-              <div class="form-control">
-                <label class="label">
-                  <span class="label-text">Role *</span>
-                </label>
-                <RecordPicker
-                  v-model="formData.role_id"
-                  :options="roleOptions"
-                  title="Role"
-                  placeholder="Select a role"
-                  empty-text="No roles defined for this organization yet."
-                />
-              </div>
+              <label class="label">
+                <span class="label-text-alt text-base-content/60">
+                  Every organization has one account. Switch organization to provision a
+                  user in a different one.
+                </span>
+              </label>
             </div>
-          </BaseCard>
-          
-          <BaseCard title="Security Settings">
-            <div class="space-y-4">
-              <!-- No "Active" toggle here. `active` false is a suspend: pb-nats revokes
-                   the key and issues nothing new. Reactivate is on the detail page. -->
-              <div class="form-control">
-                <label class="label cursor-pointer justify-start gap-4">
-                  <input
-                    v-model="formData.bearer_token"
-                    type="checkbox"
-                    class="checkbox"
-                  />
-                  <span class="label-text">
-                    <span class="font-medium">Enable Bearer Token</span>
-                    <span class="block text-sm text-base-content/70">
-                      Generate a long-lived bearer token for simplified auth
-                    </span>
-                  </span>
-                </label>
-              </div>
 
-              <div class="form-control">
-                <label class="label">
-                  <span class="label-text font-medium">JWT Expiry</span>
-                </label>
-                <input
-                  v-model="formData.jwt_expires_at"
-                  type="datetime-local"
-                  class="input input-bordered"
-                />
-                <label class="label">
-                  <span class="label-text-alt">
-                    Optional. Leave blank for a non-expiring credential. Applied to the JWT on save.
-                  </span>
-                </label>
-              </div>
+            <div class="form-control">
+              <label class="label">
+                <span class="label-text">Role *</span>
+              </label>
+              <RecordPicker
+                v-model="formData.role_id"
+                :options="roleOptions"
+                title="Role"
+                placeholder="Select a role"
+                empty-text="No roles defined for this organization yet."
+              />
             </div>
-          </BaseCard>
-
-          <BaseCard title="Permission Overrides">
-            <p class="text-xs text-base-content/60 mb-4">
-              Optional. These merge with role permissions (union). Leave empty to inherit role only.
-            </p>
-            <div class="space-y-6">
-              <div class="space-y-3">
-                <div class="flex items-center gap-2">
-                  <ArrowUpFromLine :size="14" class="inline-block shrink-0" />
-                  <h4 class="text-xs font-black uppercase text-base-content/50 tracking-widest">Publishing</h4>
-                </div>
-                <div class="form-control">
-                  <label class="label py-1"><span class="label-text text-xs">Allow Subjects</span></label>
-                  <textarea v-model="formData.publish_permissions" class="textarea textarea-bordered font-mono text-xs" rows="2" placeholder="admin.reports.>"></textarea>
-                </div>
-                <div class="form-control">
-                  <label class="label py-1"><span class="label-text text-xs text-error font-bold">Deny Subjects</span></label>
-                  <textarea v-model="formData.publish_deny_permissions" class="textarea textarea-bordered font-mono text-xs border-error/30 focus:border-error" rows="2" placeholder="events.internal.>"></textarea>
-                </div>
-              </div>
-
-              <div class="divider my-0 opacity-30"></div>
-
-              <div class="space-y-3">
-                <div class="flex items-center gap-2">
-                  <ArrowDownToLine :size="14" class="inline-block shrink-0" />
-                  <h4 class="text-xs font-black uppercase text-base-content/50 tracking-widest">Subscribing</h4>
-                </div>
-                <div class="form-control">
-                  <label class="label py-1"><span class="label-text text-xs">Allow Subjects</span></label>
-                  <textarea v-model="formData.subscribe_permissions" class="textarea textarea-bordered font-mono text-xs" rows="2" placeholder="admin.reports.>"></textarea>
-                </div>
-                <div class="form-control">
-                  <label class="label py-1"><span class="label-text text-xs text-error font-bold">Deny Subjects</span></label>
-                  <textarea v-model="formData.subscribe_deny_permissions" class="textarea textarea-bordered font-mono text-xs border-error/30 focus:border-error" rows="2" placeholder="events.internal.>"></textarea>
-                </div>
-              </div>
-            </div>
-          </BaseCard>
-        </div>
+          </div>
+        </BaseCard>
       </div>
-      
+
+      <BaseCard title="Security Settings">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+          <!-- No "Active" toggle here. `active` false is a suspend: pb-nats revokes
+               the key and issues nothing new. Reactivate is on the detail page. -->
+          <div class="form-control">
+            <label class="label cursor-pointer justify-start gap-4">
+              <input
+                v-model="formData.bearer_token"
+                type="checkbox"
+                class="checkbox"
+              />
+              <span class="label-text">
+                <span class="font-medium">Enable Bearer Token</span>
+                <span class="block text-sm text-base-content/70">
+                  Generate a long-lived bearer token for simplified auth
+                </span>
+              </span>
+            </label>
+          </div>
+
+          <div class="form-control">
+            <label class="label">
+              <span class="label-text font-medium">JWT Expiry</span>
+            </label>
+            <input
+              v-model="formData.jwt_expires_at"
+              type="datetime-local"
+              class="input input-bordered"
+            />
+            <label class="label">
+              <span class="label-text-alt">
+                Optional. Leave blank for a non-expiring credential. Applied to the JWT on save.
+              </span>
+            </label>
+          </div>
+        </div>
+      </BaseCard>
+
+      <BaseCard title="Permission Overrides">
+        <p class="text-xs text-base-content/60 mb-4">
+          Optional. These merge with role permissions (union). Leave empty to inherit role only.
+        </p>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="space-y-3">
+            <div class="flex items-center gap-2">
+              <ArrowUpFromLine :size="14" class="inline-block shrink-0" />
+              <h4 class="text-xs font-black uppercase text-base-content/50 tracking-widest">Publishing</h4>
+            </div>
+            <div class="form-control">
+              <label class="label py-1"><span class="label-text text-xs">Allow Subjects</span></label>
+              <textarea v-model="formData.publish_permissions" class="textarea textarea-bordered font-mono text-xs" rows="2" placeholder="admin.reports.>"></textarea>
+            </div>
+            <div class="form-control">
+              <label class="label py-1"><span class="label-text text-xs text-error font-bold">Deny Subjects</span></label>
+              <textarea v-model="formData.publish_deny_permissions" class="textarea textarea-bordered font-mono text-xs border-error/30 focus:border-error" rows="2" placeholder="events.internal.>"></textarea>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <div class="flex items-center gap-2">
+              <ArrowDownToLine :size="14" class="inline-block shrink-0" />
+              <h4 class="text-xs font-black uppercase text-base-content/50 tracking-widest">Subscribing</h4>
+            </div>
+            <div class="form-control">
+              <label class="label py-1"><span class="label-text text-xs">Allow Subjects</span></label>
+              <textarea v-model="formData.subscribe_permissions" class="textarea textarea-bordered font-mono text-xs" rows="2" placeholder="admin.reports.>"></textarea>
+            </div>
+            <div class="form-control">
+              <label class="label py-1"><span class="label-text text-xs text-error font-bold">Deny Subjects</span></label>
+              <textarea v-model="formData.subscribe_deny_permissions" class="textarea textarea-bordered font-mono text-xs border-error/30 focus:border-error" rows="2" placeholder="events.internal.>"></textarea>
+            </div>
+          </div>
+        </div>
+      </BaseCard>
+
       <!-- Actions -->
       <div class="flex flex-col sm:flex-row justify-end gap-2 sm:gap-4">
         <button 

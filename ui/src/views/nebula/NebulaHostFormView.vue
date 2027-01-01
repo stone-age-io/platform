@@ -268,7 +268,6 @@ onMounted(() => {
     <form v-else @submit.prevent="handleSubmit" class="space-y-6">
       
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-        
         <div class="space-y-6">
           <BaseCard title="Identity">
             <div class="space-y-4">
@@ -291,9 +290,7 @@ onMounted(() => {
               </div>
             </div>
           </BaseCard>
-        </div>
 
-        <div class="space-y-6">
           <BaseCard title="Network Configuration">
             <div class="space-y-4">
               <div class="form-control">
@@ -348,6 +345,90 @@ onMounted(() => {
             </div>
           </BaseCard>
 
+          <!-- Optional: most hosts need neither this nor Transport. -->
+          <BaseCard title="Gateway Routing">
+            <div class="space-y-4">
+              <p class="text-sm text-base-content/70">
+                The two halves of reaching a subnet that is not on the overlay. They live
+                on <em>different</em> hosts and neither implies the other.
+              </p>
+
+              <div class="form-control">
+                <label class="label">
+                  <span class="label-text">Unsafe Networks</span>
+                </label>
+                <textarea
+                  v-model="formData.unsafe_networks"
+                  rows="3"
+                  placeholder="192.168.1.0/24&#10;10.200.0.0/16"
+                  class="textarea textarea-bordered font-mono text-sm"
+                ></textarea>
+                <label class="label">
+                  <span class="label-text-alt">
+                    Subnets <strong>this</strong> host routes to, one per line. Signed into
+                    the certificate — Nebula authorizes routing on the certificate, not on
+                    config, so saving this re-issues it, revokes the old one, and the
+                    change is inert until the host picks up the new one.
+                  </span>
+                </label>
+              </div>
+
+              <div class="form-control">
+                <label class="label">
+                  <span class="label-text">Unsafe Routes</span>
+                </label>
+
+                <div v-if="formData.unsafe_routes.length === 0" class="text-sm text-base-content/50 pb-2">
+                  None. Add one to reach a subnet behind another host.
+                </div>
+
+                <div
+                  v-for="(row, index) in formData.unsafe_routes"
+                  :key="index"
+                  class="flex flex-col sm:flex-row gap-2 mb-2"
+                >
+                  <input
+                    v-model="row.route"
+                    type="text"
+                    placeholder="192.168.5.0/24"
+                    class="input input-bordered input-sm font-mono flex-1"
+                    aria-label="Route"
+                  />
+                  <input
+                    v-model="row.via"
+                    type="text"
+                    placeholder="via 10.100.0.7"
+                    class="input input-bordered input-sm font-mono flex-1"
+                    aria-label="Gateway overlay IP"
+                  />
+                  <button
+                    type="button"
+                    @click="removeUnsafeRoute(index)"
+                    class="btn btn-sm btn-ghost text-error"
+                  >
+                    Remove
+                  </button>
+                </div>
+
+                <button type="button" @click="addUnsafeRoute" class="btn btn-sm btn-outline self-start">
+                  + Add Route
+                </button>
+
+                <label class="label">
+                  <span class="label-text-alt">
+                    Subnets this host reaches <strong>through</strong> another, where
+                    <code>via</code> is that gateway's overlay IP. Routes are never derived
+                    from anyone's unsafe networks: two sites can legitimately advertise the
+                    same prefix, and Nebula would load-balance across both — sending half of
+                    every flow to the wrong LAN.
+                  </span>
+                </label>
+              </div>
+            </div>
+          </BaseCard>
+        </div>
+
+        <div class="space-y-6">
           <BaseCard title="Role & Status">
             <div class="space-y-4">
               <div class="form-control">
@@ -479,199 +560,114 @@ onMounted(() => {
               </div>
             </div>
           </BaseCard>
+
+          <BaseCard title="Transport">
+            <div class="space-y-4">
+              <div class="form-control">
+                <label class="label">
+                  <span class="label-text">Preferred Ranges</span>
+                </label>
+                <textarea
+                  v-model="formData.preferred_ranges"
+                  rows="3"
+                  placeholder="192.168.1.0/24&#10;fd00::/8"
+                  class="textarea textarea-bordered font-mono text-sm"
+                ></textarea>
+                <label class="label">
+                  <span class="label-text-alt">
+                    <strong>Underlay</strong> prefixes to favour when a peer advertises
+                    several addresses — usually the LAN this host sits on, so two machines in
+                    one rack talk over private addresses instead of public ones. IPv6 is
+                    allowed here and nowhere else, because this is not the overlay.
+                  </span>
+                </label>
+              </div>
+
+              <div class="form-control">
+                <label class="label">
+                  <span class="label-text">Advertise Addresses</span>
+                </label>
+                <textarea
+                  v-model="formData.advertise_addrs"
+                  rows="2"
+                  placeholder="203.0.113.9:4242&#10;198.51.100.7:0"
+                  class="textarea textarea-bordered font-mono text-sm"
+                ></textarea>
+                <label class="label">
+                  <span class="label-text-alt">
+                    Addresses this host <strong>reports</strong> to the lighthouses, on top
+                    of what Nebula discovers for itself — the complement of the static host
+                    map, not a duplicate of it. Behind cloud 1:1 NAT a host sees only its
+                    private address on the wire, so without this it reports
+                    <code>10.x</code> to every peer even while the static host map correctly
+                    points them at the public one. A port of <code>0</code> means "use the
+                    real listening port".
+                  </span>
+                </label>
+              </div>
+
+              <div class="form-control">
+                <label class="label">
+                  <span class="label-text">Local Allow List</span>
+                </label>
+                <textarea
+                  v-model="formData.local_allow_list"
+                  rows="6"
+                  placeholder='{&#10;  "interfaces": { "docker.*": false },&#10;  "172.17.0.0/16": false&#10;}'
+                  class="textarea textarea-bordered font-mono text-sm"
+                ></textarea>
+                <label class="label">
+                  <span class="label-text-alt">
+                    Which of this host's <strong>own</strong> interface addresses it
+                    advertises. Nebula's default is all of them, so a containerised host
+                    offers <code>docker0</code> and every VM bridge to peers that then wait
+                    out a handshake timeout each. Nebula's own structure: an optional
+                    <code>interfaces</code> map of name pattern to true/false, plus
+                    CIDR entries. Interface rules must all agree, and CIDR rules that mix
+                    allow and deny need an explicit <code>"0.0.0.0/0"</code> default — Nebula
+                    <strong>refuses to start</strong> otherwise. Leave blank to advertise
+                    everything.
+                  </span>
+                </label>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="form-control">
+                  <label class="label">
+                    <span class="label-text">MTU</span>
+                  </label>
+                  <input
+                    v-model="formData.mtu"
+                    type="number"
+                    min="576"
+                    max="9000"
+                    placeholder="Default (1300)"
+                    class="input input-bordered font-mono"
+                  />
+                  <label class="label">
+                    <span class="label-text-alt">Blank inherits the default.</span>
+                  </label>
+                </div>
+
+                <div class="form-control">
+                  <label class="label">
+                    <span class="label-text">TUN Device</span>
+                  </label>
+                  <input
+                    v-model="formData.tun_device"
+                    type="text"
+                    maxlength="15"
+                    placeholder="Default (nebula1)"
+                    class="input input-bordered font-mono"
+                  />
+                  <label class="label">
+                    <span class="label-text-alt">Interface name on the host.</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </BaseCard>
         </div>
-      </div>
-      
-      <!-- Below the columns: all optional, and most hosts need none of it. -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-
-        <BaseCard title="Gateway Routing">
-          <div class="space-y-4">
-            <p class="text-sm text-base-content/70">
-              The two halves of reaching a subnet that is not on the overlay. They live
-              on <em>different</em> hosts and neither implies the other.
-            </p>
-
-            <div class="form-control">
-              <label class="label">
-                <span class="label-text">Unsafe Networks</span>
-              </label>
-              <textarea
-                v-model="formData.unsafe_networks"
-                rows="3"
-                placeholder="192.168.1.0/24&#10;10.200.0.0/16"
-                class="textarea textarea-bordered font-mono text-sm"
-              ></textarea>
-              <label class="label">
-                <span class="label-text-alt">
-                  Subnets <strong>this</strong> host routes to, one per line. Signed into
-                  the certificate — Nebula authorizes routing on the certificate, not on
-                  config, so saving this re-issues it, revokes the old one, and the
-                  change is inert until the host picks up the new one.
-                </span>
-              </label>
-            </div>
-
-            <div class="form-control">
-              <label class="label">
-                <span class="label-text">Unsafe Routes</span>
-              </label>
-
-              <div v-if="formData.unsafe_routes.length === 0" class="text-sm text-base-content/50 pb-2">
-                None. Add one to reach a subnet behind another host.
-              </div>
-
-              <div
-                v-for="(row, index) in formData.unsafe_routes"
-                :key="index"
-                class="flex flex-col sm:flex-row gap-2 mb-2"
-              >
-                <input
-                  v-model="row.route"
-                  type="text"
-                  placeholder="192.168.5.0/24"
-                  class="input input-bordered input-sm font-mono flex-1"
-                  aria-label="Route"
-                />
-                <input
-                  v-model="row.via"
-                  type="text"
-                  placeholder="via 10.100.0.7"
-                  class="input input-bordered input-sm font-mono flex-1"
-                  aria-label="Gateway overlay IP"
-                />
-                <button
-                  type="button"
-                  @click="removeUnsafeRoute(index)"
-                  class="btn btn-sm btn-ghost text-error"
-                >
-                  Remove
-                </button>
-              </div>
-
-              <button type="button" @click="addUnsafeRoute" class="btn btn-sm btn-outline self-start">
-                + Add Route
-              </button>
-
-              <label class="label">
-                <span class="label-text-alt">
-                  Subnets this host reaches <strong>through</strong> another, where
-                  <code>via</code> is that gateway's overlay IP. Routes are never derived
-                  from anyone's unsafe networks: two sites can legitimately advertise the
-                  same prefix, and Nebula would load-balance across both — sending half of
-                  every flow to the wrong LAN.
-                </span>
-              </label>
-            </div>
-          </div>
-        </BaseCard>
-
-        <BaseCard title="Transport">
-          <div class="space-y-4">
-            <div class="form-control">
-              <label class="label">
-                <span class="label-text">Preferred Ranges</span>
-              </label>
-              <textarea
-                v-model="formData.preferred_ranges"
-                rows="3"
-                placeholder="192.168.1.0/24&#10;fd00::/8"
-                class="textarea textarea-bordered font-mono text-sm"
-              ></textarea>
-              <label class="label">
-                <span class="label-text-alt">
-                  <strong>Underlay</strong> prefixes to favour when a peer advertises
-                  several addresses — usually the LAN this host sits on, so two machines in
-                  one rack talk over private addresses instead of public ones. IPv6 is
-                  allowed here and nowhere else, because this is not the overlay.
-                </span>
-              </label>
-            </div>
-
-            <div class="form-control">
-              <label class="label">
-                <span class="label-text">Advertise Addresses</span>
-              </label>
-              <textarea
-                v-model="formData.advertise_addrs"
-                rows="2"
-                placeholder="203.0.113.9:4242&#10;198.51.100.7:0"
-                class="textarea textarea-bordered font-mono text-sm"
-              ></textarea>
-              <label class="label">
-                <span class="label-text-alt">
-                  Addresses this host <strong>reports</strong> to the lighthouses, on top
-                  of what Nebula discovers for itself — the complement of the static host
-                  map, not a duplicate of it. Behind cloud 1:1 NAT a host sees only its
-                  private address on the wire, so without this it reports
-                  <code>10.x</code> to every peer even while the static host map correctly
-                  points them at the public one. A port of <code>0</code> means "use the
-                  real listening port".
-                </span>
-              </label>
-            </div>
-
-            <div class="form-control">
-              <label class="label">
-                <span class="label-text">Local Allow List</span>
-              </label>
-              <textarea
-                v-model="formData.local_allow_list"
-                rows="6"
-                placeholder='{&#10;  "interfaces": { "docker.*": false },&#10;  "172.17.0.0/16": false&#10;}'
-                class="textarea textarea-bordered font-mono text-sm"
-              ></textarea>
-              <label class="label">
-                <span class="label-text-alt">
-                  Which of this host's <strong>own</strong> interface addresses it
-                  advertises. Nebula's default is all of them, so a containerised host
-                  offers <code>docker0</code> and every VM bridge to peers that then wait
-                  out a handshake timeout each. Nebula's own structure: an optional
-                  <code>interfaces</code> map of name pattern to true/false, plus
-                  CIDR entries. Interface rules must all agree, and CIDR rules that mix
-                  allow and deny need an explicit <code>"0.0.0.0/0"</code> default — Nebula
-                  <strong>refuses to start</strong> otherwise. Leave blank to advertise
-                  everything.
-                </span>
-              </label>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div class="form-control">
-                <label class="label">
-                  <span class="label-text">MTU</span>
-                </label>
-                <input
-                  v-model="formData.mtu"
-                  type="number"
-                  min="576"
-                  max="9000"
-                  placeholder="Default (1300)"
-                  class="input input-bordered font-mono"
-                />
-                <label class="label">
-                  <span class="label-text-alt">Blank inherits the default.</span>
-                </label>
-              </div>
-
-              <div class="form-control">
-                <label class="label">
-                  <span class="label-text">TUN Device</span>
-                </label>
-                <input
-                  v-model="formData.tun_device"
-                  type="text"
-                  maxlength="15"
-                  placeholder="Default (nebula1)"
-                  class="input input-bordered font-mono"
-                />
-                <label class="label">
-                  <span class="label-text-alt">Interface name on the host.</span>
-                </label>
-              </div>
-            </div>
-          </div>
-        </BaseCard>
       </div>
 
       <div class="flex flex-col sm:flex-row justify-end gap-2 sm:gap-4">
