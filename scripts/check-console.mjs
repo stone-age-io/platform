@@ -314,6 +314,8 @@ try {
   // The router knows every screen. Read it from the running console.
   const page = await browser.newPage()
   await page.goto(`${server.url}/login`)
+  // The page can finish loading before the app is mounted.
+  await page.waitForFunction(() => document.querySelector('#app')?.__vue_app__)
   const routes = await page.evaluate(() => document.querySelector('#app').__vue_app__.config.globalProperties.$router.getRoutes()
     .filter(r => r.components && !r.redirect && r.meta.requiresAuth !== false && r.meta.title)
     .map(r => ({ path: r.path, operatorOnly: !!r.meta.requiresOperator })))
